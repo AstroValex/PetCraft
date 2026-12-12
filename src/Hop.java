@@ -17,7 +17,7 @@ public class Hop extends JavaPlugin implements Listener {
  World w;
  int t;
  static final String MENU="§2PetCraft • Choose & travel";
- static final String[] names={"Backyard","Lily Rescue","Cookie Heist","Vacuum Survival","My land","Frogfen","Bakery Fetch","Visit","Echo Grove","The Wilds"};
+ static final String[] names={"Backyard","Lily Rescue","Cookie Heist","Vacuum Survival","My land","Frogfen","Bakery Fetch","Visit","Echo Grove","The Wilds","The Lost Chime"};
  static final Material[] colors={LIME_CONCRETE,ORANGE_CONCRETE,LIGHT_BLUE_CONCRETE};
  static final Material[] decor={PINK_CARPET,SEA_LANTERN,FLOWERING_AZALEA,BOOKSHELF};
  static final int[] pads={0,1,3,1,-1,-3,-3,-1,1,2,0};
@@ -51,7 +51,7 @@ public class Hop extends JavaPlugin implements Listener {
    LivingEntity mob;
    List<Rig> goods=new ArrayList<>();
    List<Location> locations=new ArrayList<>();
-   int high,lastRune,hit,inv;
+   int high,lastRune,hit,inv,choirMiss;
    boolean helped,struck;
    int page,pickReady,digReady,saved;
    org.bukkit.block.BlockState removed;
@@ -215,6 +215,143 @@ public class Hop extends JavaPlugin implements Listener {
     for(int z=rad;z<=27;z++)for(int dx=-1;dx<=1;dx++)
         if(dx*dx+z*z>rad*rad&&w.getBlockAt(x+dx,99,z).getType()==AIR)
             block(x+dx,-1,z,dx==0?BIRCH_PLANKS:SPRUCE_PLANKS);
+ }
+ // An old /hop fresh moved the owner but left the island beside its replacement.
+ void retirePlot(Player p){
+    if(!getConfig().contains(k(p)+"archive.id")||stat(p,"archive.stored")==1)return;
+    int old=stat(p,"archive.id");
+    if(old<0||old>=getConfig().getInt("yardNext")||old==stat(p,"id"))return;
+    var profiles=getConfig().getConfigurationSection("yard");
+    if(profiles==null)return;
+    for(String uuid:profiles.getKeys(false))if(profiles.getInt(uuid+".id",-1)==old)return;
+    int c=F+64*old;
+    for(Player visitor:w.getPlayers())if(Math.abs(visitor.getLocation().getBlockX()-c)<=27&&Math.abs(visitor.getLocation().getBlockZ())<=27)
+        move(visitor,at(F,0,39));
+    var dir=getDataFolder().toPath().resolve("retired");
+    var file=dir.resolve(p.getUniqueId()+"-"+old+".txt.gz");
+    try{
+        java.nio.file.Files.createDirectories(dir);
+        if(!java.nio.file.Files.exists(file)){
+            var tmp=java.nio.file.Files.createTempFile(dir,"plot",".part");
+            try(var out=new java.io.BufferedWriter(new java.io.OutputStreamWriter(
+                new java.util.zip.GZIPOutputStream(java.nio.file.Files.newOutputStream(tmp)),java.nio.charset.StandardCharsets.UTF_8))){
+                for(int x=c-27;x<=c+27;x++)for(int z=-27;z<=27;z++)for(int y=94;y<=120;y++){
+                    var b=w.getBlockAt(x,y,z);
+                    if(!b.isEmpty())out.write(x+" "+y+" "+z+" "+b.getBlockData().getAsString()+"\n");
+                }
+            }
+            java.nio.file.Files.move(tmp,file,java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+        }
+        try(var in=new java.util.zip.GZIPInputStream(java.nio.file.Files.newInputStream(file))){
+            in.transferTo(java.io.OutputStream.nullOutputStream());
+        }
+    }catch(java.io.IOException ex){getLogger().warning("Leaving plot intact: "+ex);return;}
+    for(int x=c-27;x<=c+27;x++)for(int z=-27;z<=27;z++)for(int y=94;y<=120;y++){
+        var b=w.getBlockAt(x,y,z);
+        if(!b.isEmpty())b.setType(AIR,false);
+    }
+    put(p,"archive.stored",1);saveConfig();
+ }
+ static final int[] bellX={-23,22,-19},bellZ={185,211,241};
+ static final String[] notes={"Bloom","Tide","Ember"};
+ static final Material[] gems={PINK_CONCRETE,CYAN_CONCRETE,ORANGE_CONCRETE};
+ static final String[] riddles={"Find pink petals at the western waterfall","Follow blue reeds to the eastern bank","Find the western camp beneath the embers"};
+ void hollow(){
+    box(F-2,-1,149,F+2,-1,169,DARK_OAK_PLANKS);
+    for(int z=151;z<169;z+=4)for(int side:new int[]{-1,1})lamp(F+side*2,z);
+    Random rng=new Random(9603);
+    for(int i=0;i<3;i++){
+        int z=bellZ[i];
+        disc(F,-2,z,32,DEEPSLATE);disc(F,-1,z,32,i==0?MOSS_BLOCK:i==1?GRASS_BLOCK:PODZOL);
+        for(int x=-27;x<=27;x+=6)for(int j=-12;j<=12;j+=6){
+            int a=x+rng.nextInt(3),b=z+j+rng.nextInt(3);
+            if(Math.abs(a)<5||Math.abs(a-bellX[i])<5||Math.hypot(a,b-z)>29)continue;
+            int h=9+rng.nextInt(8);
+            box(F+a,0,b,F+a+1,h,b+1,DARK_OAK_LOG);
+            for(int n=-2;n<=2;n++)disc(F+a,h+n,b,6-Math.abs(n),i==0?CHERRY_LEAVES:i==1?WARPED_WART_BLOCK:AZALEA_LEAVES);
+            block(F+a,h-3,b,SHROOMLIGHT);
+            if(j%12==0){block(F+a,0,b-1,i==2?RED_MUSHROOM:BLUE_ORCHID);block(F+a,3,b-1,OCHRE_FROGLIGHT);}
+        }
+    }
+    for(int z=165;z<=260;z++){
+        int a=F+(int)Math.round(2*Math.sin(z*.16));
+        box(a-1,-1,z,a+1,-1,z,z%4==0?ROOTED_DIRT:DIRT_PATH);
+        if(z%10==0)lamp(a+2,z);
+    }
+    for(int i=0;i<3;i++){
+        int x=F+bellX[i],z=bellZ[i],side=Integer.signum(bellX[i]);
+        box(Math.min(x,F),0,z-1,Math.max(x,F),3,z+1,AIR);
+        disc(x,-1,z,5,MOSSY_STONE_BRICKS);
+        for(int n=5;n<Math.abs(bellX[i]);n+=3)block(F+side*n,-1,z,gems[i]);
+        for(int d:new int[]{-1,1})box(x,0,z+3*d,x,4,z+3*d,STRIPPED_DARK_OAK_LOG);
+        box(x,5,z-3,x,5,z+3,DARK_OAK_LOG);
+        box(x,3,z,x,4,z,CHAIN);block(x,2,z,GOLD_BLOCK);
+        disc(x,-1,z,2,gems[i]);block(x,-1,z,SEA_LANTERN);
+        sign(x,3,z, "§e"+notes[i]+" bell\n§fStand beneath • sneak");
+        if(i==0){
+            box(x-3,0,z-3,x-3,6,z+3,MOSSY_COBBLESTONE);
+            box(x-2,0,z-1,x-2,6,z+1,BLUE_STAINED_GLASS);
+            for(int j=-1;j<=1;j++)block(x-2,7,z+j,SEA_LANTERN);
+        }else if(i==1){
+            for(int d:new int[]{-1,1}){disc(x-7,-1,z+4*d,3,WATER);box(x-7,0,z+4*d,x-7,2,z+4*d,PRISMARINE_WALL);}
+        }else for(int d:new int[]{-1,1})block(x+3,0,z+d*2,CAMPFIRE);
+    }
+    disc(F,-1,263,9,POLISHED_DEEPSLATE);
+    for(int i=0;i<3;i++){
+        int x=F+(i-1)*5;
+        disc(x,-1,264,1,gems[i]);sign(x,2,264,"§e"+notes[i]);
+    }
+    sign(F,4,267,"§bThe silent choir\n§fStep on the colors in the order you heard");
+    sign(F,3,155,"§6The Lost Chime\n§fCross the bridge to begin");
+ }
+ void chime(Player p,Run r,Location l){
+    int step=stat(p,"chimeStep");
+    if(step<0||step>4)step=0;
+    int first=Math.floorMod(p.getUniqueId().hashCode(),3);
+    int i=(first+step)%3;
+    if(step<3){
+        Location target=at(F+bellX[i],0,bellZ[i]);
+        double distance=target.distance(l);
+        r.bar.setTitle("§e"+(step+1)+"/3 • "+riddles[i]);
+        if(t%10==0){
+            Vector delta=target.toVector().subtract(l.toVector()).setY(0);
+            Location view=l.clone();view.setPitch(0);Vector forward=view.getDirection();
+            int octant=(int)Math.round(Math.atan2(forward.getX()*delta.getZ()-forward.getZ()*delta.getX(),forward.dot(delta))*4/Math.PI);
+            String direction=new String[]{"↑","↗","→","↘","↓","↙","←","↖"}[Math.floorMod(octant,8)];
+            String hint=distance<2.6?"Sneak to ring the bell":direction+" • "+(int)distance+" blocks";
+            p.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR,new net.md_5.bungee.api.chat.TextComponent("§b"+hint));
+        }
+        if(distance<2.6&&p.isSneaking()){
+            put(p,"chimeStep",step+1);saveConfig();
+            p.playSound(l,Sound.BLOCK_BELL_USE,1,.65f+i*.35f);
+            w.spawnParticle(Particle.END_ROD,l,26,.6,1,.6,.025);
+            p.sendTitle("§6"+notes[i],"Remember this sound • "+(step+1)+"/3",3,38,6);
+        }
+    }else if(step==3){
+        r.bar.setTitle(l.getZ()<254?"§bFollow the lanterns beyond the ember camp to the choir":
+            "§bChoir • "+(r.choirMiss>=2?notes[first]+" → "+notes[(first+1)%3]+" → "+notes[(first+2)%3]:"Repeat the bell order")+"   "+r.cp+"/3");
+        int tile=-1;
+        for(int n=0;n<3;n++)if(l.distanceSquared(at(F+(n-1)*5,0,264))<2.5)tile=n;
+        if(tile>=0&&tile!=r.lastRune){
+            if(tile==(first+r.cp)%3){r.cp++;p.playSound(l,Sound.BLOCK_BELL_USE,1,.65f+tile*.35f);}
+            else{r.choirMiss++;r.cp=0;p.playSound(l,Sound.BLOCK_NOTE_BLOCK_BASS,1,.6f);}
+            if(r.cp==3){
+                put(p,"chimeStep",4);saveConfig();r.start=t;
+                p.sendTitle("§bCarry the light","Reach the bridge in 42 seconds",4,44,6);
+            }
+        }
+        r.lastRune=tile;
+    }else{
+        int remaining=840-(t-r.start);
+        r.bar.setTitle("§6Run back to the bridge • "+Math.max(0,(remaining+19)/20)+"s • "+Math.max(0,l.getBlockZ()-156)+"m");
+        if(t%6==0)w.spawnParticle(Particle.END_ROD,l.clone().add(0,1,0),3,.22,.22,.22,.02);
+        if(remaining<=0||l.getZ()<149){move(p,at(F,0,260));r.start=t;p.sendTitle("§eTry again","Follow the lanterns back",2,28,4);}
+        else if(l.getZ()<=157&&Math.abs(l.getX()-F-.5)<2.6&&p.isOnGround()){
+            put(p,"chimeStep",0);put(p,"chimeWon",1);put(p,"trails",1);put(p,"trail",3);
+            win(p);p.sendTitle("§6The forest sings","Golden trail equipped • +5 coins",5,55,8);return;
+        }
+    }
+    r.bar.setProgress(step==4?Math.max(0,1-(t-r.start)/840.0):step/4.0);
  }
  void woods(){
     box(F-2,-1,33,F+2,-1,44,SPRUCE_PLANKS);
@@ -758,7 +895,8 @@ public class Hop extends JavaPlugin implements Listener {
     for(String id:new ArrayList<>(models.getEntries()))models.removeEntry(id);
     initCarry();games();fen();bakery();glade();
     for(int i=(F-24)>>4;i<=(F+24)>>4;i++)for(int j=2;j<=9;j++)w.addPluginChunkTicket(i,j,this);
-    woods();
+    woods();hollow();
+    for(int z=9;z<=16;z++)for(int x=(F-24)>>4;x<=(F+24)>>4;x++)w.addPluginChunkTicket(x,z,this);
     Bukkit.getPluginManager().registerEvents(this,this);
     Bukkit.getScheduler().runTaskTimer(this,this::loop,1,1);
     for(Player p:Bukkit.getOnlinePlayers())login(p);
@@ -792,7 +930,7 @@ public class Hop extends JavaPlugin implements Listener {
     }
     if(stat(p,"wild")==7)put(p,"trails",1);
     go(p,bonded(p)?9:0);
-    welcomePack(p);
+    retirePlot(p);welcomePack(p);
     if(!bonded(p))Bukkit.getScheduler().runTaskLater(this,()->{if(users.get(p)==r&&!bonded(p)&&r.panel==null)menu(p);},25);
  }
  @EventHandler public void join(PlayerJoinEvent e){login(e.getPlayer());}
@@ -911,11 +1049,11 @@ public class Hop extends JavaPlugin implements Listener {
     }
     r.mob.teleport(pose);r.rig.follow(pose,false,t);for(var d:r.outfit)d.teleport(pose);
  }
- static final String PACK="26e9abf03a291dc4c235c625d25071ec352e990f";
+ static final String PACK="c785cd77a4866f500a9329643f61f7cc314b03fe";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
  final Set<UUID> dressed=new HashSet<>();
  void welcomePack(Player p){
-    p.setResourcePack(PACK_ID,"https://raw.githubusercontent.com/AstroValex/PetCraft/main/Moonlit-09.zip",HexFormat.of().parseHex(PACK),"Moonlit wardrobe • cosmetic models only",false);
+    p.setResourcePack(PACK_ID,"https://raw.githubusercontent.com/AstroValex/PetCraft/main/Moonlit-10.zip",HexFormat.of().parseHex(PACK),"Moonlit wardrobe • cosmetic models only",false);
  }
  @EventHandler public void status(PlayerResourcePackStatusEvent e){
     if(!PACK_ID.equals(e.getID()))return;
@@ -931,7 +1069,7 @@ public class Hop extends JavaPlugin implements Listener {
         e.setPersistent(false);e.setVisibleByDefault(false);e.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
         e.setItemStack(it);e.setTeleportDuration(3);e.setInterpolationDuration(3);e.setViewRange(.56f);
         var tr=e.getTransformation();tr.getTranslation().set((float)x,(float)y,(float)z);
-        tr.getRightRotation().rotationY((float)Math.PI);tr.getScale().set((float)scale);e.setTransformation(tr);
+        tr.getRightRotation().rotationY((float)Math.PI);tr.getScale().set((float)scale);if(name.startsWith("coat_"))tr.getScale().set((float)scale,1,1);e.setTransformation(tr);
     });
     r.outfit.add(d);
     for(Player p:Bukkit.getOnlinePlayers())if(dressed.contains(p.getUniqueId()))p.showEntity(this,d);
@@ -995,9 +1133,10 @@ public class Hop extends JavaPlugin implements Listener {
         r.rig.add(l,cloth,width/2,f.back-.09,f.face*.55,.056,.10,.096);
     }
     int wear=stat(p,"wear");
-    if((wear&1)!=0)piece(r,l,"nightcap",0,f.crown,f.headZ,f.hat);
-    if((wear&2)!=0)piece(r,l,"shades_"+r.kind.toLowerCase(Locale.ROOT),0,f.eye,f.face,1);
-    if((wear&4)!=0)piece(r,l,"coat_"+r.kind.toLowerCase(Locale.ROOT),0,f.back,-.037,1);
+    String fit="tailor."+r.kind+".";
+    if((wear&1)!=0)piece(r,l,"nightcap",0,f.crown+.01*stat(p,fit+"0"),f.headZ,f.hat);
+    if((wear&2)!=0)piece(r,l,"shades_"+r.kind.toLowerCase(Locale.ROOT),0,f.eye+.01*stat(p,fit+"1"),f.face+.01*stat(p,fit+"2"),1);
+    if((wear&4)!=0)piece(r,l,"coat_"+r.kind.toLowerCase(Locale.ROOT),0,f.back+.01*stat(p,fit+"3"),-.037,1+.025*stat(p,fit+"4"));
     if((wear&8)!=0){
         for(int s:new int[]{-1,1})piece(r,l,s<0?"left":"right",s*.036,f.back+.02,-.02,f.size*.57);
     }
@@ -1007,12 +1146,12 @@ public class Hop extends JavaPlugin implements Listener {
  void sparkle(Player p,Run r,Location pose){
     if(t%2!=0)return;
     Vector forward=pose.getDirection(),side=new Vector(forward.getZ(),0,-forward.getX());
-    if(r.left!=null){
+    if(r.left!=null&&t%6==0){
         Fit fit=Fit.of(r.kind);
         for(int sign:new int[]{-1,1}){
             Location point=pose.clone().subtract(forward.clone().multiply(.34*fit.size)).add(0,fit.back+.035+.035*Math.sin(t*.44),0).add(side.clone().multiply((.04+.39*fit.size)*sign));
             w.spawnParticle(Particle.DUST,point,2,.04,.07,.04,0,new Particle.DustOptions(Color.fromRGB(sign>0?0x87FFF4:0xE2A1FF),.75f));
-            if(t%6==0)w.spawnParticle(Particle.END_ROD,point,1,0,0,0,.015);
+            if(t%18==0)w.spawnParticle(Particle.END_ROD,point,1,0,0,0,.015);
         }
     }
     int trail=stat(p,"trail");if(trail==0)return;
@@ -1023,7 +1162,7 @@ public class Hop extends JavaPlugin implements Listener {
     for(int i=0;i<3;i++){
         Location q=r.effectLast.clone().add(diff.clone().multiply(i/3.0)).add(0,.16,.0).subtract(forward.clone().multiply(.78));
         q.add(side.clone().multiply(.24*Math.sin((t+i)*.41)));
-        w.spawnParticle(Particle.DUST,q,3,.09,.09,.09,0,new Particle.DustOptions(Color.fromRGB(trail==1?0xFF7CBD:0x7BEAFF),1.12f));
+        w.spawnParticle(Particle.DUST,q,3,.09,.09,.09,0,new Particle.DustOptions(Color.fromRGB(trail==1?0xFF7CBD:trail==3?0xFFD345:0x7BEAFF),1.12f));
         w.spawnParticle(trail==1?Particle.CHERRY_LEAVES:Particle.END_ROD,q,1,.13,.12,.13,.012);
     }
     r.effectLast=now;
@@ -1032,14 +1171,16 @@ public class Hop extends JavaPlugin implements Listener {
  void go(Player p,int g){
     Run r=users.get(p);cleanup(r);r.zone=-1;r.saved=0;r.game=g;r.high=0;r.cp=0;r.cookie=false;r.start=t;r.ready=t;r.shield=t+45;
     if(g==4)furnish(p);
+    if(g==10){r.lastRune=-1;r.choirMiss=0;objective(p,r,"The Lost Chime");}
     tools(p,g==4);
     move(p,switch(g){
         case 1 -> at(500,0,0);case 2 -> at(1000,0,1);case 3 -> at(1494,0,-14);
-        case 4 -> at(den(p),0,0);case 5 -> at(-500,0,0);case 6 -> at(C,0,-10);case 8 -> at(G,0,-10);default -> at(F,0,39);
+        case 4 -> at(den(p),0,0);case 5 -> at(-500,0,0);case 6 -> at(C,0,-10);case 8 -> at(G,0,-10);case 10 -> at(F,0,stat(p,"chimeStep")>=3?260:157);default -> at(F,0,39);
     });
     pet(p,r);p.getInventory().setHeldItemSlot(0);lights(p);
     if(g==4)welcome(p);
     if(g==9)r.zone=0;
+    if(g==10&&stat(p,"chimeStep")==4){Location start=p.getLocation();start.setYaw(180);move(p,start);}
     if(g==6)fetch(p,r);
     if(g==8)enterGrove(p,r);
     if(g==1)rescue(p,r);
@@ -1047,7 +1188,8 @@ public class Hop extends JavaPlugin implements Listener {
     p.sendTitle("§a§l"+(g==0?"PetCraft":names[g]),switch(g){
         case 1 -> "Collect the buckets • crouch during gusts";
         case 2 -> "Dodge Maple • climb the shelf • bring a cookie back";
-        case 3 -> "Escape the vacuum for 25 seconds";
+        case 3 -> "Three rounds • attack to repel";
+        case 10 -> stat(p,"chimeStep")==4?"Carry the light back to the bridge":"Restore the song • sneak under each bell";
         case 4 -> "Place • break • compass to expand";
         case 9 -> "Follow the lanterns • listen for lost animals";
         case 5 -> "Meet Mallow at the mushroom tower";
@@ -1058,7 +1200,7 @@ public class Hop extends JavaPlugin implements Listener {
  }
  static final String[] pets={"FROG","RABBIT","FOX","WOLF","CAT","PIG","CHICKEN"};
  boolean chosen(Player p){return getConfig().contains(k(p)+"species");}
- static final String[] pages={"PetCraft","Adventures","Wardrobe","My land","Friends","Choose a pet","Choose your color"};
+ static final String[] pages={"PetCraft","Adventures","Wardrobe","My land","Friends","Choose a pet","Choose your color","Outfit","Arcade","Tailor • per animal"};
  static final String[] rewards={"Wizard hat","Moon shades","Berry jacket","Firefly wings"};
  boolean unlocked(Player p,int i){
     return switch(i){case 0->stat(p,"gift")==1;case 1->stat(p,"finds")>=1;case 2->stat(p,"wins")>=3;default->stat(p,"grove")>0;};
@@ -1066,7 +1208,7 @@ public class Hop extends JavaPlugin implements Listener {
  void menu(Player p){page(p,bonded(p)?0:chosen(p)||users.get(p).preview>=0?6:5);}
  void page(Player p,int n){
     Run r=users.get(p);r.page=n;
-    Inventory inv=Bukkit.createInventory(null,9,"§2"+pages[n]);
+    Inventory inv=Bukkit.createInventory(null,n==1||n==2||n==9?27:9,"§2"+pages[n]);
     r.panel=inv;
     if(n>0&&n!=5)inv.setItem(0,item(ARROW,"§fBack"));
     switch(n){
@@ -1076,22 +1218,36 @@ public class Hop extends JavaPlugin implements Listener {
             inv.setItem(6,item(LEATHER_CHESTPLATE,"§dWardrobe"));
         }
         case 1 -> {
-            inv.setItem(2,item(AMETHYST_SHARD,"§dFrogfen • wizard quest"));
-            inv.setItem(3,item(HONEYCOMB,"§6Fetch • bakery"));
-            inv.setItem(4,item(MINECART,"§cVacuum chase"));
+            inv.setItem(4,item(BELL,"§6The Lost Chime • "+(stat(p,"chimeStep")>0?"Resume":"Forest mystery")));
+            inv.setItem(11,item(SPRUCE_SAPLING,"§aWilds • free roam"));
+            inv.setItem(13,item(AMETHYST_SHARD,"§dFrogfen • wizard quest"));
+            inv.setItem(15,item(ENDER_PEARL,"§bEcho Grove • team adventure"));
+            inv.setItem(22,item(FIREWORK_ROCKET,"§eArcade • four games"));
+        }
+        case 8 -> {
+            inv.setItem(2,item(HONEYCOMB,"§6Bakery fetch"));
+            inv.setItem(3,item(MINECART,"§cVacuum • three rounds"));
             inv.setItem(5,item(COOKIE,"§eCookie heist"));
-            inv.setItem(1,item(SPRUCE_SAPLING,"§aThe Wilds • shared forest"));
-            inv.setItem(7,item(ENDER_PEARL,"§bEcho Grove • team adventure"));
             inv.setItem(6,item(LILY_PAD,"§aLily rescue"));
         }
+        case 9 -> {
+            String[] names={"Hat height","Glasses height","Glasses forward","Jacket height","Jacket width"};
+            for(int i=0;i<5;i++){
+                int value=stat(p,"tailor."+r.kind+"."+i);
+                inv.setItem(i+2,item(LIME_DYE,"§a+ "+names[i]+" ("+value+")"));
+                inv.setItem(i+11,item(RED_DYE,"§c− "+names[i]));
+            }
+            inv.setItem(22,item(MILK_BUCKET,"§fReset fit • "+r.kind));
+        }
         case 2 -> {
+            inv.setItem(4,item(SHEARS,"§eTailor • adjust "+r.kind));
             String[] needs={"Visit Mallow with three stars","Deliver a lost item","Win three games • "+stat(p,"wins")+"/3","Restore Echo Grove"};
             Material[] icons={AMETHYST_SHARD,SPYGLASS,LEATHER_CHESTPLATE,ELYTRA};
-            for(int i=0;i<4;i++)inv.setItem(i+2,item(icons[i],"§d"+rewards[i]+" §f• "+
+            for(int i=0;i<4;i++)inv.setItem(i*2+10,item(icons[i],(!unlocked(p,i)?"§7":(stat(p,"wear")&(1<<i))==0?"§f":"§a✓ ")+rewards[i]+" §f• "+
                 (!unlocked(p,i)?needs[i]:(stat(p,"wear")&(1<<i))==0?"Equip":"Remove")));
             if(!dressed.contains(p.getUniqueId()))inv.setItem(1,item(PAPER,"§eLoad cosmetic pack"));
-            inv.setItem(7,item(RABBIT_FOOT,"§eTry an animal • temporary"));
-            inv.setItem(8,item(CHERRY_LEAVES,stat(p,"trails")==1?"§dTrail • "+new String[]{"Off","Blossom","Stardust"}[stat(p,"trail")]+" • change":"§7Find three forest friends"));
+            inv.setItem(20,item(RABBIT_FOOT,"§eTry an animal • temporary"));
+            inv.setItem(24,item(CHERRY_LEAVES,stat(p,"trails")==1?"§dTrail • "+new String[]{"Off","Blossom","Stardust","Golden chime"}[stat(p,"trail")]+" • change":"§7Find three forest friends"));
         }
         case 3 -> {
             inv.setItem(2,item(MOSS_BLOCK,stat(p,"level")>=3?"§aFully grown":"§aExpand for "+price(p)+" coins • have "+stat(p,"coins")));
@@ -1123,7 +1279,7 @@ public class Hop extends JavaPlugin implements Listener {
     if(!(e.getWhoClicked() instanceof Player p)||!users.containsKey(p))return;
     e.setCancelled(true);Run r=users.get(p);
     int s=e.getRawSlot();Inventory inv=e.getView().getTopInventory();
-    if(!inv.equals(r.panel)||s<0||s>=9||inv.getItem(s)==null)return;
+    if(!inv.equals(r.panel)||s<0||s>=inv.getSize()||inv.getItem(s)==null)return;
     String label=ChatColor.stripColor(inv.getItem(s).getItemMeta().getDisplayName());
     Bukkit.getScheduler().runTask(this,()->{
         if(users.get(p)!=r||!inv.equals(r.panel)||!inv.equals(p.getOpenInventory().getTopInventory()))return;
@@ -1145,22 +1301,36 @@ public class Hop extends JavaPlugin implements Listener {
             if(r.game==4)p.sendMessage("§aCross your bridge to try the feather ability.");
             return;
         }
-        if(s==0&&r.page!=0){menu(p);return;}
+        if(s==0&&r.page!=0){page(p,r.page==9?2:r.page==8?1:0);return;}
         switch(r.page){
             case 0 -> {
                 if(s==2){if(r.game==4)page(p,3);else go(p,4);}
                 else page(p,s==4?1:2);
             }
-            case 1 -> go(p,new int[]{9,5,6,3,2,1,8}[s-1]);
-            case 2 -> {
-                if(s==1){welcomePack(p);return;}
-                if(s==7){page(p,5);return;}
-                if(s==8){
-                    if(stat(p,"trails")==0){p.sendTitle("","Find three forest friends • "+Integer.bitCount(stat(p,"wild"))+"/3",3,40,6);return;}
-                    put(p,"trail",(stat(p,"trail")+1)%3);saveConfig();page(p,2);return;
+            case 1 -> {
+                if(s==22)page(p,8);else go(p,s==4?10:s==11?9:s==13?5:8);
+            }
+            case 8 -> go(p,s==2?6:s==3?3:s==5?2:1);
+            case 9 -> {
+                String key="tailor."+r.kind;
+                if(s==22)put(p,key,null);
+                else{
+                    key+="."+(s%9-2);
+                    put(p,key,Math.max(-10,Math.min(10,stat(p,key)+(s<9?1:-1))));
                 }
-                else if(unlocked(p,s-2))put(p,"wear",stat(p,"wear")^(1<<(s-2)));
-                else {p.sendTitle("§d"+rewards[s-2],label.substring(label.indexOf("•")+1),3,40,6);return;}
+                saveConfig();pet(p,r);page(p,9);
+            }
+            case 2 -> {
+                if(s==4){page(p,9);return;}
+                if(s==1){welcomePack(p);return;}
+                if(s==20){page(p,5);return;}
+                if(s==24){
+                    if(stat(p,"trails")==0){p.sendTitle("","Find three forest friends • "+Integer.bitCount(stat(p,"wild"))+"/3",3,40,6);return;}
+                    put(p,"trail",(stat(p,"trail")+1)%(stat(p,"chimeWon")==1?4:3));saveConfig();page(p,2);return;
+                }
+                int gear=(s-10)/2;
+                if(unlocked(p,gear))put(p,"wear",stat(p,"wear")^(1<<gear));
+                else {p.sendTitle("§d"+rewards[gear],label.substring(label.indexOf("•")+1),3,40,6);return;}
                 saveConfig();pet(p,r);
                 p.playSound(p.getLocation(),Sound.ITEM_ARMOR_EQUIP_LEATHER,1,1);
             }
@@ -1228,7 +1398,7 @@ public class Hop extends JavaPlugin implements Listener {
         for(int i=0;i<4;i++)if((stat(other,"wear")&(1<<i))!=0)
             card.setItem(slot++,item(icons[i],"§d"+rewards[i]+" §f• "+sources[i]));
         if(stat(other,"trail")!=0)card.setItem(slot++,item(CHERRY_LEAVES,
-            (stat(other,"trail")==1?"§dBlossom":"§bStardust")+" • Find three forest friends"));
+            stat(other,"trail")==3?"§6Golden • The Lost Chime":(stat(other,"trail")==1?"§dBlossom":"§bStardust")+" • Find three forest friends"));
         if(slot==2)card.setItem(4,item(FEATHER,"§fNatural look"));
         card.setItem(0,item(ARROW,"§fMy menu"));
         p.openInventory(card);return;
@@ -1297,7 +1467,7 @@ public class Hop extends JavaPlugin implements Listener {
     }
     r.removed=null;r.refund=false;
     getConfig().set("yardNext",next+1);put(p,"id",next);saveConfig();
-    go(p,4);p.sendMessage("§aFresh island ready. Your old build is preserved.");
+    go(p,4);retirePlot(p);p.sendMessage("§aFresh island ready.");
     return true;
  }
  void win(Player p){
@@ -1406,8 +1576,8 @@ public class Hop extends JavaPlugin implements Listener {
     Location goal=at(1500+Route.x(way),0,Route.z(way));
     Vector v=goal.toVector().subtract(l.toVector());
     if(v.length()<=.5){vacuum.teleport(goal);way=-1;}
-    else if(t-users.get(target).start>320){vacuum.teleport(l.add(v.normalize().multiply(.67)));}
-    else vacuum.teleport(l.add(v.normalize().multiply(.5)));
+    else if(users.get(target).cp==2||t-users.get(target).start>320){vacuum.teleport(l.add(v.normalize().multiply(.67)));}
+    else vacuum.teleport(l.add(v.normalize().multiply(.46+.10*users.get(target).cp)));
     for(BlockDisplay part:shell)part.teleport(vacuum.getLocation());
  }
  void loop(){
@@ -1419,7 +1589,7 @@ public class Hop extends JavaPlugin implements Listener {
         Run r=users.get(p);Location l=p.getLocation();
         if(p.getWorld()!=w){go(p,bonded(p)?9:0);continue;}
         if(l.getY()<(r.game==4||r.game==7?92:96)){
-            if(r.game==1)move(p,at(500+pads[r.cp],0,6*r.cp));else if(r.game==4)go(p,4);else go(p,bonded(p)?9:0);
+            if(r.game==1)move(p,at(500+pads[r.cp],0,6*r.cp));else if(r.game==4)go(p,4);else if(r.game==10)go(p,10);else go(p,bonded(p)?9:0);
             continue;
         }
         if(r.mob==null||!r.mob.isValid())pet(p,r);
@@ -1465,14 +1635,26 @@ public class Hop extends JavaPlugin implements Listener {
                     break;
                 }
                 r.high=0;
-                hint=(t<pause?"§bStunned":elapsed>320?"§cTurbo":"Survive")+" "+(25-elapsed/20)+"s • attack to repel";
+                int duration=400+r.cp*100;
+                hint="Round "+(1+r.cp)+"/3 • "+(t<pause?"§bStunned":elapsed>320||r.cp==2?"§cTurbo":"Survive")+" "+((duration-elapsed+19)/20)+"s • attack to repel";
                 if(t>=pause&&t>=r.shield&&l.distanceSquared(vacuum.getLocation())<3.6&&clearPath(p,vacuum.getLocation().add(0,.48,0))){
                     r.start=t;r.shield=t+50;move(p,at(1494,0,-14));
                     p.sendTitle("§cCaught","Run again • attack nearby to repel",0,25,5);continue;
                 }
-                if(elapsed>=500&&l.getY()<100.1){win(p);continue;}
+                if(elapsed>=duration&&l.getY()<100.1){
+                    if(++r.cp==3){win(p);continue;}
+                    r.start=t;r.shield=t+36;
+                    p.sendTitle("§6Round "+(r.cp+1),r.cp==2?"Full turbo":"Faster pursuit",3,32,5);
+                }
             }
-            case 4,7,9 -> walk(p,r,l);
+            case 4,7,9 -> {
+                if(r.game==9&&z>=156&&Math.abs(x-F)<3)go(p,10);
+                else walk(p,r,l);
+            }
+            case 10 -> {
+                if(z<150&&stat(p,"chimeStep")!=4)go(p,9);
+                else chime(p,r,l);
+            }
             case 5 -> {
                 int bits=stat(p,"stars");
                 hint="Stars "+Integer.bitCount(bits)+"/3";

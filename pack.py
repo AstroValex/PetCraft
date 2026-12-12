@@ -35,13 +35,13 @@ for s,name in [(-1,'left'),(1,'right')]:
 # Dimensions in blocks. Body width, length, drop, lens separation,
 # lens width and height, temple reach, head width.
 for animal,(w,l,h,g,a,b,r,head) in {
-    'cat':(.17,.30,.102,.124,.103,.082,.135,.20),
-    'chicken':(.285,.175,.098,.142,.088,.074,.114,.188),
-    'fox':(.245,.30,.125,.184,.124,.088,.15,.31),
-    'rabbit':(.28,.20,.108,.205,.097,.086,.127,.24),
-    'frog':(.445,.29,.127,.315,.158,.119,.18,.498),
-    'wolf':(.323,.29,.156,.151,.11,.096,.16,.243),
-    'pig':(.403,.38,.177,.219,.14,.108,.19,.314)
+    'cat':(.185,.29,.111,.116,.092,.074,.15,.207),
+    'chicken':(.302,.188,.113,.142,.088,.074,.114,.188),
+    'fox':(.265,.31,.125,.184,.124,.088,.15,.31),
+    'rabbit':(.294,.20,.108,.205,.097,.086,.127,.24),
+    'frog':(.522,.27,.135,.31,.16,.112,.22,.55),
+    'wolf':(.336,.29,.156,.151,.11,.096,.16,.243),
+    'pig':(.419,.36,.17,.225,.13,.098,.22,.326)
 }.items():
     def model(name,boxes):
         make(name+'_'+animal,[(*(16*v for v in row[:-1]),row[-1]) for row in boxes])
@@ -51,7 +51,7 @@ for animal,(w,l,h,g,a,b,r,head) in {
     # Open chest, belly and ends. The edges sit just outside the torso.
     coat=[(0,0,0,w+.018,.011,l,berry),(0,.011,l*.38,w+.022,.008,.026,ivory),
           (0,.011,-l*.43,w+.021,.005,.013,gold)]
-    frames=[(0,.007,0,g-a+.016,.011,.012,gold)]
+    frames=[(0,.007,.018,g-a+.016,.011,.012,gold),(0,.007,0,g-a+.016,.009,.036,navy)]
     for side in (-1,1):
         x=side*(w/2+.005)
         coat.extend([(x,-h,0,.012,h,l,berry),(x,-h-.004,0,.016,.014,l,seam),
@@ -68,7 +68,7 @@ for animal,(w,l,h,g,a,b,r,head) in {
                        (side*(head+g)/4,.003,0,abs(head-g)/2+.009,.011,.009,gold)])
     model('coat',coat)
     model('shades',frames)
-with zipfile.ZipFile('Moonlit-09.zip','w',zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile('Moonlit-10.zip','w',zipfile.ZIP_DEFLATED) as z:
     for file,data in assets.items():
         z.writestr(zipfile.ZipInfo(file,(2026,1,1,0,0,0)),json.dumps(data,separators=(',',':')),compress_type=zipfile.ZIP_DEFLATED)
-print(hashlib.sha1(Path('Moonlit-09.zip').read_bytes()).hexdigest())
+print(hashlib.sha1(Path('Moonlit-10.zip').read_bytes()).hexdigest())

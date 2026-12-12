@@ -1,4 +1,4 @@
-PetCraft 0.9.0 | Windows | Java 21 | Paper 1.21.4
+PetCraft 0.10.0 | Windows | Java 21 | Paper 1.21.4
 Stop the server and back up the server folder. Copy the contents of this ZIP
 into the folder containing paper.jar. Do not put the ZIP or PetCraft.jar in
 plugins. Double-click Start-PetCraft.bat with the server stopped.
@@ -44,9 +44,20 @@ the coat and Echo Grove for wings. Switch trails here.
 Single server with shared arenas and local player data. Do not point two
 servers at the same world or config. Test with a small party before launch.
 
-0.9.0 • Wear the new jacket and frames with Moonlit-09 enabled.
+0.9.0 • Wear the new jacket and frames with Moonlit-10 enabled.
 Use the compass on another pet to learn where their outfit comes from.
 At Home, /hop fresh starts a new level-zero plot once per account.
-The old plot stays in the world. Its metadata moves to archive under
-the player profile. There is no in-game restore. Back up before use.
 Coins, animal choice, color and wardrobe progress carry over.
+
+0.10.0 • Back up the full server folder before launch. On login, an
+unclaimed previous /hop fresh plot is archived as compressed block
+coordinates and states under plugins/HopAround/retired, then cleared.
+This snapshot does not include entities or block entity contents.
+Keep a complete world backup. No repeat reset is required.
+
+Explore > The Lost Chime • Follow the arrow, sneak under the three bells,
+remember the sequence, then carry the light to the bridge. Progress saves
+at bells and before the run. Complete it for the golden trail.
+Explore > Arcade > Vacuum • Survive three rounds. A catch restarts one round.
+Wardrobe > Tailor • Green raises the value, red lowers it. Changes apply
+to your current species. Milk resets its fit. Equip items before adjusting.
