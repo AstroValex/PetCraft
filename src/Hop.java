@@ -281,7 +281,7 @@ public class Hop extends JavaPlugin implements Listener {
  int space(Player p){return Math.max(0,capacity(p)-stat(p,"built"));}
  boolean dirty;
  void walk(Player p,Run r,Location l){
-    int x=l.getBlockX(),z=l.getBlockZ(),dx=x-F;
+    int x=l.getBlockX(),z=l.getBlockZ();
     boolean own=Math.hypot(x-den(p),z)<=radius(p)+.6;
     if(own&&r.game!=4){
         r.game=4;tools(p,true);p.getInventory().setHeldItemSlot(0);
@@ -297,8 +297,8 @@ public class Hop extends JavaPlugin implements Listener {
         p.playSound(l,Sound.BLOCK_AMETHYST_BLOCK_CHIME,.8f,1);
     }
     if(z<=33)return;
-    
-    
+
+
     if(zone==0)return;
     int i=zone-1,bits=stat(p,"wild");
     if((bits&(1<<i))!=0)return;
@@ -555,7 +555,7 @@ public class Hop extends JavaPlugin implements Listener {
         Run ar=users.get(a);
         if(ar.helped||ar.struck){
             put(a,"grove",1);win(a);a.sendTitle("§aGrove restored","§6+5 coins • Firefly wings unlocked",6,55,8);
-        }else go(a,0);
+        }else go(a,9);
     }
     resetGrove();
  }
@@ -747,7 +747,7 @@ public class Hop extends JavaPlugin implements Listener {
     w.setGameRule(GameRule.DO_MOB_SPAWNING,false);w.setGameRule(GameRule.DO_DAYLIGHT_CYCLE,false);
     w.setGameRule(GameRule.DO_WEATHER_CYCLE,false);w.setGameRule(GameRule.RANDOM_TICK_SPEED,0);
     w.setTime(6000);w.setStorm(false);w.setDifficulty(Difficulty.EASY);
-    for(int x:new int[]{0,500,1000,1500,-500})for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)
+    for(int x:new int[]{500,1000,1500,-500})for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)
         w.addPluginChunkTicket((x>>4)+i,j,this);
     for(int i=-33;i<=-30;i++)for(int j=-2;j<=1;j++)w.addPluginChunkTicket(i,j,this);
     for(int x:new int[]{C,G})for(int i=-2;i<=2;i++)for(int j=-2;j<=2;j++)w.addPluginChunkTicket((x>>4)+i,j,this);
@@ -793,7 +793,7 @@ public class Hop extends JavaPlugin implements Listener {
     if(stat(p,"wild")==7)put(p,"trails",1);
     go(p,bonded(p)?9:0);
     welcomePack(p);
-    if(!bonded(p))Bukkit.getScheduler().runTaskLater(this,()->{if(users.get(p)==r&&!bonded(p))menu(p);},25);
+    if(!bonded(p))Bukkit.getScheduler().runTaskLater(this,()->{if(users.get(p)==r&&!bonded(p)&&r.panel==null)menu(p);},25);
  }
  @EventHandler public void join(PlayerJoinEvent e){login(e.getPlayer());}
  void leave(Player p){
@@ -1008,8 +1008,9 @@ public class Hop extends JavaPlugin implements Listener {
     if(t%2!=0)return;
     Vector forward=pose.getDirection(),side=new Vector(forward.getZ(),0,-forward.getX());
     if(r.left!=null){
+        Fit fit=Fit.of(r.kind);
         for(int sign:new int[]{-1,1}){
-            Location point=pose.clone().subtract(forward.clone().multiply(.32)).add(0,.36+.08*Math.sin(t*.4),0).add(side.clone().multiply(.32*sign));
+            Location point=pose.clone().subtract(forward.clone().multiply(.34*fit.size)).add(0,fit.back+.035+.035*Math.sin(t*.44),0).add(side.clone().multiply((.04+.39*fit.size)*sign));
             w.spawnParticle(Particle.DUST,point,2,.04,.07,.04,0,new Particle.DustOptions(Color.fromRGB(sign>0?0x87FFF4:0xE2A1FF),.75f));
             if(t%6==0)w.spawnParticle(Particle.END_ROD,point,1,0,0,0,.015);
         }
@@ -1038,6 +1039,7 @@ public class Hop extends JavaPlugin implements Listener {
     });
     pet(p,r);p.getInventory().setHeldItemSlot(0);lights(p);
     if(g==4)welcome(p);
+    if(g==9)r.zone=0;
     if(g==6)fetch(p,r);
     if(g==8)enterGrove(p,r);
     if(g==1)rescue(p,r);
@@ -1061,7 +1063,7 @@ public class Hop extends JavaPlugin implements Listener {
  boolean unlocked(Player p,int i){
     return switch(i){case 0->stat(p,"gift")==1;case 1->stat(p,"finds")>=1;case 2->stat(p,"wins")>=3;default->stat(p,"grove")>0;};
  }
- void menu(Player p){page(p,!chosen(p)?5:!bonded(p)?6:0);}
+ void menu(Player p){page(p,bonded(p)?0:chosen(p)||users.get(p).preview>=0?6:5);}
  void page(Player p,int n){
     Run r=users.get(p);r.page=n;
     Inventory inv=Bukkit.createInventory(null,9,"§2"+pages[n]);
