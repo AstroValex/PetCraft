@@ -1,0 +1,7 @@
+name: HopAround
+version: 0.2.1
+main: hop.Hop
+api-version: '1.21.4'
+commands:
+  hop:
+    description: PetCraft controls

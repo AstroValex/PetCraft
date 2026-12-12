@@ -1,0 +1,25 @@
+PetCraft 0.2.1 | Windows | Java 21 | Paper 1.21.4
+Stop the server and back up the server folder. Copy the contents of this ZIP
+into the folder containing paper.jar. Do not put the ZIP or PetCraft.jar in
+plugins. Double-click Start-PetCraft.bat with the server stopped.
+
+This is the previous 0.2 gameplay with a new title. /hop and the internal
+HopAround name stay the same to retain plugins/HopAround/config.yml and
+hop_sky. The launcher installs the bundled build if newer, then checks the
+files on AstroValex/PetCraft main each launch. A missing release or
+failed check is OK. No polling or forced restarts. Keep the launcher and
+bundled PetCraft.jar together. Use Start-Windows.bat to skip the updater.
+Make sure you control this exact repository before enabling automatic
+updates. It can run code on your computer. Protect your GitHub account,
+restrict release access and review changes. The SHA-256 check protects
+against corruption, not a compromised publisher. Creating an offline.txt
+file next to the launcher skips GitHub and keeps the bundled version floor.
+
+Publishing: commit PetCraft.jar and PetCraft.jar.sha256 together to
+main. Keep the internal plugin name HopAround, main class
+hop.Hop and bump the numeric version in plugin.yml. Generate checksum with
+PowerShell: (Get-FileHash .\PetCraft.jar -Algorithm SHA256).Hash | Set-Content -Encoding ascii PetCraft.jar.sha256
+Only publish plugin code and release assets. Never upload your server folder.
+Rollback: stop, restore a saved JAR from PetCraftBackups as plugins/HopAround.jar,
+restore matching world and configuration backups when necessary and use the
+original Start-Windows.bat. The updater only backs up replaced plugin JARs.
