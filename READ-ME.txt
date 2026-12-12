@@ -1,4 +1,4 @@
-PetCraft 0.5.0 | Windows | Java 21 | Paper 1.21.4
+PetCraft 0.6.0 | Windows | Java 21 | Paper 1.21.4
 Stop the server and back up the server folder. Copy the contents of this ZIP
 into the folder containing paper.jar. Do not put the ZIP or PetCraft.jar in
 plugins. Double-click Start-PetCraft.bat with the server stopped.
@@ -24,31 +24,32 @@ Rollback: stop, restore a saved JAR from PetCraftBackups as plugins/HopAround.ja
 restore matching world and configuration backups when necessary and use the
 original Start-Windows.bat. The updater only backs up replaced plugin JARs.
 
-0.5.0 • Private playtest | Stop the server and back up the whole folder first.
-Keep petcraft_vale_04 and plugins/HopAround/config.yml together. Public
-adventure scenes are rebuilt on startup. Existing personal plots retain
-their locations. Do not delete either file or regenerate your world.
+0.6.0 • Private playtest on Paper 1.21.4 with Java 21.
+Back up the stopped server first. Keep petcraft_vale_04 together with
+plugins/HopAround/config.yml. Existing pets stay chosen permanently.
+New accounts choose frog, rabbit, fox, wolf, cat, pig or chicken.
+The live avatar uses vanilla animal entities, with AI and collisions off.
+No visibility toggle. Its ground position follows behind the player's gaze.
+Vanilla F5 is local. Check fast turns, walls and crouch views on your client.
+The wearable accessories are approximate, particularly ears and glasses.
 
-Compass • Meadow / Adventures / My land / Wardrobe.
-On your land, use blocks normally, including while crouching. Attack to
-remove one block. No animal moves while building. Open My land to undo
-the last removal, switch palette, grow the island or visit friends.
-Elsewhere use the feather to activate your species power. The animal is
-made from collision-free displays. Others see your outfit. Your own avatar
-is hidden by default. For third-person, turn on Wardrobe > Show self.
-Switch it off for first-person. Your own land always hides the model.
+Compass > Adventures
+• Bakery Fetch. Read the order at the top. Use the paper near the requested
+  food on the same surface. Climb via chair steps or stacked boxes. Use
+  again inside the open basket near spawn. No direction or distance marker.
+• Echo Grove. Meet in one shared grove. Read the coloured blocks on the
+  numbered western pillars. Step on matching circles in order. Use Attack
+  to hit Thorn up close. Avoid the ring. Contributors receive Firefly wings
+  under Wardrobe. Solo supported. One encounter runs at a time.
+• Vacuum. Time on furniture pauses progress. Return to the floor before
+  suction pulls you off. Use Attack near the machine to briefly stun it.
+• Frogfen, Cookie Heist and Lily Rescue are also available.
 
-Fetch: check the top banner. Carry paper and use next to the correct object.
-Take it to the open wicker basket and use again. Other players see your haul.
-First delivery unlocks Moon shades. No glowing route markers.
-Frogfen: follow the clues and walk up to three stars. Click Mallow for the
-hat, then again for trails. Previous star progress counts.
-Lily Rescue: collect three tadpole buckets. Crouch during wind warnings.
-Cookie Heist: carry a cookie past the guard to green. Vacuum Chase: stun it
-with attack. The vacuum speeds up in the final seconds.
-Win any three activities in this version to earn the Berry coat.
-Use Wardrobe to mix or remove pieces. No resource pack required.
+On your land use ordinary placement, Attack to remove one block, compass
+> My land for palette, undo and expansion. Animal moves are off there.
+Outside home use the feather. Switch camera normally with your bound key.
+No client installation required.
 
-Compile src/Hop.java and src/Route.java with Java 21 and the shaded
-Spigot 1.21.4 API. Package hop/ and plugin.yml. Run hop.HouseCheck
-with tests/HouseCheck.java and src/Route.java to check floor paths.
+Compile src/Hop.java and src/Route.java with Java 21 and shaded Spigot
+1.21.4 API. Package hop/ and plugin.yml. Geometry fixtures run independently
+with tests/CafeCheck.java, tests/HouseCheck.java and src/Route.java.
