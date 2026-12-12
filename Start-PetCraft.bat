@@ -5,7 +5,7 @@ if not exist paper.jar (
  pause
  exit /b 1
 )
-java -cp . PetCraftUpdate
+java -Djava.net.useSystemProxies=true -cp . PetCraftUpdate
 if errorlevel 1 (
  echo Update setup failed. Check the message above.
  pause

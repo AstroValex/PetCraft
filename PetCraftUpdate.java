@@ -52,7 +52,7 @@ class PetCraftUpdate {
     if(!sha.equalsIgnoreCase(hash(b)))throw new Exception("Checksum mismatch");
     install(b);
    }
-  }catch(Exception e){System.out.println("No verified update ("+e.getMessage()+"). Keeping installed plugin.");}
+  }catch(Exception e){System.out.println("No verified update ("+e.toString()+"). Keeping installed plugin.");}
   version(live);
  }
 }

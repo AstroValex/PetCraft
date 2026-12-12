@@ -1,9 +1,9 @@
-PetCraft 0.2.1 | Windows | Java 21 | Paper 1.21.4
+PetCraft 0.3.0 | Windows | Java 21 | Paper 1.21.4
 Stop the server and back up the server folder. Copy the contents of this ZIP
 into the folder containing paper.jar. Do not put the ZIP or PetCraft.jar in
 plugins. Double-click Start-PetCraft.bat with the server stopped.
 
-This is the previous 0.2 gameplay with a new title. /hop and the internal
+New playtest world petcraft_yard. /hop and the internal
 HopAround name stay the same to retain plugins/HopAround/config.yml and
 hop_sky. The launcher installs the bundled build if newer, then checks the
 files on AstroValex/PetCraft main each launch. A missing release or
@@ -23,3 +23,21 @@ Only publish plugin code and release assets. Never upload your server folder.
 Rollback: stop, restore a saved JAR from PetCraftBackups as plugins/HopAround.jar,
 restore matching world and configuration backups when necessary and use the
 original Start-Windows.bat. The updater only backs up replaced plugin JARs.
+
+Private playtest only. Stop and copy your full server folder before upgrading.
+The previous island is saved separately. No digging in the new adventure world.
+Stored player inventory goes in plugins/HopAround/config.yml during play and
+returns on clean logout. Avoid hot reloads. Use a dedicated test server.
+
+Switch to third person and walk into a colored gate. Hold feather and use
+your normal Use Item action to jump or dash. Attack triggers a short bump.
+Select the compass and use it for pets, activities, home and decorations.
+Online friends appear as door icons. Click Maple in the yard for your den.
+Solo and shared runs have individual goals and no party queue.
+
+Lily Leap: sprint and jump, or try the feather. Land on gold.
+Cookie Heist: avoid the moving villager, climb the stairs, touch the cookie
+then return to the green exit. Getting caught resets your attempt.
+Vacuum: survive 25 seconds. Attack nearby to repel. Getting caught resets
+your timer. A win gives five coins. Spend them in the compass menu.
+This build uses mob proxies, a shared owner and fixed furniture placements.
