@@ -32,12 +32,43 @@ for s,name in [(-1,'left'),(1,'right')]:
         parts.extend([(x*s,0,-i,w,.7,1.02,navy),(x*s,.7,-i,w*.77,.14,1.02,'cyan_concrete' if i<7 else sky),((1.28+i*.45)*s,.72,-i,.52,.15,1.04,gold)])
         if i in [3,6,9,11]:parts.append(((x+.7)*s,.84,-i,1.3,.1,1.1,'diamond_block'))
     make(name,parts)
-glasses=[(0,0,0,3,.65,.8,gold)]
-for s in [-1,1]:
-    glasses.extend([(s*3.8,-2.25,0,5.45,4.5,.7,gold),(s*3.8,-2.7,0,4.3,5.4,.7,gold),(s*3.8,-1.85,0,4.65,3.7,.94,ink),(s*3.8,-2.3,0,3.45,4.6,.94,ink),(s*3.8-.6,.7,0,1.3,.55,1.01,sky)])
-make('shades',glasses)
-make('coat',[(0,0,0,12,4,10,'red_terracotta'),(0,3.9,0,12.3,1.4,10.4,'red_concrete'),(0,4.95,3.8,12.6,1.3,3,'white_concrete'),(0,3,5.4,2.4,2.4,.6,gold)])
-with zipfile.ZipFile('Moonlit-08.zip','w',zipfile.ZIP_DEFLATED) as z:
+# Dimensions in blocks. Body width, length, drop, lens separation,
+# lens width and height, temple reach, head width.
+for animal,(w,l,h,g,a,b,r,head) in {
+    'cat':(.17,.30,.102,.124,.103,.082,.135,.20),
+    'chicken':(.285,.175,.098,.142,.088,.074,.114,.188),
+    'fox':(.245,.30,.125,.184,.124,.088,.15,.31),
+    'rabbit':(.28,.20,.108,.205,.097,.086,.127,.24),
+    'frog':(.445,.29,.127,.315,.158,.119,.18,.498),
+    'wolf':(.323,.29,.156,.151,.11,.096,.16,.243),
+    'pig':(.403,.38,.177,.219,.14,.108,.19,.314)
+}.items():
+    def model(name,boxes):
+        make(name+'_'+animal,[(*(16*v for v in row[:-1]),row[-1]) for row in boxes])
+    berry='red_terracotta'
+    seam='red_concrete'
+    ivory='quartz_block_top'
+    # Open chest, belly and ends. The edges sit just outside the torso.
+    coat=[(0,0,0,w+.018,.011,l,berry),(0,.011,l*.38,w+.022,.008,.026,ivory),
+          (0,.011,-l*.43,w+.021,.005,.013,gold)]
+    frames=[(0,.007,0,g-a+.016,.011,.012,gold)]
+    for side in (-1,1):
+        x=side*(w/2+.005)
+        coat.extend([(x,-h,0,.012,h,l,berry),(x,-h-.004,0,.016,.014,l,seam),
+                     (x,-h*.84,-l*.43,.016,h*.84,.013,gold),
+                     (x,-h,l*.38,.017,h+.012,.026,ivory),
+                     (x+side*.011,-h*.65,.012,.012,.044,.022,gold),
+                     (x+side*.011,-h*.65+.011,.012,.012,.022,.044,gold)])
+        x=side*g/2
+        for width,height in [(a,b*.67),(a*.74,b)]:
+            frames.append((x,-height/2,0,width,height,.009,gold))
+            frames.append((x,-height*.39,.004,width*.83,height*.78,.011,ink))
+        frames.extend([(x-a*.17,b*.12,.011,a*.19,b*.13,.003,sky),
+                       (side*head/2,.003,-r/2,.009,.011,r,navy),
+                       (side*(head+g)/4,.003,0,abs(head-g)/2+.009,.011,.009,gold)])
+    model('coat',coat)
+    model('shades',frames)
+with zipfile.ZipFile('Moonlit-09.zip','w',zipfile.ZIP_DEFLATED) as z:
     for file,data in assets.items():
         z.writestr(zipfile.ZipInfo(file,(2026,1,1,0,0,0)),json.dumps(data,separators=(',',':')),compress_type=zipfile.ZIP_DEFLATED)
-print(hashlib.sha1(Path('Moonlit-08.zip').read_bytes()).hexdigest())
+print(hashlib.sha1(Path('Moonlit-09.zip').read_bytes()).hexdigest())

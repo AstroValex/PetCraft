@@ -350,7 +350,7 @@ public class Hop extends JavaPlugin implements Listener {
     p.removePotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING);
     p.setGameMode(home?GameMode.SURVIVAL:GameMode.ADVENTURE);
     for(int i=0;i<9;i++)p.getInventory().setItem(i,null);
-    p.getInventory().setItem(1,item(COMPASS,"§ePetCraft"));
+    p.getInventory().setItem(1,item(COMPASS,"§eMenu • use on a pet to see its outfit"));
     if(home)stock(p);else p.getInventory().setItem(0,item(FEATHER,"§aUse • animal move"));
  }
  String paid(org.bukkit.block.Block b){return "placed08."+b.getX()+"_"+b.getY()+"_"+b.getZ();}
@@ -911,11 +911,11 @@ public class Hop extends JavaPlugin implements Listener {
     }
     r.mob.teleport(pose);r.rig.follow(pose,false,t);for(var d:r.outfit)d.teleport(pose);
  }
- static final String PACK="c5723d0ee1d5bcc4e1decca47606a894da2b4f6c";
+ static final String PACK="26e9abf03a291dc4c235c625d25071ec352e990f";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
  final Set<UUID> dressed=new HashSet<>();
  void welcomePack(Player p){
-    p.setResourcePack(PACK_ID,"https://raw.githubusercontent.com/AstroValex/PetCraft/main/Moonlit-08.zip",HexFormat.of().parseHex(PACK),"Moonlit wardrobe • cosmetic models only",false);
+    p.setResourcePack(PACK_ID,"https://raw.githubusercontent.com/AstroValex/PetCraft/main/Moonlit-09.zip",HexFormat.of().parseHex(PACK),"Moonlit wardrobe • cosmetic models only",false);
  }
  @EventHandler public void status(PlayerResourcePackStatusEvent e){
     if(!PACK_ID.equals(e.getID()))return;
@@ -995,9 +995,9 @@ public class Hop extends JavaPlugin implements Listener {
         r.rig.add(l,cloth,width/2,f.back-.09,f.face*.55,.056,.10,.096);
     }
     int wear=stat(p,"wear");
-    if((wear&1)!=0)piece(r,l,"nightcap",0,f.crown,f.face*.68,f.hat);
-    if((wear&2)!=0)piece(r,l,"shades",0,f.eye,f.face,f.glasses);
-    if((wear&4)!=0)piece(r,l,"coat",0,f.back-f.size*.31,-.037,f.size*.78);
+    if((wear&1)!=0)piece(r,l,"nightcap",0,f.crown,f.headZ,f.hat);
+    if((wear&2)!=0)piece(r,l,"shades_"+r.kind.toLowerCase(Locale.ROOT),0,f.eye,f.face,1);
+    if((wear&4)!=0)piece(r,l,"coat_"+r.kind.toLowerCase(Locale.ROOT),0,f.back,-.037,1);
     if((wear&8)!=0){
         for(int s:new int[]{-1,1})piece(r,l,s<0?"left":"right",s*.036,f.back+.02,-.02,f.size*.57);
     }
@@ -1059,7 +1059,7 @@ public class Hop extends JavaPlugin implements Listener {
  static final String[] pets={"FROG","RABBIT","FOX","WOLF","CAT","PIG","CHICKEN"};
  boolean chosen(Player p){return getConfig().contains(k(p)+"species");}
  static final String[] pages={"PetCraft","Adventures","Wardrobe","My land","Friends","Choose a pet","Choose your color"};
- static final String[] rewards={"Wizard hat","Moon shades","Berry coat","Firefly wings"};
+ static final String[] rewards={"Wizard hat","Moon shades","Berry jacket","Firefly wings"};
  boolean unlocked(Player p,int i){
     return switch(i){case 0->stat(p,"gift")==1;case 1->stat(p,"finds")>=1;case 2->stat(p,"wins")>=3;default->stat(p,"grove")>0;};
  }
@@ -1214,7 +1214,25 @@ public class Hop extends JavaPlugin implements Listener {
  @EventHandler public void interact(PlayerInteractEntityEvent e){
     Player p=e.getPlayer();if(!users.containsKey(p)||e.getHand()!=EquipmentSlot.HAND)return;
     e.setCancelled(true);if(!bonded(p)){menu(p);return;}
-    if(users.values().stream().anyMatch(u->e.getRightClicked()==u.mob))return;
+    for(var entry:users.entrySet()){
+        Player other=entry.getKey();Run look=entry.getValue();
+        if(e.getRightClicked()!=look.mob&&e.getRightClicked()!=other)continue;
+        if(other==p||!bonded(other))return;
+        if(p.getInventory().getItemInMainHand().getType()!=COMPASS){ability(p);return;}
+        Run viewer=users.get(p);
+        Inventory card=Bukkit.createInventory(null,9,"§2"+other.getName()+" • "+look.kind);
+        viewer.panel=card;viewer.page=7;
+        String[] sources={"Frogfen • three stars","Bakery • one delivery","Win three games","Restore Echo Grove"};
+        Material[] icons={AMETHYST_SHARD,SPYGLASS,LEATHER_CHESTPLATE,ELYTRA};
+        int slot=2;
+        for(int i=0;i<4;i++)if((stat(other,"wear")&(1<<i))!=0)
+            card.setItem(slot++,item(icons[i],"§d"+rewards[i]+" §f• "+sources[i]));
+        if(stat(other,"trail")!=0)card.setItem(slot++,item(CHERRY_LEAVES,
+            (stat(other,"trail")==1?"§dBlossom":"§bStardust")+" • Find three forest friends"));
+        if(slot==2)card.setItem(4,item(FEATHER,"§fNatural look"));
+        card.setItem(0,item(ARROW,"§fMy menu"));
+        p.openInventory(card);return;
+    }
     if(e.getRightClicked()==sage)wizard(p);else ability(p);
  }
  @EventHandler public void swing(PlayerAnimationEvent e){
@@ -1261,7 +1279,26 @@ public class Hop extends JavaPlugin implements Listener {
     if(r.game==3&&l.distanceSquared(vacuum.getLocation())<20){pause=t+38;w.spawnParticle(Particle.ELECTRIC_SPARK,vacuum.getLocation(),20);}
  }
  public boolean onCommand(CommandSender s,Command c,String label,String[] a){
-    if(s instanceof Player p&&users.containsKey(p))menu(p);return true;
+    if(!(s instanceof Player p)||!users.containsKey(p))return true;
+    if(a.length!=1||!a[0].equalsIgnoreCase("fresh")){menu(p);return true;}
+    Run r=users.get(p);
+    if(!bonded(p)||r.game!=4){p.sendMessage("§eGo Home first, then use /hop fresh.");return true;}
+    if(getConfig().contains(k(p)+"archive.id")){p.sendMessage("§eYour fresh island was already created.");return true;}
+    int old=stat(p,"id"),next=getConfig().getInt("yardNext");
+    if(next<=old){p.sendMessage("§cIsland allocation unavailable.");return true;}
+    for(String key:new String[]{"id","built","grown","decor","level","placed08","paid"}){
+        var section=getConfig().getConfigurationSection(k(p)+key);
+        put(p,"archive."+key,section==null?getConfig().get(k(p)+key):section.getValues(false));
+        put(p,key,null);
+    }
+    for(int i=0;i<3;i++){
+        var resident=residents.remove(old*3+i);
+        if(resident!=null)resident.remove();
+    }
+    r.removed=null;r.refund=false;
+    getConfig().set("yardNext",next+1);put(p,"id",next);saveConfig();
+    go(p,4);p.sendMessage("§aFresh island ready. Your old build is preserved.");
+    return true;
  }
  void win(Player p){
     put(p,"wins",stat(p,"wins")+1);put(p,"coins",stat(p,"coins")+5);saveConfig();go(p,bonded(p)?9:0);
