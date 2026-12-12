@@ -1,9 +1,9 @@
-PetCraft 0.3.0 | Windows | Java 21 | Paper 1.21.4
+PetCraft 0.4.0 | Windows | Java 21 | Paper 1.21.4
 Stop the server and back up the server folder. Copy the contents of this ZIP
 into the folder containing paper.jar. Do not put the ZIP or PetCraft.jar in
 plugins. Double-click Start-PetCraft.bat with the server stopped.
 
-New playtest world petcraft_yard. /hop and the internal
+New playtest world petcraft_vale_04. /hop and the internal
 HopAround name stay the same to retain plugins/HopAround/config.yml and
 hop_sky. The launcher installs the bundled build if newer, then checks the
 files on AstroValex/PetCraft main each launch. A missing release or
@@ -24,20 +24,32 @@ Rollback: stop, restore a saved JAR from PetCraftBackups as plugins/HopAround.ja
 restore matching world and configuration backups when necessary and use the
 original Start-Windows.bat. The updater only backs up replaced plugin JARs.
 
-Private playtest only. Stop and copy your full server folder before upgrading.
-The previous island is saved separately. No digging in the new adventure world.
-Stored player inventory goes in plugins/HopAround/config.yml during play and
-returns on clean logout. Avoid hot reloads. Use a dedicated test server.
+0.4.0 • Meadow and Frogfen | Dedicated private test server only
+Back up the entire stopped server. The new world is petcraft_vale_04.
+Keep it together with plugins/HopAround/config.yml. Earlier worlds remain
+separate. Old coins carry over. Previous furniture unlocks seed the new land.
+Players' existing inventory is saved while playing and restored on logout.
 
-Switch to third person and walk into a colored gate. Hold feather and use
-your normal Use Item action to jump or dash. Attack triggers a short bump.
-Select the compass and use it for pets, activities, home and decorations.
-Online friends appear as door icons. Click Maple in the yard for your den.
-Solo and shared runs have individual goals and no party queue.
+Choose a species, then click the green confirmation dye. The choice stays
+with that Minecraft UUID. A previous test character does not lock the choice.
+Use feather for movement, compass for travel. Attack bumps in activities.
+If you close the selection, use your compass. /hop also opens the menu.
 
-Lily Leap: sprint and jump, or try the feather. Land on gold.
-Cookie Heist: avoid the moving villager, climb the stairs, touch the cookie
-then return to the green exit. Getting caught resets your attempt.
-Vacuum: survive 25 seconds. Attack nearby to repel. Getting caught resets
-your timer. A win gives five coins. Spend them in the compass menu.
-This build uses mob proxies, a shared owner and fixed furniture placements.
+Meadow: three game gates. Cyan circle goes to Frogfen. Pink goes to Lost Sock.
+Frogfen: collect one star on each pond and one at the end of the wooden path
+opposite the mushroom. Click Mallow to cycle blossom, stardust and off.
+Home: use the sapling. Select slots 3 through 8 to build. Sneak and use to
+remove a block. Use the brush in slot 9 to switch between two palettes.
+The center arrival spot is protected. Earn 5 coins per win. Expand from a
+radius of 10 to 14, 18 and 22 via the moss icon for 5, 10 and 15 coins.
+Door icons take you to online friends. Only owners can edit.
+Lily Leap: land on gold. Lit checkpoints keep your progress after a fall.
+Kitchen: get past the villager, climb the shelf, return to the green exit.
+Vacuum: survive 25 seconds. Attack near it to stun it. Getting caught
+resets only your timer. Lost Sock: follow the room and distance hint, touch
+the sparkling sock, return to green. This shares the house but ignores hits.
+These are multiplayer spaces with separate goals, no waiting for a party.
+
+Build with Java 21 and the shaded Spigot 1.21.4 API on the classpath.
+Compile src/Hop.java and src/Route.java. Package hop/ and plugin.yml.
+tests/HouseCheck.java is a standalone geometry fixture for Route.java.
