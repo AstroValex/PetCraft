@@ -1,6 +1,7 @@
 package hop;
 class HouseCheck {
  int STONE=1;int[] colors={1,1,1};
+ void disc(int x,int y,int z,int r,int m){if(y<=1)throw new AssertionError();}
  boolean[][] blocked=new boolean[49][37];
  boolean[] nav=new boolean[49*37];
  void sign(int x,int y,int z,String s){}
@@ -24,10 +25,15 @@ class HouseCheck {
    if(pos==i)count++;else stuck++;
  }
  System.out.println(count+" reachable tiles, "+stuck+" isolated");
- for(int[] sock:socks)if(blocked[sock[0]+24][sock[1]+18])throw new AssertionError();
- System.out.println("Sock spawn check OK");
+
+ if(stuck>0||count<900||!nav[start])throw new AssertionError("vacuum");
+ boolean[][] seen=new boolean[49][37];seen[18][4]=true;
+ for(int t=0;t<100;t++)for(int i=1;i<48;i++)for(int j=1;j<36;j++)
+   if(!blocked[i][j]&&(seen[i-1][j]||seen[i+1][j]||seen[i][j-1]||seen[i][j+1]))seen[i][j]=true;
+ for(int[] spot:spots)if(!seen[spot[0]+24][spot[1]+18])throw new AssertionError(java.util.Arrays.toString(spot));
+ System.out.println("All "+spots.length+" item positions reachable from basket");
  }
- static final int[][] socks={{-18,11},{17,9},{-12,-13},{18,-10}};
+ static final int[][] spots={{-19,11},{16,12},{-12,-13},{18,-10},{-11,0},{14,3},{-6,11},{6,-12},{-16,-6},{5,11},{-10,8},{11,-10}};
  void h(int x,int y,int z,int a,int b,int c,int m){box(1500+x,y,z,1500+a,b,c,m);}
  void house(){
     // Floorboards, white wainscoting, tall windows and two wide archways
@@ -70,11 +76,34 @@ class HouseCheck {
     h(19,10,11,23,12,15,STONE);
     h(3,0,-17,14,8,-15,STONE);
     for(int x=4;x<=13;x++)for(int y:new int[]{1,5})h(x,y,-15,x,y+2,-15,colors[x%3]);
-    for(int[] s:socks){
-        h(s[0],-1,s[1],s[0]+1,-1,s[1],STONE);
-        h(s[0],-1,s[1]+1,s[0],-1,s[1]+2,STONE);
+    // Padded laundry hamper, open at the front
+    h(-8,-1,-16,-4,-1,-12,STONE);
+    for(int y=0;y<4;y++){
+        int trim=y%2==0?STONE:STONE;
+        h(-8,y,-16,-4,y,-16,trim);
+        for(int x:new int[]{-8,-4})h(x,y,-15,x,y,-13,trim);
     }
-    h(-8,-1,-16,-4,-1,-12,STONE);sign(1494,2,-14,"§aLaundry drop");
+    h(-8,4,-16,-4,4,-16,STONE);sign(1494,4,-13,"§6§lLaundry basket");
+    // Curtains, padded window seat, console, vase and plants
+    for(int s:new int[]{-1,1})for(int x:new int[]{-13,12}){
+        for(int dx:new int[]{-5,5})h(x+dx,4,16*s,x+dx,13,16*s,STONE);
+        h(x-6,13,16*s,x+6,13,16*s,STONE);
+        h(x-4,3,16*s,x+4,3,16*s,STONE);
+    }
+    h(-3,0,-4,-1,1,4,STONE);
+    for(int z:new int[]{-3,0,3})h(-3,1,z,-3,1,z+1,STONE);
+    h(-23,0,-15,-21,3,-13,STONE);
+    h(-22,4,-14,-22,8,-14,STONE);
+    for(int y=7;y<=10;y++)disc(1478,y,-14,y==10?1:2,y%2==0?STONE:STONE);
+    // Toy chest, tumbling toy blocks and wall picture
+    h(3,0,14,9,3,16,STONE);h(3,4,16,9,7,16,STONE);
+    h(5,2,13,7,2,13,STONE);
+    h(6,0,7,7,1,8,STONE);h(4,0,6,5,1,7,STONE);h(5,2,7,6,3,8,STONE);
+    h(23,6,-14,23,12,-8,STONE);h(23,7,-13,23,11,-9,STONE);
+    h(23,8,-11,23,10,-11,STONE);h(23,9,-12,23,9,-10,STONE);
+    h(23,9,-11,23,9,-11,STONE);
+    for(int z:new int[]{-10,10})for(int x:new int[]{-16,16})
+        h(x-1,14,z-1,x+1,14,z+1,STONE);
     for(int x=-22;x<=22;x++)for(int z=-16;z<=16;z++){
         boolean clear=true;
         for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)
