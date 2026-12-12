@@ -49,7 +49,6 @@ class WoodsCheck {
             block(x+dx,-1,z,dx==0?1:1);
  }
  void woods(){
-    for(int i=0;i<4;i++)link(i,22);
     box(F-2,-1,33,F+2,-1,44,1);
     Random random=new Random(726);
     for(int i=0;i<3;i++){

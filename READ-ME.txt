@@ -1,4 +1,4 @@
-PetCraft 0.7.0 | Windows | Java 21 | Paper 1.21.4
+PetCraft 0.8.0 | Windows | Java 21 | Paper 1.21.4
 Stop the server and back up the server folder. Copy the contents of this ZIP
 into the folder containing paper.jar. Do not put the ZIP or PetCraft.jar in
 plugins. Double-click Start-PetCraft.bat with the server stopped.
@@ -24,36 +24,22 @@ Rollback: stop, restore a saved JAR from PetCraftBackups as plugins/HopAround.ja
 restore matching world and configuration backups when necessary and use the
 original Start-Windows.bat. The updater only backs up replaced plugin JARs.
 
-0.7.0 • Windows private test • Paper 1.21.4 Java 21
-Stop the server and back up the whole folder first. Retain petcraft_vale_04
-and plugins/HopAround/config.yml as a pair. The launcher saves the previous
-plugin only. Use your full backup when rolling back world or player data.
+0.8.0 • Private playtest
+Accept Moonlit in Minecraft to see fitted accessories. Wardrobe has a retry
+button if it did not load. No mod required. Preserve the pack URL and hash.
+Existing pets keep their species. Pick a coat (a scarf for chicken or pig).
+Close the menu to inspect the preview and use the compass to return.
+Confirm with the green pane. The choice is permanent. Temporary trials
+in Wardrobe reset on logout or with the white bed.
 
-Your registered pet is preserved. Select compass > Try an animal, then
-click any of the seven spawn eggs. Trials end on logout or via the white
-bed. Changing pet mid-game takes you out of that game. Abilities are
-disabled while building. Cross the bridge to use the feather.
+Start together in the Wilds. Follow the lantern path or use the compass.
+Home • A fixed hotbar and 128 new blocks plus 64 per expansion. Removing
+your new blocks frees space. Old builds remain. Use the compass at home
+to expand, undo a removal or visit a neighbour.
+Explore • Choose a destination. Use the feather at the tower or arch to
+enter from the path. Finding three animals unlocks trails directly.
+Wardrobe • Stars for the hat, a bakery delivery for shades, three wins for
+the coat and Echo Grove for wings. Switch trails here.
 
-You start at home. Your bridge leads to a neighbourhood boardwalk.
-Walk west to the forest entrance beyond the first island or use The Wilds.
-Follow lanterns, sound and tracks. Crouch near the lost rabbit, frog and
-wolf. Each rescued friend unlocks eight new materials, grants 24 supplies
-once, and appears at your dock. Each activity win gives 12 supplies.
-The starter allowance is 48 shared across your building palette.
-Use to place, attack to remove. Only blocks paid for in this build refund
-a supply. Undoing a refunded removal spends it again. The compass's
-Build button at home offers expansion, palette, undo and visiting.
-Return home via compass when away.
-
-Trails: collect the three Frogfen stars, help all three animals and
-complete Echo Grove, then return to Mallow. Previously active trails carry
-over. The hat is earned separately for the stars. Use Wardrobe to equip
-an unlocked trail or enchanted Elytra. Wings are visual only.
-The Elytra uses the default client texture with glint and two-colour particles.
-Original mob bodies remain. Paper's passenger teleport support is used for
-accessory alignment where available with an interpolation fallback.
-Check fit in a live client. The private server is not public-launch tested.
-
-Build: compile src/*.java with Java 21 and the shaded Spigot 1.21.4 API.
-Package hop/ and plugin.yml. Geometry fixtures and supply arithmetic checks
-are in tests/. The fixtures do not simulate a Minecraft client.
+Single server with shared arenas and local player data. Do not point two
+servers at the same world or config. Test with a small party before launch.
