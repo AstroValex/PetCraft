@@ -10,7 +10,7 @@ import static org.bukkit.Material.*;
 final class Life {
  final Hop h;
  Life(Hop plugin){h=plugin;}
- static final String[] moods={"Curious","Playful","Sleepy"};
+ static final String[] moods={"Curious","Delighted","Grumpy","Fuming"};
  static final String[] themes={"Garden café","Moonlit reading room","Seaside studio","Cozy bakery","Forest retreat"};
  static final String[] events={"Falling stars","Butterfly walk","Wandering trader","Aurora fishing","Lost parcel","Bloom festival","Treasure tide","Firefly dance","Mushroom hops"};
  static final int[][] routes={{5,3,4},{0,1,6},{1},{6},{4,2},{0},{6},{3,5},{2}};
@@ -42,15 +42,21 @@ final class Life {
     r.mode=destination(p)+1;
     p.sendMessage("§bLumi » "+(event()==8?n+"/5 jumps":"Next stop • "+Wilds.names[destination(p)]));
  }
- void bond(Player p){h.put(p,"bond",h.stat(p,"bond")+1);}
+ static int feeling(int hungry,int bored){
+    int need=Math.max(hungry,bored);
+    return need>=1500?3:need>=900?2:hungry<240&&bored<240?1:0;
+ }
+ int feeling(Player p){return feeling(h.stat(p,"hungry"),h.stat(p,"bored"));}
+ void fun(Player p){h.put(p,"bored",0);}
+ void bond(Player p){fun(p);h.put(p,"bond",h.stat(p,"bond")+1);}
  void win(Player p,int game){
     h.put(p,"lumiWins",h.stat(p,"lumiWins")+1);bond(p);
     if(h.stat(p,"quiet")==0)p.sendMessage("§bLumi » We won! That’s victory "+h.stat(p,"lumiWins")+" together.");
  }
  int catchFish(Player p,int i,Location at){
-    h.put(p,"lastFish",i+1);
+    fun(p);h.put(p,"lastFish",i+1);
     if(at.getY()<85&&Math.abs(at.getX())<11&&Math.abs(at.getZ())<11&&h.stat(p,"sanctuary")>0){
-        if(h.stat(p,"moonfish")==0){h.put(p,"moonfish",1);bond(p);p.sendMessage("§bLumi » A luminous pearl! I’ll carry it for us.");return 24;}
+        if(h.stat(p,"moonfish")==0){h.put(p,"moonfish",1);bond(p);p.sendMessage("§bLumi » A luminous pearl! Watch my pearl bubbles!");return 24;}
     }
     if(event()==3&&i==7)reward(p);
     if(h.stat(p,"quiet")==0&&h.stat(p,"fish."+i)==1)p.sendMessage("§bLumi » "+h.catches[i]+"! Let’s put it in our aquarium.");
@@ -58,22 +64,26 @@ final class Life {
  }
  void menu(Player p){
     Hop.Run r=h.users.get(p);if(r.match!=null||r.mirror||r.ride>=0||!h.chosen(p))return;
-    int count=Integer.bitCount(fragments(h.owned(p))),day=h.adventure.day(),last=h.stat(p,"lastFish");
-    int mood=h.stat(p,"mood"),quiet=h.stat(p,"quiet");
+    int count=Integer.bitCount(fragments(h.owned(p))),last=h.stat(p,"lastFish");
+    int mood=feeling(p),quiet=h.stat(p,"quiet"),hunger=h.stat(p,"hungry"),bored=h.stat(p,"bored");
     h.begin(p,"Lumi • "+moods[mood]+" • "+h.stat(p,"bond")+" ♥");
-    h.button(p,0,ALLAY_SPAWN_EGG,"§b"+moods[mood]+" • change personality",()->{h.put(p,"mood",(mood+1)%3);menu(p);},
-        "§f"+new String[]{"Let’s follow a new trail!","Race you to the pond!","One more cozy nap…"}[mood],"§7Personality changes flight & greetings");
-    h.button(p,2,COOKIE,"§6"+(h.stat(p,"snack")==day?"Treat shared today":"Share a free daily treat"),()->{
-        if(h.stat(p,"snack")==h.adventure.day())return;
-        h.put(p,"snack",h.adventure.day());bond(p);p.spawnParticle(Particle.HEART,p.getLocation().add(0,1,0),6,.4,.3,.4);
-        h.toast(p,"Lumi loves it! +1 friendship");
-    });
+    h.button(p,10,new Material[]{CYAN_DYE,LIME_DYE,ORANGE_DYE,RED_DYE}[mood],"§fFeeling "+moods[mood],()->menu(p),
+        "§e"+(hunger>=600?"Hungry • share a cookie":"Full tummy"),
+        "§b"+(bored>=600?"Bored • fish, play music or a game":"Having fun"),
+        "§7"+(hunger>=900?"You didn’t forget my snack, right?":bored>=900?"Can we go fishing together?":"I like it here!"));
+    h.button(p,12,COOKIE,hunger<60?"§7Still chewing":"§6Share a cookie",()->{
+        if(h.stat(p,"hungry")<60)return;
+        h.put(p,"hungry",0);
+        boolean daily=h.stat(p,"snack")!=h.adventure.day();
+        if(daily){h.put(p,"snack",h.adventure.day());h.put(p,"bond",h.stat(p,"bond")+1);}
+        p.spawnParticle(Particle.HEART,p.getLocation().add(0,1,0),6,.4,.3,.4);
+        h.toast(p,daily?"Lumi loves it! +1 friendship":"Crunch! Lumi is full.");
+    },"§fFree • first treat each day gives a heart");
     h.button(p,4,BOOK,"§eOur memories",()->{}, "§fWins together • "+h.stat(p,"lumiWins"),
         last==0?"§7Try fishing at Millpond":"§bLast catch • "+h.catches[last-1],"§fSongs • "+Integer.bitCount(h.stat(p,"songs"))+"/6","§fFish • "+Integer.bitCount(h.stat(p,"catchBook"))+"/8");
-    h.button(p,6,LEAD,quiet==0?"§eStay home":quiet==1?"§7Hide Lumi":"§aFollow me",()->{h.put(p,"quiet",(quiet+1)%3);menu(p);});
-    h.button(p,8,OAK_DOOR,"§dOpen houses",()->houses(p,0));
+    h.button(p,22,quiet==0?FEATHER:quiet==1?RED_BED:GRAY_DYE,quiet==0?"§bFollowing • click to rest at home":quiet==1?"§eHome • click to hide":"§7Hidden • click to follow",()->{h.put(p,"quiet",(quiet+1)%3);menu(p);});
     int e=event(),next=destination(p),w=window();
-    h.button(p,11,CLOCK,"§6"+events[e]+" • "+(600-h.nowSeconds()%600)+"s",()->{
+    h.button(p,14,CLOCK,"§6"+events[e]+" • "+(600-h.nowSeconds()%600)+"s",()->{
         if(w!=window()||done(p))return;
         if(e==5){h.home(p,p);return;}
         if(e==2&&!r.flat&&near(p,next)){
@@ -90,19 +100,18 @@ final class Life {
         }
         if(r.flat)h.lobby(p);r.mode=next+1;r.goal=null;h.toast(p,Wilds.names[next]+" • "+tasks[e]);
     },"§f"+tasks[e],done(p)?"§aComplete":e==5?"§eGo home":e==2&&near(p,next)?"§6Click to trade":"§bGuide me to "+Wilds.names[next],e==2?"§7Visit the marker, then reopen this page":"§6+18 Acorns and XP");
-    h.button(p,13,ECHO_SHARD,"§dRoot Sanctuary • "+count+"/7",()->{
+    h.button(p,16,ECHO_SHARD,"§dRoot Sanctuary • "+count+"/7",()->{
         for(int i=0;i<7;i++)if((fragments(h.owned(p))&(1<<i))==0){
             if(r.flat)h.lobby(p);r.mode=i+1;r.goal=null;p.sendMessage("§bLumi » "+Hop.hosts[i]+" in "+Wilds.names[i]+" • "+Adventure.hints[i]);return;
         }
         h.lobby(p);p.sendMessage("§bLumi » Click the amethyst in the reading nook left of the lift.");
     },"§fFinish each guide’s first story","§7Click for your next clue");
-    h.button(p,15,BUNDLE,"§dMy outfit",()->h.studio(p,true),"§7Visit Maple in the tree to shop");
-    h.button(p,22,COMPASS,"§aIsland map",()->h.map(p));h.open(p);
+    h.open(p);
  }
  boolean near(Player p,int region){
     int[] a=Wilds.sites[region];return p.getLocation().distanceSquared(h.at(a[0],0,a[1]))<25;
  }
- void remove(Hop.Run r){if(r.lumi!=null){r.lumi.remove();r.lumi=null;}}
+ void remove(Hop.Run r){if(r.spirit!=null){r.spirit.remove();r.spirit=null;}r.face=-1;if(r.lumi!=null){r.lumi.remove();r.lumi=null;}}
  void tick(Player p,Hop.Run r){
     int quiet=h.stat(p,"quiet");
     if(!h.chosen(p)||r.match!=null||r.mirror||r.ride>=0||r.edit>=0&&r.flat){remove(r);return;}
@@ -125,23 +134,46 @@ final class Life {
             if(d<12)reward(p);
         }
     if(quiet==2||quiet==1&&(!r.flat||!p.getUniqueId().equals(r.home))){remove(r);return;}
-    int mood=h.stat(p,"mood");Location l=p.getLocation();double theta=Math.toRadians(l.getYaw());
-    double wave=Math.sin(h.t*(mood==1?.15:.07));
-    l.add(1.2*Math.cos(theta)+.68*Math.sin(theta),mood==2?.48:1.12+wave*(mood==1?.38:.15),1.2*Math.sin(theta)-.68*Math.cos(theta));
-    if(!l.getBlock().isPassable()){
-        l=p.getLocation().add(0,2.25,0);
-        if(!l.getBlock().isPassable()){remove(r);return;}
+    if(h.t%20==0){
+        h.put(p,"hungry",Math.min(1800,h.stat(p,"hungry")+1));
+        h.put(p,"bored",Math.min(1800,h.stat(p,"bored")+1));
     }
-    if(r.lumi==null||!r.lumi.isValid()){
-        r.lumi=h.w.spawn(l,Allay.class,a->{
-            a.setVisibleByDefault(false);a.setPersistent(false);a.setAI(false);a.setGravity(false);a.setSilent(true);a.setCanPickupItems(false);
-            a.setInvulnerable(true);a.setCollidable(false);a.setCustomName("Lumi");a.setRemoveWhenFarAway(false);
+    int mood=feeling(p);Location l=p.getLocation();double theta=Math.toRadians(l.getYaw());
+    double wave=Math.sin(h.t*(mood==3?.31:.095));
+    double ahead=r.walking?.38:1.56,side=r.walking?1.04:1.19+.12*wave;
+    l.add(side*Math.cos(theta)-ahead*Math.sin(theta),1.23+wave*.13,ahead*Math.cos(theta)+side*Math.sin(theta));
+    if(!l.getBlock().isPassable()){l=p.getLocation().add(0,2.28,0);if(!l.getBlock().isPassable()){remove(r);return;}}
+    if(r.lumi==null||!r.lumi.isValid()||r.spirit==null||!r.spirit.isValid()){
+        remove(r);
+        r.lumi=h.w.spawn(l,Interaction.class,a->{
+            a.setVisibleByDefault(false);a.setPersistent(false);a.setInteractionWidth(.58f);a.setInteractionHeight(.56f);
+            a.setResponsive(true);a.addScoreboardTag("petcraft_lumi");
         });p.showEntity(h,r.lumi);
+        r.spirit=h.w.spawn(l,ItemDisplay.class,d->{
+            d.setVisibleByDefault(false);d.setPersistent(false);d.setBillboard(Display.Billboard.CENTER);
+            d.setBrightness(new Display.Brightness(15,15));d.setTeleportDuration(5);d.setViewRange(.48f);
+            var tr=d.getTransformation();tr.getScale().set(.63f);d.setTransformation(tr);
+        });
+        for(Player other:h.users.keySet())if(h.canSee(other,p))other.showEntity(h,r.spirit);
     }
-    r.lumi.teleport(l);
-    Material charm=h.stat(p,"moonfish")>0?ENDER_PEARL:h.stat(p,"sanctuary")>0?ECHO_SHARD:h.stat(p,"bond")>=5?AMETHYST_SHARD:OXEYE_DAISY;
-    if(r.lumi.getEquipment().getItemInMainHand().getType()!=charm)r.lumi.getEquipment().setItemInMainHand(new ItemStack(charm));
-    if(h.stat(p,"sanctuary")>0&&h.t%10==0)p.spawnParticle(Particle.GLOW,l,2,.17,.15,.17,0);
+    if(h.t%40==0)for(Player other:h.users.keySet()){
+        if(h.canSee(other,p))other.showEntity(h,r.spirit);else other.hideEntity(h,r.spirit);
+    }
+    r.lumi.teleport(l.clone().subtract(0,.28,0));r.spirit.teleport(l);
+    if(r.face!=mood){
+        ItemStack it=new ItemStack(new Material[]{CYAN_STAINED_GLASS,LIME_STAINED_GLASS,ORANGE_STAINED_GLASS,RED_STAINED_GLASS}[mood]);
+        var meta=it.getItemMeta();meta.setItemModel(new NamespacedKey("petcraft","lumi"+mood));it.setItemMeta(meta);r.spirit.setItemStack(it);
+        if(r.face>=0&&mood>=2)h.toast(p,"Lumi feels "+moods[mood]+" • right-click for needs");
+        r.face=mood;
+    }
+    if(mood==3&&h.t>=r.puff){
+        r.puff=h.t+900;
+        var delta=p.getLocation().add(0,.66,0).subtract(l).toVector().multiply(.1);
+        for(int i=0;i<10;i++)p.spawnParticle(Particle.FLAME,l.clone().add(delta.clone().multiply(i)),2,.04,.04,.04,0);
+        p.playSound(l,Sound.ENTITY_BLAZE_SHOOT,.17f,1.35f);
+    }
+    if(h.stat(p,"sanctuary")>0&&h.t%10==0)p.spawnParticle(h.stat(p,"moonfish")>0?Particle.NAUTILUS:Particle.GLOW,l,2,.17,.15,.17,0);
+    if(h.stat(p,"bond")>=5&&h.t%30==0)p.spawnParticle(Particle.END_ROD,l.clone().add(0,.25,0),1,0,0,0,0);
  }
  void houses(Player p,int page){
     Hop.Run r=h.users.get(p);

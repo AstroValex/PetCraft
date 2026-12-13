@@ -1,4 +1,4 @@
-PETCRAFT 3.3.0 • HEARTWOOD PLAYTEST • Paper 1.21.4 • Java 21
+PETCRAFT 3.4.0 • HEARTWOOD PLAYTEST • Paper 1.21.4 • Java 21
 
 Existing servers: stop cleanly, back up your server folder, and use
 Start-PetCraft.bat as usual. Stay on your original server address.
@@ -12,13 +12,13 @@ unless offline.txt exists. Only enable it if you trust this repository.
 The checksum checks integrity. The launcher backs up replaced plugin
 JARs only. It retains the internal name HopAround and plugins/HopAround.
 
-Run version HopAround in the console to verify 3.3.0 after launching.
-This version reuses heartwood_sky6 from 3.2.0. Keep heartwood_sky5 and your full backup.
+Run version HopAround in the console to verify 3.4.0 after launching.
+This version creates heartwood_sky7. Keep heartwood_sky6 and your full backup.
 Keep plugins/HopAround and the prior worlds. Animals, Acorns, outfit
 ownership and region unlocks stay on the same profiles. The old workshop
 stays on disk in heartwood_grove1. Its builds do not move into the loft.
 Keep heartwood_sky4 as a backup. No additional client mods.
-Accept the Grove-7 resource pack on join for outfit models and hand items.
+Accept the Grove-8 resource pack on join for outfit models and hand items.
 Use only on a dedicated PetCraft server. Do not run two copies of
 the plugin or install the separate alpha alongside this version.
 
@@ -36,15 +36,24 @@ OUTDOOR HOTBAR
 Right-click the map to open discoveries. Use first person in the fitting room.
 Find six hidden jukeboxes to unlock Melody in Backpack > Trails.
 Bridge note blocks provide clues. The eastern waterfall has a hidden ledge.
-Activate the record there for a return lift. The arcade pond notes trigger fireworks.
-Face the home lift inside the Great Tree and right-click the central copper panel.
+Play the record there in place. Swim up or use Travel to return. The arcade pond notes trigger fireworks.
+Face the home lift inside the Great Tree and right-click the spruce door.
 The side lifts lead to the terrace. All three share the island clock and weather.
 A fall into the void takes you back to the Great Tree.
 Your side of the tree is randomly assigned once. Invite friends from slot 8. Everyone in your household sees the same decorations. The
 balcony overlooks live players. Try the glowing floor light for sparks.
+LOST LIBRARIES
+Talk to Folio the wizard rabbit. Search on foot 39 to 58 blocks out,
+walk over the glowing volume and carry it back to the same librarian.
+Fast travel or disconnect cancels a search. One return across all libraries
+per UTC day earns 32 Acorns and XP with a 5% chance of Runes of Ink.
+The lectern still offers its separate riddle. Try the lit piano keys
+along the arcade walk between the two game stations.
+
 LOFT STUDIO
-New empty homes start with a furnished bedroom, dining corner, kitchen,
-reading area and balcony garden. Existing layouts are preserved.
+New homes start with a bed, hearth, rug and stool. Existing layouts stay
+in place. Brush > Open second layout starts a separate cozy arrangement.
+Switch back when alone. Both layouts save their own decor and finishes.
 Brush > Add starter layout fills empty spots after confirmation.
 Right-click the brush or the cabinet to browse 84 pieces in 10 groups.
 Hover for rarity, price, level and story requirements. Select to preview
@@ -59,7 +68,12 @@ Use an empty paw to sit, play songs, select a caught fish in your aquarium,
 or water a plant. Sneak + use turns furniture outside edit mode. Plants
 grow in five and ten minutes, including offline time. The telescope casts
 a brief constellation over the balcony. The bundle opens My Outfit.
-Each home holds 60 pieces with three per stack and four blocks of height.
+No total item count limit. The usable floor, side walls and three pieces
+per stack up to four blocks high bound the space. Large builds can affect FPS.
+Water carrot, berry or wheat boxes and use them again after ten minutes.
+The first five harvests each UTC day give the owner four Acorns and XP each.
+Right-click the hearth or lights to toggle their display. Try a piano,
+music box or record console. The glass cabinet shows your fish collection.
 Guests need separate builder permission. Furniture blocks horizontal
 movement, but displays do not provide a floor to stand on.
 Friends > Open houses lists online hosts who opted in. Listing persists
@@ -67,11 +81,14 @@ until closed. Closing removes the listing without ejecting current guests.
 Themes change weekly. Each visitor can give a home one permanent heart.
 
 LUMI AND THE ROOT SANCTUARY
-Open Journal > Lumi, click your private Allay or use the Allay at home.
-Choose a personality, follow, stay home or hide. Lumi responds to game
-events using your saved game progress. No chat goes to an AI service.
-Share one free treat daily, win matches or join an island activity for
-friendship. Five hearts change Lumi's keepsake. The clock gives directions
+Right-click Lumi or open Journal > Lumi. See needs, share a cookie,
+track an activity or choose follow, home or hidden. The floating ghost
+uses Grove-8. Other players see its mood outside private areas. Green
+means delighted, blue curious, orange grumpy and red fuming. Fifteen
+active minutes without a snack or fun turns Lumi orange. At 25 minutes
+expect a harmless puff of flame. Needs pause offline. Play music, catch
+fish, explore new regions or finish a game. No chat goes to an AI service.
+Daily treats, wins and events earn hearts. The clock gives directions
 for nine activities rotating every ten minutes. The trader sells one
 eligible mystery item for 10 Acorns. Other events give 18 Acorns and XP.
 Finish each of the seven guide stories once. Prior unlocks count. Click
@@ -84,7 +101,7 @@ Collection pieces unlock at levels 2 to 8. Some require a second click to
 buy a permanent unlock with Acorns. The level bar is for PetCraft only.
 
 Find Maple at the right counter facing into the Great Tree. Right-click
-Maple or the counter for 58 styles across Shop and My Outfit.
+Maple or the counter for 59 styles across Shop and My Outfit.
 Browse six pieces per page. Turn changes the preview by 45 degrees.
 Use Buy then Confirm to pay, or Cancel to return. Acorns appear above
 the hotbar. Earn an encore style from each guide on a second story day.
@@ -97,7 +114,7 @@ Use sneak and right-click to exit if Done is hard to reach.
 Use F5 to change the Minecraft camera. Use /pet view or the Travel eye
 to hide or show your own model. Minecraft does not report F5 to the server.
 Your animal is hidden from you by default during play. The wardrobe and
-other players still show your original Minecraft animal. Grove-7 adds
+other players still show your original Minecraft animal. Grove-8 adds
 accessories and props. Type /pet view to enable your own animal for F5.
 Use the same command before returning to first person.
 Global chat keeps its normal delivery. Nearby recipients also see a
@@ -187,7 +204,8 @@ for the verified account. Keep authentication enabled.
 Use /pet dev 10 outside a match or fitting room to preview level 10,
 all clothes and furniture. You can substitute levels 1 through 100.
 Use /pet dev fox, rabbit, chicken, wolf, frog, cat or pig to try a species
-before entering a game. Use /pet dev off or reconnect to restore your real level and outfit.
+before entering a game. A species command shows your animal for F5.
+Use /pet view to hide it again. Use /pet dev off or reconnect to restore your real level and outfit.
 Room edits and regular gameplay rewards still save while testing.
 Use /pet season blossom, /pet season harvest or /pet season frost to change
 market trim, plaza lights, entry pennants and stadium awnings without a restart.
@@ -196,7 +214,7 @@ Use /pet defend near the tree to test the defense event.
 LOCAL PLAYTEST
 Before publication, use Start-Local-Test.bat beside paper.jar with the
 server stopped. It installs the bundle with automatic retrieval disabled
-for this launch only. Copy Grove-7.zip to the client resourcepacks folder
+for this launch only. Copy Grove-8.zip to the client resourcepacks folder
 and enable it, then enter /pet pack in game on each login. The test launcher
 copies the pack to the default Windows Minecraft folder if it exists.
 For custom launchers, copy it to the instance's resourcepacks folder.

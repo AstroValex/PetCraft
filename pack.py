@@ -24,18 +24,35 @@ for s in [-1,1]:
     hat.extend([(0,1.5,s*5.25,2.8,2.6,.48,gold),(0,2,s*5.52,1.65,1.6,.3,'diamond_block'),(-2.3,4.2,s*4.45,.42,1.3,.18,gold),(-2.3,4.6,s*4.45,1.3,.42,.18,gold)])
 hat.extend([(-5.6,9.4,0,.26,1.8,.26,gold),(-5.6,7.55,0,.58,2,.58,gold),(-5.6,8.22,0,1.85,.64,.53,gold)])
 make('nightcap',hat)
-for s,name in [(-1,'left'),(1,'right')]:
-    parts=[]
-    # Wing hinge at origin, swept back along negative Z.
-    for i,w in enumerate([3,5,7,8,8.5,8.8,8.6,8.1,7.8,7,6,5,3.6,2]):
-        x=1+i*.45+w/2
-        parts.extend([(x*s,0,-i,w,.7,1.02,navy),(x*s,.7,-i,w*.77,.14,1.02,'cyan_concrete' if i<7 else sky),((1.28+i*.45)*s,.72,-i,.52,.15,1.04,gold)])
-        if i in [3,6,9,11]:parts.append(((x+.7)*s,.84,-i,1.3,.1,1.1,'diamond_block'))
-    # Jewel sockets and fine ivory edging along the outer flight feathers.
-    for i,w in enumerate([3,5,7,8,8.5,8.8,8.6,8.1,7.8,7,6,5,3.6,2]):
-        parts.append(((.75+i*.45+w)*s,.65,-i,.47,.21,1.01,'quartz_block_top'))
-    parts.extend([(s*1.7,.86,-1.6,2.6,.36,2.9,gold),(s*1.7,1.22,-1.6,1.6,.32,1.8,'emerald_block')])
-    make(name,parts)
+# Hinge origin. The display half turn cancels the item renderer rotation.
+for sign,side in [(-1,'left'),(1,'right')]:
+    for index,(prefix,base,trim,widths) in enumerate([
+        ('',navy,gold,[3,5,7,8,9,9,8,7,6,5,4,3,2]),
+        ('bee_',sky,ink,[3,6,9,10,10,9,6,3,4,5,5,4,2]),
+        ('orchid_','purple_concrete',pink,[4,7,11,12,11,7,4,5,7,8,7,5,2]),
+        ('frost_','blue_ice','quartz_block_top',[3,6,12,7,6,11,7,5,9,5,4,6,3,1]),
+        ('glide0_',ink,'orange_concrete',[3,6,10,13,11,8,6,10,8,6,4,7,5,3,1]),
+        ('glide1_','green_terracotta','lime_concrete',[2,4,6,7,8,9,8,8,7,6,6,5,4,3,2,1]),
+        ('glide2_','purple_concrete','magenta_concrete',[4,8,12,11,9,7,6,5,4,3,3,3,2,2,1,1]),
+        ('glide3_','cyan_concrete','diamond_block',[3,5,8,10,9,7,8,10,8,6,5,4,3,3,2,1])]):
+        parts=[]
+        for j,w in enumerate(widths):
+            root=.3+j*(.27 if index in (1,2) else .44)
+            height=(.23*j if index in (3,4) else .08*j)
+            color=base
+            if index==1 and j in (2,6,9):color='yellow_concrete'
+            if index==7:color=['purple_concrete','blue_concrete','cyan_concrete','lime_concrete'][j//4]
+            parts.extend([(sign*(root+w/2),height,-j,w,.62,1.08,color),
+                          (sign*(root+w-.32),height-.06,-j,.66,.86,1.06,trim),
+                          (sign*(root+.26),height+.5,-j,.52,.32,1.1,trim)])
+            if index in (3,4) and w>=9:
+                for step in range(3):
+                    parts.append((sign*(root+w-.22+step*.5),height+.55+step*.87,-j,.84,1,.84,trim))
+            elif index==6 and j in (3,6,9):
+                parts.append((sign*(root+w-.4),height,-j-2,1,.6,5,trim))
+            elif j in (3,4,9) and w>=5:
+                parts.append((sign*(root+w*.6),height+.62,-j,1.4,.18,1.04,'sea_lantern'))
+        make(prefix+side,parts)
 # Dimensions in blocks. Body width, length, drop, lens separation,
 # lens width and height, temple reach, head width.
 for animal,(w,l,h,g,a,b,r,head) in {
@@ -189,10 +206,6 @@ def clone(src,dst,replacements):
 for a in ('cat','chicken','fox','rabbit','frog','wolf','pig'):
     clone('shades_'+a,'rose_'+a,{ink:'magenta_concrete',gold:'pink_concrete'})
     clone('coat_'+a,'winter_'+a,{'red_terracotta':'light_blue_concrete','red_concrete':'blue_concrete',gold:'diamond_block'})
-for side in ('left','right'):
-    clone(side,'frost_'+side,{navy:'blue_ice','cyan_concrete':'white_concrete',gold:'packed_ice'})
-    clone(side,'bee_'+side,{navy:'yellow_concrete',sky:ink,'cyan_concrete':'honeycomb_block',gold:ink})
-    clone(side,'orchid_'+side,{navy:'purple_concrete',sky:'pink_concrete','cyan_concrete':'magenta_concrete'})
 for name,trim,stone in [('royal',gold,'emerald_block'),('crystal','amethyst_block','diamond_block')]:
     p=[]
     for s in (-1,1):
@@ -217,18 +230,25 @@ make('starpin',[(0,-4,0,2,8,1,gold),(0,-1,0,8,2,1,gold),(0,-2,1,4,4,1,'diamond_b
 for i,(base,accent) in enumerate([('orange_concrete','yellow_concrete'),('cyan_concrete','lime_concrete'),('purple_concrete','magenta_concrete'),('black_concrete','diamond_block')]):
     for animal in ('cat','chicken','fox','rabbit','frog','wolf','pig'):
         clone('shades_'+animal,'lens'+str(i)+'_'+animal,{ink:base,gold:accent})
-    for side in ('left','right'):
-        clone(side,'glide'+str(i)+'_'+side,{navy:base,sky:accent,'cyan_concrete':base,gold:accent})
 make('oakpin',[(0,-2,0,4,4,2,'brown_terracotta'),(0,2,0,6,1,3,gold),(1,3,0,2,2,1,'green_concrete')])
 make('sporepin',[(0,-2,0,2,4,1,'white_concrete'),(0,1,0,7,2,2,'red_concrete'),(0,3,0,4,1,2,'red_concrete')]+[(s*2,2,1,1,1,1,'white_concrete') for s in [-1,1]])
 make('compasspin',[(0,-3,0,5,6,1,gold),(0,-2,1,4,4,1,navy)]+[(i-1,i-1,2,1,1,1,'red_concrete') for i in range(3)])
+for mood,color in enumerate(['cyan_concrete','lime_concrete','orange_concrete','red_concrete']):
+    ghost=[(0,-3,0,9,7,6,color),(0,4,0,7,1,5,color),(0,5,0,4,1,4,color)]
+    for d in (-1,1):
+        ghost.extend([(d*5,-1,0,2,2,3,color),(d*3,-5,0,2,2,5,color),
+                      (d*2,0,3,1.6,2,1,ink),(d*2.2,1,3.55,.65,.7,.2,'white_concrete')])
+        if mood>=2:ghost.append((d*2.6,2.4,3,2,.8,1,ink))
+        if mood==1:ghost.append((d,-1,3,1,.8,1,ink))
+    ghost.extend([(0,-2,3,2,.9,1,ink),(0,-4,0,2,1,5,color)])
+    make('lumi'+str(mood),ghost)
 for path,data in list(assets.items()):
     if '/models/item/' not in path:continue
     name=path.split('/')[-1].split('.')[0]
     if name in ['football','vacuum','acorn']:continue
     scale=2.5 if name.startswith(('pixel','hive','icecoat','lotuscoat','suit','lens','rose_','shades_','winter_','coat_','mage_','ranger_','skipper_')) else .78
     data['display']={'gui':{'rotation':[20,145,0],'translation':[0,0 if scale>1 else -2,0],'scale':[scale]*3}}
-with zipfile.ZipFile('Grove-7.zip','w',zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile('Grove-8.zip','w',zipfile.ZIP_DEFLATED) as z:
     for file,data in assets.items():
         z.writestr(zipfile.ZipInfo(file,(2026,1,1,0,0,0)),json.dumps(data,separators=(',',':')),compress_type=zipfile.ZIP_DEFLATED)
-print(hashlib.sha1(Path('Grove-7.zip').read_bytes()).hexdigest())
+print(hashlib.sha1(Path('Grove-8.zip').read_bytes()).hexdigest())

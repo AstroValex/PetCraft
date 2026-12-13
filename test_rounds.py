@@ -47,6 +47,7 @@ class Scenario {
     void pet(Player p,Run r){}
     int stat(Player p,String s){return 0;}
     void book(Player p){menus++;}
+    int show;void put(Player p,String name,int value){if(name.equals("showAnimal"))show=value;}
 """+h[h.index(" static final UUID DESIGNER"):h.index(" void restoreSpecies(")]+next(line for line in h.splitlines() if " boolean designer(" in line)+h[h.index(" public boolean onCommand("):h.index(" void tick()",h.index(" public boolean onCommand("))]+"""
     void commands(){
         Player p=new Player();users.put(p,new Run());
@@ -58,6 +59,7 @@ class Scenario {
         onCommand(p,null,"pet",new String[]{"season","blossom"});
         onCommand(p,null,"pet",new String[]{"defend"});
         assert starts==1&&menus==0&&plaza.selected==0;
+        for(String animal:pets){show=0;onCommand(p,null,"pet",new String[]{"dev",animal.toLowerCase(Locale.ROOT)});assert show==1&&users.get(p).kind.equals(animal);}
         onCommand(p,null,"pet",new String[0]);assert menus==1;
         System.out.println("Verified designer, offline denial, season, defend and menu routing passed");
     }
@@ -95,13 +97,13 @@ class Scenario {
             for(int i=1;i<=ticks;i++)assert meter(i,ticks)<20&&meter(i,ticks)>=8&&meter(i,ticks)<=meter(i-1,ticks);
         }
         new Scenario().commands();
-        assert styles.length==58&&category.length==58&&dayReward(1,1)==0&&dayReward(1,2)==25;
+        assert styles.length==59&&category.length==59&&dayReward(1,1)==0&&dayReward(1,2)==25;
         assert unlock(23)==1&&unlock(24)==2&&unlock(25)==5&&unlock(26)==10&&unlock(47)==18;
-        for(int i=0;i<58;i++)for(int j=0;j<58;j++){
+        for(int i=0;i<59;i++)for(int j=0;j<59;j++){
             long mask=toggle(1L<<i,j);
             assert mask==(i==j?0:category[i]==category[j]?1L<<j:(1L<<j)|(1L<<i));
         }
-        System.out.println("All 3364 outfit pairs, daily claim and rarity gates passed");
+        System.out.println("All 3481 outfit pairs, daily claim and rarity gates passed");
         assert !won(2,2)&&won(3,2)&&won(0,3)&&resumeAt(70)==170;
         assert growth(1000,0)==0&&growth(1299,1000)==0&&growth(1300,1000)==1&&growth(1600,1000)==2;
         System.out.println("First to three, 60+40 tick restart and garden milestones passed");

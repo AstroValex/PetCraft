@@ -12,8 +12,11 @@ final class Nest {
  static final String[] groups={"Originals","Seating","Beds","Tables","Kitchen & shelves","Lights","Garden","Rugs","Biome keepsakes","Activities"};
  static final Material[] fish={ORANGE_CONCRETE,CYAN_CONCRETE,YELLOW_CONCRETE,LIGHT_BLUE_CONCRETE,BLUE_CONCRETE,RED_CONCRETE,MAGENTA_CONCRETE,WHITE_CONCRETE};
  static int index(Material m){return Arrays.asList(blocks).indexOf(m);}
+ static boolean switchable(Material m){int n=index(m);return n==5||n==8||n>=44&&n<52;}
  static boolean plant(Material m){int n=index(m);return m==MOSS_BLOCK||n>=52&&n<60;}
  static double height(int i){
+    if(i==76||i==77)return .745;
+    if(i>=52&&i<=54)return .79;
     int n=(i-12)%8;
     return switch((i-12)/8){
         case 0 -> n%2==0?.45:.94;
@@ -39,39 +42,58 @@ final class Nest {
     starter(p);
  }
  void starter(Player p){
-    int[][] layout={{-5,26,20},{-4,26,4},{-4,26,44},{-5,28,60},{-4,28,60},{-5,31,1},{-4,31,0},{-3,31,0},{-4,32,28},{3,26,36},{4,26,36},{5,26,36},{4,29,28},{4,30,12},{3,29,12},{3,34,52},{-2,37,3}};
-    var section=h.getConfig().getConfigurationSection(h.k(p)+"decor");
-    int count=section==null?0:section.getKeys(false).size(),placed=0;
-    Set<Integer> added=new HashSet<>();
+    int[][] layout={{-5,26,20},{-5,27,60},{4,26,44},{4,28,12}};
+    int placed=0;
     for(int[] spot:layout){
-        if(count>=60)break;
         int id=spot[1]*20+spot[0]+8;
-        if(added.contains(id))id+=1000;
         if(h.getConfig().contains(h.k(p)+"decor."+id))continue;
         int side=h.side(p);
         Location pos=h.at(Wilds.rx(side,spot[0],spot[1]),66,Wilds.rz(side,spot[0],spot[1]));
         boolean busy=false;
         for(Player g:h.users.keySet())if(p.getUniqueId().equals(h.users.get(g).home)&&h.insidePiece(g.getLocation(),pos,2))busy=true;
         if(busy)continue;
-        h.put(p,"decor."+id,blocks[spot[2]].name());added.add(id);count++;placed++;
+        h.put(p,"decor."+id,blocks[spot[2]].name());placed++;
     }
     if(placed>0)h.put(p,"revision",h.stat(p,"revision")+1);
     if(p.getUniqueId().equals(h.users.get(p).home)){
         h.refreshFlat(h.users.get(p));h.toast(p,"Starter layout • "+placed+" pieces added");
     }
  }
- record Change(int id,String material,int turn,int water,int revision){}
+ record Change(int id,String material,int turn,int water,int off,int revision){}
  void remember(Player host,Hop.Run r,int id){
     int version=h.stat(host,"revision")+1;
     h.put(host,"revision",version);
-    r.undo=new Change(id,h.getConfig().getString(h.k(host)+"decor."+id),h.stat(host,"turn."+id),h.stat(host,"water."+id),version);
+    r.undo=new Change(id,h.getConfig().getString(h.k(host)+"decor."+id),h.stat(host,"turn."+id),h.stat(host,"water."+id),h.stat(host,"off."+id),version);
  }
  void undo(Player p){
     Hop.Run r=h.users.get(p);Change c=r.undo;Player host=Bukkit.getPlayer(r.home);
     if(!h.builder(p)||host==null||c==null||h.stat(host,"revision")!=c.revision){h.toast(p,"No recent edit to undo");return;}
     h.put(host,"revision",c.revision+1);r.undo=null;
-    h.put(host,"decor."+c.id,c.material);h.put(host,"turn."+c.id,c.turn);h.put(host,"water."+c.id,c.water);
+    h.put(host,"decor."+c.id,c.material);h.put(host,"turn."+c.id,c.turn);h.put(host,"water."+c.id,c.water);h.put(host,"off."+c.id,c.off);
     h.refreshFlat(r);p.getInventory().setHeldItemSlot(r.edit<0?2:0);h.toast(p,"Edit undone • purchases stay unlocked");
+ }
+ // Swap two independent sets of flat configuration sections. Never copy
+ // ownership, harvest counters, permissions or guest state with the furniture.
+ void switchRoom(Player p){
+    Hop.Run r=h.users.get(p);
+    if(!p.getUniqueId().equals(r.home)||!r.flat)return;
+    for(var entry:h.users.entrySet())if(r.home.equals(entry.getValue().home)&&entry.getKey()!=p){
+        h.toast(p,"Switch layouts when the room is empty of visitors");return;
+    }
+    boolean first=h.stat(p,"layoutReady")==0;
+    for(String key:List.of("decor","turn","water","off","finish")){
+        var current=h.getConfig().getConfigurationSection(h.k(p)+key);
+        var reserve=h.getConfig().getConfigurationSection(h.k(p)+"reserve."+key);
+        Map<String,Object> saved=current==null?Map.of():current.getValues(false);
+        Map<String,Object> next=reserve==null?Map.of():reserve.getValues(false);
+        h.put(p,key,null);h.put(p,"reserve."+key,null);
+        for(var e:saved.entrySet())h.put(p,"reserve."+key+"."+e.getKey(),e.getValue());
+        for(var e:next.entrySet())h.put(p,key+"."+e.getKey(),e.getValue());
+    }
+    h.put(p,"layoutReady",1);h.put(p,"alternate",1-h.stat(p,"alternate"));h.put(p,"revision",h.stat(p,"revision")+1);
+    h.home(p,p);
+    if(first)starter(p);
+    h.saveConfig();
  }
  void menu(Player p){
     if(!h.builder(p)){h.toast(p,"Ask the host for build permission");return;}
@@ -84,9 +106,11 @@ final class Nest {
         h.begin(p,"Add starter layout?");
         h.button(p,11,LIME_DYE,"§aFill empty positions",()->{
             if(p.getUniqueId().equals(r.home))starter(p);
-        },"§fUp to 17 pieces • keeps current furniture","§7Remove individually after placing");
+        },"§fUp to four pieces • keeps current furniture","§7Remove individually after placing");
         h.button(p,15,RED_DYE,"§cCancel",()->menu(p));h.open(p);
-    },"§7Bedroom • kitchen • balcony");
+    },"§7Bed • rug • hearth • stool");
+    if(p.getUniqueId().equals(r.home))h.button(p,20,CHERRY_DOOR,h.stat(p,"alternate")==1?"§aOpen first layout":"§aOpen second layout",()->switchRoom(p),
+        "§fStore this layout and open the other one","§7Both stay saved • switch when alone");
     h.button(p,19,BRUSH,"§aFloor & wall finishes",()->finishes(p));
     h.button(p,22,BOOK,"§bHow to decorate",()->h.roomGuide(p),"§fLeft turns • right places","§fSneak + use removes • F finishes");
     h.button(p,25,BUNDLE,"§dMy outfit",()->h.studio(p,true));h.open(p);
@@ -125,7 +149,7 @@ final class Nest {
     Hop.Run r=h.users.get(p);Player host=Bukkit.getPlayer(r.home);if(host==null&&!reset)return;
     int floor=reset?0:h.stat(host,"finish.floor"),wall=reset?0:h.stat(host,"finish.wall");
     for(int u=-8;u<=8;u++)for(int v=25;v<=33;v++){
-        boolean edge=Math.abs(u)==8;if(edge&&v%5==3)continue;
+        boolean edge=Math.abs(u)==8;
         for(int y=edge?67:65;y<=(edge?69:65);y++){
             Location l=h.at(Wilds.rx(r.side,u,v),y,Wilds.rz(r.side,u,v));
             if(l.getBlock().getType()==(edge?SMOOTH_SANDSTONE:OAK_PLANKS))
@@ -148,6 +172,35 @@ final class Nest {
  boolean model(Hop.Rig a,Location l,Material m){
     int i=index(m);
     if(m==BLUE_CARPET){a.add(l,BLUE_WOOL,0,0,0,1,.075,1);return true;}
+    if(i==76||i==77){
+        a.add(l,i==76?DARK_OAK_PLANKS:CHERRY_PLANKS,0,0,0,.92,.53,.68);
+        for(int d:new int[]{-1,1}){
+            a.add(l,BLACK_TERRACOTTA,.29*d,.08,.35,.26,.37,.04);
+            a.add(l,GOLD_BLOCK,.29*d,.18,.38,.13,.13,.03);
+        }
+        a.add(l,BLACK_CONCRETE,-.10,.53,0,.48,.04,.48);
+        a.add(l,RED_WOOL,-.10,.57,0,.17,.025,.17);
+        a.add(l,GOLD_BLOCK,.29,.53,-.16,.055,.18,.055);
+        a.add(l,QUARTZ_BLOCK,.18,.7,-.16,.27,.045,.05);
+        return true;
+    }
+    if(i==44){
+        a.add(l,POLISHED_BLACKSTONE,0,0,0,.93,.12,.93);
+        for(int d:new int[]{-1,1}){
+            a.add(l,STONE_BRICKS,d*.40,.12,0,.13,.21,.94);a.add(l,STONE_BRICKS,0,.12,d*.4,.68,.21,.13);
+            a.add(l,SPRUCE_LOG,d*.16,.12,0,.16,.17,.66);
+            if(a.stage!=1)a.add(l,d<0?SHROOMLIGHT:OCHRE_FROGLIGHT,d*.09,.25,0,.18,d<0?.25:.35,.34);
+        }
+        return true;
+    }
+    if(i>=52&&i<=54){
+        a.add(l,SPRUCE_PLANKS,0,0,0,.95,.24,.9);a.add(l,DIRT,0,.24,0,.84,.035,.81);
+        for(int x:new int[]{-1,1})for(int z:new int[]{-1,1}){
+            a.add(l,i==54?HAY_BLOCK:LIME_CONCRETE,.2*x,.27,.2*z,.17,.11+Math.max(0,a.stage)*.17,.19);
+            if(a.stage==2)a.add(l,i==52?ORANGE_CONCRETE:i==53?RED_CONCRETE:YELLOW_WOOL,.2*x,.64,.2*z,.2,.15,.2);
+        }
+        return true;
+    }
     if(i<12)return false;
     int n=(i-12)%8;double top=height(i);Material wood=blocks[12+n],fabric=blocks[20+n];int[] both={-1,1};
     switch((i-12)/8){
@@ -182,9 +235,9 @@ final class Nest {
         }
         case 4 -> {
             a.add(l,wood,0,0,0,.47,.09,.47);a.add(l,GOLD_BLOCK,0,.09,0,.075,top-.45,.075);
-            a.add(l,m,0,top-.39,0,.36,.33,.36);
+            a.add(l,a.stage==1?GRAY_WOOL:m,0,top-.39,0,.36,.33,.36);
             a.add(l,n==3?RED_MUSHROOM_BLOCK:wood,0,top-.06,0,n==3?.73:.45,.06,n==3?.73:.45);
-            for(BlockDisplay d:a.parts)d.setBrightness(new Display.Brightness(15,15));
+            if(a.stage!=1)for(BlockDisplay d:a.parts)d.setBrightness(new Display.Brightness(15,15));
         }
         case 5 -> {
             double y=.36+Math.max(0,a.stage)*.17;
@@ -217,6 +270,21 @@ final class Nest {
     }
     return true;
  }
+ boolean blocked(Hop.Run r,Location from,double x,double z){
+    for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++){
+        int bx=(int)Math.floor(x)+dx,bz=(int)Math.floor(z)+dz;
+        if(Math.abs(x-bx-.5)>=.63||Math.abs(z-bz-.5)>=.63)continue;
+        if(Math.abs(from.getX()-bx-.5)<.63&&Math.abs(from.getZ()-bz-.5)<.63)continue;
+        int u=Wilds.rx(-r.side&3,bx,bz),v=Wilds.rz(-r.side&3,bx,bz);
+        if(Math.abs(u)>7||v<25||v>39)continue;
+        int id=v*20+u+8;
+        for(int n=0;n<3;n++){
+            Hop.Rig cell=r.decor.cells.get(id+n*1000);
+            if(cell!=null&&h.heightOf(cell.tile)>.1)return true;
+        }
+    }
+    return false;
+ }
  boolean use(Player p,Player host,Hop.Rig piece,Location l,int id){
     int i=index(piece.tile);
     if(i>=12&&i<28){h.mountSeat(p,h.users.get(p),l.clone().add(0,.84,0));return true;}
@@ -230,7 +298,27 @@ final class Nest {
         }
         h.open(p);return true;
     }
-    if(i==76||i==77){h.playTune(p,i-76);return true;}
+    if(switchable(piece.tile)){
+        if(!h.builder(p)){h.toast(p,"Only a builder can switch this light");return true;}
+        remember(host,h.users.get(p),id);h.put(host,"off."+id,piece.stage==1?0:1);h.refreshFlat(h.users.get(p));return true;
+    }
+    if(i==76||i==77){
+        h.begin(p,"Records • play for the room");
+        for(int j=0;j<6;j++){
+            int n=j;boolean unlocked=j==0||(h.stat(p,"songs")&(1<<j))!=0;
+            h.button(p,j+10,unlocked?MUSIC_DISC_CAT:GRAY_DYE,unlocked?"§d"+h.songs[j]:"§7Discover this jukebox",()->{
+                if(unlocked)for(Player g:h.users.keySet())if(host.getUniqueId().equals(h.users.get(g).home))h.playTune(g,n);
+            });
+        }
+        h.open(p);return true;
+    }
+    if(i==35){h.studio(p,true);return true;}
+    if(i>=28&&i<35){h.social(p);return true;}
+    if(i==40){h.book(p);return true;}
+    if(i==41){h.studio(p,true);return true;}
+    if(i==42){h.map(p);return true;}
+    if(i>=36&&i<=39||i==10){h.life.menu(p);return true;}
+    if(i>=69&&i<=75){h.toast(p,Wilds.names[i-69]+" • "+Adventure.titles[i-69]);h.playTune(p,(i-69)%6);return true;}
     if(i==79){h.toast(p,host.getName()+" • "+h.stat(host,"lumiWins")+" victories");return true;}
     if(i==78||i==83){h.life.menu(p);return true;}
     if(i==81){

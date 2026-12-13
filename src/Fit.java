@@ -6,6 +6,23 @@ final class Fit {
         this.crown=crown;this.face=face;this.eye=eye;this.back=back;
         this.hat=hat;this.headZ=headZ;this.size=size;
     }
+    double eyewear(String species){
+        return switch(species){
+            case "RABBIT","CHICKEN"->.91;
+            case "FOX","PIG"->.95;
+            case "FROG"->.94;
+            case "WOLF"->.92;
+            default->.90;
+        };
+    }
+    double brim(String species,int style){
+        double clearance=switch(species){
+            case "WOLF","FOX"->.013;
+            case "PIG","FROG"->.019;
+            default->.009;
+        };
+        return crown-clearance+(style==7?.039:0);
+    }
     double lenses(String species){
         return face-switch(species){
             case "WOLF" -> .089; case "CAT" -> .032; case "FOX" -> .026;

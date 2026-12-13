@@ -33,7 +33,7 @@ final class Village implements Listener {
     }
     for(int s=0;s<4;s++){
         for(int u:new int[]{-4,0,4})h.sign(Wilds.rx(s,u,25),70,Wilds.rz(s,u,25),
-            u==0?"§dPlaza • right-click arch":u<0?"§aFriends • click the music desk":"§bFurniture • browse here");
+            u==0?"§dPlaza • click door":u<0?"§aFriends • click the music desk":"§bFurniture • browse here");
         h.sign(Wilds.rx(s,0,39),68,Wilds.rz(s,0,39),"§eRight-click the floor light • sky sparks");
     }
     h.sign(84,5,-4,"§6Skywheel • 2 per cart\n§fCatch a passing cart • right-click");
@@ -194,6 +194,12 @@ final class Village implements Listener {
         for(int i=-3;i<=3;i++){
             habitats.add(new Habitat(i*5,58,TropicalFish.class));habitats.add(new Habitat(i*5,68,Salmon.class));
         }
+        for(int x:new int[]{19,26,32,43,51})habitats.add(new Habitat(x,x<30?1:6,x%2==0?Rabbit.class:Cat.class));
+        for(int j=0;j<24;j++){
+            double a=j*Math.PI/12;
+            int dx=(int)Math.round(34*Math.cos(a)),dz=(int)Math.round(34*Math.sin(a));
+            if(Math.min(Math.abs(dx),Math.abs(dz))>=7)habitats.add(new Habitat(-174+dx,178+dz+3,Bee.class));
+        }
         for(int[] a:Wilds.sites){
             habitats.add(new Habitat(a[0]+12,a[1]+13,TropicalFish.class));
             habitats.add(new Habitat(a[0]-9,a[1]+4,Cat.class));
@@ -215,7 +221,7 @@ final class Village implements Listener {
     }
     int births=0;
     for(Habitat site:habitats){
-        Location center=h.at(site.x,Fish.class.isAssignableFrom(site.kind)?-3:0,site.z);Mob live=animals.get(site);
+        Location center=h.at(site.x,Fish.class.isAssignableFrom(site.kind)?-3:site.kind==Bee.class?3:0,site.z);Mob live=animals.get(site);
         if(!h.w.isChunkLoaded(site.x>>4,site.z>>4)||h.users.keySet().stream().noneMatch(p->p.getWorld()==h.w&&p.getLocation().distanceSquared(center)<52*52)){
             if(live!=null){live.remove();animals.remove(site);}continue;
         }

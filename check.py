@@ -2,8 +2,8 @@
 import hashlib, json, re, subprocess, zipfile, tempfile
 from pathlib import Path
 h=Path("src/Hop.java").read_text()
-assert hashlib.sha1(Path("Grove-7.zip").read_bytes()).hexdigest() in h
-with zipfile.ZipFile("Grove-7.zip") as z:
+assert hashlib.sha1(Path("Grove-8.zip").read_bytes()).hexdigest() in h
+with zipfile.ZipFile("Grove-8.zip") as z:
     for p in z.namelist():json.loads(z.read(p))
     for name in ("acorn","cookie","football","flower","vacuum","left","right","nightcap","royal","crystal","cap","halo","lotus","sprout","bee_left","frost_right","orchid_left","book","feather","bundle"):
         assert 'assets/petcraft/items/'+name+'.json' in z.namelist()
@@ -16,6 +16,13 @@ with zipfile.ZipFile("Grove-7.zip") as z:
             name='assets/petcraft/models/item/'+item+'_'+species+'.json'
             assert json.loads(z.read(name))['elements']
     assert not any(re.search(r'/pet[0-9]+f[0-9]+_',path) or '/textures/entity/' in path for path in z.namelist())
+    wings=set()
+    for prefix in ["","orchid_","bee_","frost_","glide0_","glide1_","glide2_","glide3_"]:
+        parts=json.loads(z.read("assets/petcraft/models/item/"+prefix+"left.json"))["elements"]
+        wings.add(tuple(tuple(part["from"]+part["to"]) for part in parts))
+    assert len(wings)==8
+    for i in range(4):assert "assets/petcraft/items/lumi"+str(i)+".json" in z.namelist()
+    assert 'travel(' not in h[h.index(' void listen('):h.index(' void expedition(')]
     print('Pack references, geometry, metadata and SHA-1 passed')
 # Standalone test of both production geometry methods. Substitute a bounded numeric
 # ChunkData so a running Minecraft server is not required to exercise the generator.
@@ -196,6 +203,7 @@ s+='''
             int u=x+dx,v=z+dz;
             Arrays.fill(d.blocks,0);w.generateNoise(null,null,u>>4,v>>4,d);
             int n=(u&15)*4096+(v&15)*256;
+            if(dx==0&&dz==-5&&(d.blocks[n+107]!=AIR||d.blocks[n+111]!=PEARLESCENT_FROGLIGHT))throw new AssertionError("library pendant");
             if(dx==0&&dz==-2&&d.blocks[n+106]!=LECTERN)throw new AssertionError("lectern missing");
             if(d.blocks[n+106]!=AIR&&d.blocks[n+106]!=LECTERN)throw new AssertionError("library aisle blocked");
         }

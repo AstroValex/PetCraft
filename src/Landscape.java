@@ -77,8 +77,11 @@ final class Landscape {
     }
     
     for(int z=19;z<=32;z++)box(-12,-1,z,12,-1,z,z%4==0?CALCITE:SMOOTH_SANDSTONE);
-    for(int x=12;x<=95;x++)box(x,-1,22,x,-1,26,COARSE_DIRT);
-    for(int z=-60;z<=27;z++)box(-21,-1,z,-18,-1,z,COARSE_DIRT);
+    for(int x=12;x<=115;x++)for(int z=20;z<=29;z++){
+        double offset=Math.abs(z-24-.82*Math.sin(.17*x));
+        if(offset<3.5+Wilds.noise(x,z,4))b(x,-1,z,offset>2.4?DARK_PRISMARINE:x%6==0?CHERRY_PLANKS:SMOOTH_SANDSTONE);
+    }
+    for(int z=-60;z<=27;z++)box(-21,-1,z,-18,-1,z,z%7==0?STRIPPED_SPRUCE_WOOD:SPRUCE_PLANKS);
     for(int j=0;j<8;j++){lamp(23+j*8,28);lamp(-23,20-j*10);}
     for(int x:new int[]{-10,10}){disc(x,-1,29,3,STONE_BRICKS);disc(x,-1,29,2,WATER);b(x,0,29,SEA_LANTERN);}
  }
@@ -296,6 +299,7 @@ final class Landscape {
             for(int y=0;y<height;y++)disc(u,y,v,(height-y)/6,y>height-6?Wilds.crown[i]:i==4?PACKED_ICE:TUFF);
         }else{
             box(u-1,0,v-1,u+1,height,v+1,Wilds.bark[i]);
+            if(i==1){b(u,3,v+2,BEE_NEST);b(u,4,v+2,OAK_LEAVES);}
             for(int y=-3;y<=3;y++)disc(u,height+y,v,6-Math.abs(y),i==5?PURPLE_STAINED_GLASS:i==1&&y==0?HONEYCOMB_BLOCK:Wilds.crown[i]);
             box(u+2,height-7,v,u+2,height-3,v,CHAIN);
             b(u+2,height-8,v,i==1||i==2?SHROOMLIGHT:i==5?PEARLESCENT_FROGLIGHT:VERDANT_FROGLIGHT);
@@ -311,7 +315,7 @@ final class Landscape {
             if(near)continue;
         }
         if(i==0)tree(u,v);
-        if(i==1){box(u,0,v,u,height,v,OAK_LOG);for(int n=-4;n<=4;n++)disc(u,height+n,v,5-Math.abs(n)/2,n==0?HONEY_BLOCK:HONEYCOMB_BLOCK);}
+        if(i==1){box(u,0,v,u,height,v,OAK_LOG);b(u+1,3,v,BEE_NEST);for(int n=-4;n<=4;n++)disc(u,height+n,v,5-Math.abs(n)/2,n==0?HONEY_BLOCK:HONEYCOMB_BLOCK);}
         if(i==2){box(u,0,v,u,height,v,MUSHROOM_STEM);for(int j=0;j<4;j++)disc(u,height+j,v,6-j,j==3?SHROOMLIGHT:RED_MUSHROOM_BLOCK);}
         if(i==3||i==4)for(int y=0;y<height*2;y++)disc(u,y,v,Math.max(0,(height*2-y)/4),i==4?(y>height?SNOW_BLOCK:PACKED_ICE):(y>height?AMETHYST_BLOCK:DEEPSLATE));
         if(i==5){box(u,0,v,u,height,v,WARPED_STEM);for(int y=-2;y<=2;y++)disc(u,height+y,v,6-Math.abs(y),PURPLE_STAINED_GLASS);b(u,height-3,v,PEARLESCENT_FROGLIGHT);}
@@ -403,16 +407,23 @@ final class Landscape {
  }
  void harbor(){
     // Sloping gravel shallows, a boardwalk, two piers and a mill with a timber wheel.
-    for(int x=-51;x<=52;x++)for(int z=33;z<=93;z++){
+    for(int x=-57;x<=57;x++)for(int z=33;z<=96;z++){
         double d=Math.hypot(x/46.,(z-63)/25.)+.046*Math.sin(x*.3)+.037*Math.cos(z*.43);
-        if(d>1.07)continue;
+        int roll=Wilds.hash(x,z);
+        if(d>1.04){
+            if(d<1.16+Wilds.noise(x,z,5)*.08&&z>41){
+                b(x,-1,z,roll%3==0?MOSS_BLOCK:roll%4==0?GRAVEL:SAND);
+                if(roll%8==1)b(x,0,z,roll%3==0?AZALEA:FERN);
+            }
+            continue;
+        }
         int depth=d<.7?6:d<.89?4:2;
         box(x,0,z,x,4,z,AIR);
         b(x,-depth-1,z,d>.88?SAND:GRAVEL);
         if(d<1){
             box(x,-depth,z,x,-1,z,WATER);
             if(d>.83&&Wilds.hash(x,z)%13==0)b(x,0,z,LILY_PAD);
-        }else{b(x,-1,z,SAND);if(x%4==0)b(x,0,z,SUGAR_CANE);}
+        }else{b(x,-1,z,roll%3==0?CLAY:SAND);if(roll%9==0)b(x,0,z,SUGAR_CANE);}
     }
     for(int x=-25;x<=25;x++)for(int z=36;z<=41;z++)b(x,-1,z,x%4==0?STRIPPED_SPRUCE_LOG:OAK_PLANKS);
     for(int x:new int[]{-18,0,18}){
@@ -798,6 +809,24 @@ final class Landscape {
         box(s*(j+3),6-j%3,3,s*(j+3),7,3,FLOWERING_AZALEA_LEAVES);
         if(j==2)b(s*(j+3),3,3,OCHRE_FROGLIGHT);
     }
+    // Frame the east exit with a lit arcade and extend Maple's display wall.
+    for(int x=9;x<=17;x++){
+        for(int z=-2;z<=2;z++)b(x,-1,z,Math.abs(z)==2?DARK_PRISMARINE:x%4==0?CALCITE:BIRCH_PLANKS);
+        for(int z:new int[]{-3,3}){
+            box(x,0,z,x,4,z,x%4==1?STRIPPED_DARK_OAK_LOG:z<0?CHERRY_PLANKS:BOOKSHELF);
+            b(x,4,z,x%2==1?FLOWERING_AZALEA_LEAVES:STRIPPED_CHERRY_LOG);
+            if(x%4==3){b(x,2,z,OCHRE_FROGLIGHT);b(x,0,z/2*2,BARREL);b(x,1,z/2*2,POTTED_FERN);}
+        }
+        box(x,5,-3,x,5,3,SPRUCE_PLANKS);
+        if(x%4==1){b(x,4,0,CHAIN);b(x,3,0,LANTERN);}
+    }
+    for(int x=-8;x<=-4;x++){
+        b(x,-1,3,CHERRY_PLANKS);b(x,0,4,x==-6?CHISELED_STONE_BRICKS:STRIPPED_OAK_LOG);
+        b(x,1,4,x==-6?AIR:Math.abs(x+6)==1?POTTED_DANDELION:LANTERN);
+        b(x,2,4,AIR);b(x,3,4,FLOWERING_AZALEA_LEAVES);
+    }
+    for(int x=-1;x<=1;x++)for(int y=0;y<=3;y++)
+        b(x,y,-7,x==0&&y==1?CHISELED_COPPER:y==3?DARK_OAK_PLANKS:STRIPPED_SPRUCE_LOG);
     // Full wraparound fitting room. The amber skylight frames a pale stone dais.
     box(-6,126,-6,6,133,6,AIR);
     box(-6,125,-6,6,125,6,CHERRY_PLANKS);
@@ -913,6 +942,15 @@ final class Landscape {
         }
     }
     grotto(0,-232,-14);grotto(3,37,-246);grotto(4,170,-184);grotto(6,92,201);
+    for(int spot:new int[]{0,3,4}){
+        int x=spot==0?-232:spot==3?37:170,z=spot==0?-14:spot==3?-246:-184;
+        for(int d:new int[]{-1,1}){
+            b(x+2*d,0,z+1,CHERRY_STAIRS);
+            b(x+2*d,0,z-2,spot==3?AMETHYST_CLUSTER:FLOWERING_AZALEA);
+            b(x+2*d,2,z,spot==4?SEA_LANTERN:SHROOMLIGHT);
+            b(x+d,-1,z,spot==4?BLUE_ICE:spot==3?POLISHED_BLACKSTONE:STRIPPED_OAK_LOG);
+        }
+    }
     // A recessed shelf just inside the eastern waterfall curtain.
     int lip=Wilds.spill();
     for(int z=41;z<=45;z++){
@@ -924,7 +962,16 @@ final class Landscape {
         if(z==41||z==45)box(lip-6,-19,z,end,-16,z,PRISMARINE);
     }
     b(lip-4,-19,43,JUKEBOX);b(lip-6,-17,43,SEA_LANTERN);
-    b(-44,Wilds.height(-44,205)-99,205,JUKEBOX);
+    for(int z:new int[]{42,44}){
+        b(lip-5,-19,z,CHERRY_STAIRS);b(lip-6,-17,z,SEA_LANTERN);
+        b(lip-4,-16,z,FLOWERING_AZALEA_LEAVES);b(lip-5,-20,z,DARK_OAK_PLANKS);
+    }
+    int shelf=Wilds.height(-44,205)-99;
+    b(-44,shelf,205,JUKEBOX);
+    for(int z:new int[]{203,207}){
+        box(-45,shelf-3,z,-43,shelf-1,z,POLISHED_BASALT);
+        b(-44,shelf,z,CHERRY_STAIRS);b(-43,shelf,z,LANTERN);
+    }
     // A spiral of stone shelves leading to a moonlit listening perch.
     for(int j=0;j<7;j++){
         box(244,-1,84-j,246,j-1,84-j,PURPLE_TERRACOTTA);
@@ -933,6 +980,33 @@ final class Landscape {
     box(243,-1,74,247,5,77,WARPED_PLANKS);
     box(243,6,74,247,10,77,AIR);b(244,6,75,JUKEBOX);
     for(int x:new int[]{243,247}){box(x,6,74,x,8,74,WARPED_STEM);b(x,9,74,PEARLESCENT_FROGLIGHT);}
+    for(int x:new int[]{243,247}){
+        b(x,6,76,CHERRY_STAIRS);b(x,6,77,FLOWERING_AZALEA);b(x,8,75,CHERRY_LEAVES);
+    }
+    // An illuminated promenade from the boutique to the game courts.
+    for(int x=16;x<=55;x++){
+        int center=(int)Math.round(6*Wilds.smooth((x-21)/19.));
+        for(int z=-3;z<=3;z++){
+            box(x,0,z+center,x,5,z+center,AIR);
+            b(x,-1,z+center,Math.abs(z)==3?DARK_PRISMARINE:z==0&&x%7==0?SEA_LANTERN:(x+z)%5==0?CALCITE:STRIPPED_BIRCH_WOOD);
+        }
+        if(x%7==3)for(int d:new int[]{-4,4}){
+            box(x,0,center+d,x,2,center+d,STRIPPED_SPRUCE_LOG);
+            b(x,3,center+d,OCHRE_FROGLIGHT);b(x,4,center+d,FLOWERING_AZALEA_LEAVES);
+            for(int j:new int[]{-1,1})b(x+j,0,center+d,AZALEA_LEAVES);
+        }
+    }
+    for(int x=49;x<=120;x++)for(int j=-3;j<=3;j++){
+        b(x,-1,24+j,Math.abs(j)==3?DARK_PRISMARINE:Math.abs(j)==2?CHERRY_PLANKS:x%5==0?CALCITE:SMOOTH_SANDSTONE);
+    }
+    for(int x=65;x<=100;x+=5){
+        b(x,-1,24,SEA_LANTERN);
+        for(int d:new int[]{-1,1})b(x,-1,24+d,BLACK_TERRACOTTA);
+    }
+    for(int x:new int[]{68,76,92,100}){
+        b(x,0,29,CHERRY_STAIRS);
+        for(int j:new int[]{-1,1}){b(x+j,0,29,FLOWERING_AZALEA_LEAVES);b(x+j,1,29,LANTERN);}
+    }
     // Inlaid arrows keep pointing east from every camera angle.
     for(int x=17;x<=54;x+=12){
         box(x-4,-1,24,x+3,-1,24,SEA_LANTERN);
@@ -954,6 +1028,31 @@ final class Landscape {
         for(int u=3;u<=6;u++){
             for(int y=66;y<=69;y++)panel(u,24,y,y==66?BARREL:u==3||u==6?BOOKSHELF:y==67?CHISELED_BOOKSHELF:y==68?OCHRE_FROGLIGHT:FLOWERING_AZALEA_LEAVES);
         }
+        // Clear the old chandelier cluster, interior columns and framed portal.
+        for(int u=-7;u<=7;u++)for(int v=25;v<=33;v++){
+            panel(u,v,65,OAK_PLANKS);
+            for(int y=66;y<=70;y++)panel(u,v,y,AIR);
+            panel(u,v,71,v==26||v==33||Math.abs(u)==6?STRIPPED_SPRUCE_LOG:AIR);
+            panel(u,v,72,Math.abs(u)<=2&&v>=28&&v<=31?GLASS:SPRUCE_PLANKS);
+        }
+        for(int d:new int[]{-1,1}){
+            for(int v=25;v<=33;v++)for(int y=67;y<=70;y++)panel(d*8,v,y,SMOOTH_SANDSTONE);
+            for(int v:new int[]{26,33}){
+                panel(d*5,v,70,OCHRE_FROGLIGHT);
+                panel(d*5,v,69,SPRUCE_TRAPDOOR);
+            }
+            for(int v=35;v<=39;v++){
+                panel(d*6,v,65,OAK_PLANKS);
+                if(v==39)for(int y=66;y<=71;y++)panel(d*6,v,y,AIR);
+            }
+            for(int u=5;u<=7;u++){
+                for(int y=66;y<=70;y++)panel(d*u,34,y,u==6?STRIPPED_DARK_OAK_LOG:AIR);
+            }
+        }
+        for(int u=-2;u<=2;u++)for(int y=66;y<=70;y++){
+            panel(u,24,y,Math.abs(u)==1||y==68?STRIPPED_SPRUCE_LOG:OAK_PLANKS);
+        }
+        panel(0,24,69,CHISELED_BOOKSHELF);
         for(int x=-7;x<=7;x++){
             panel(x,34,71,STRIPPED_DARK_OAK_LOG);
             if(Math.abs(x)%3==1)panel(x,34,70,FLOWERING_AZALEA_LEAVES);
@@ -982,12 +1081,20 @@ final class Landscape {
  }
  void build(){
     boutique();sanctuary();
+    for(int s=-1;s<4;s++)for(int j=0;j<=1;j++){
+        int x=s<0?0:Wilds.rx(s,0,24),z=s<0?-7:Wilds.rz(s,0,24);
+        var door=(org.bukkit.block.data.type.Door)SPRUCE_DOOR.createBlockData();
+        door.setHalf(j==0?org.bukkit.block.data.Bisected.Half.BOTTOM:org.bukkit.block.data.Bisected.Half.TOP);
+        door.setFacing(new org.bukkit.block.BlockFace[]{org.bukkit.block.BlockFace.NORTH,org.bukkit.block.BlockFace.EAST,org.bukkit.block.BlockFace.SOUTH,org.bukkit.block.BlockFace.WEST}[Math.max(0,s)]);
+        h.w.getBlockAt(x,(s<0?100:166)+j,z).setBlockData(door,false);
+    }
+    h.sign(65,2,26,"§bWalk the lit piano keys");
     h.sign(40,3,24,"§6✦ ARCADE ✦\n§fFollow the lights");
     for(int i=1;i<3;i++)h.sign(gx(i)+4,3,16,"§dRight-click • fireworks");
     h.sign(0,30,21,"§d◆ Plaza ↓");
     for(int d:new int[]{-6,6})h.sign(d,3,19,"§d↑ Canopy Terrace");
     h.sign(0,3,19,"§6HEARTWOOD • enter");h.sign(-15,3,25,"§aPawball • west");h.sign(18,4,25,"§6✦ ARCADE • east ✦");
-    h.sign(0,3,-6,"§6Home • copper lift");
+    h.sign(0,3,-6,"§6Home • door");
     for(int s:new int[]{-1,1})h.sign(4*s,2,-6,"§bTerrace");
     h.sign(-10,3,0,"§aPawball • watch or play");h.sign(10,3,0,"§6Arcade • east");
     h.sign(0,3,38,"§bMillpond • fishing\n§fUse your rod • sit on cherry benches");

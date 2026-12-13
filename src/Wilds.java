@@ -20,6 +20,9 @@ final class Wilds extends ChunkGenerator {
  static final Material[] bark={DARK_OAK_LOG,OAK_LOG,MUSHROOM_STEM,DEEPSLATE_BRICKS,SPRUCE_LOG,WARPED_STEM,MANGROVE_LOG};
  static final Material[] crown={FLOWERING_AZALEA_LEAVES,HONEYCOMB_BLOCK,RED_MUSHROOM_BLOCK,AMETHYST_BLOCK,SPRUCE_LEAVES,PURPLE_STAINED_GLASS,CHERRY_LEAVES};
  static final Material[] accents={VERDANT_FROGLIGHT,HONEYCOMB_BLOCK,SHROOMLIGHT,BUDDING_AMETHYST,BLUE_ICE,PEARLESCENT_FROGLIGHT,PINK_PETALS};
+ static Material accentPlant(int k){
+    return switch(k){case 0->FERN;case 1->DANDELION;case 2->RED_MUSHROOM;case 3->AMETHYST_CLUSTER;case 4->SNOW;case 5->ALLIUM;default->AZALEA;};
+ }
  static int hash(int a,int b){
     int h=0x7d41c5d3^(a*0x9E3779B9)^(b*0x85EBCA6B);
     h=(h^(h>>>16))*0x7feb352d;h=(h^(h>>>15))*0x846ca68b;return (h^(h>>>16))&0x7fffffff;
@@ -95,6 +98,9 @@ final class Wilds extends ChunkGenerator {
         }
         if(d<20&&exists(cx,cz))h=105+(h-105)*smooth((d-15)/5);
     }
+    // Ease the eastern falls into Moonfall outside the chime court.
+    double moon=dist(x,z,224,61);
+    if(moon<46)h=99+(h-99)*smooth((moon-35)/11);
     return Math.max(80,(int)Math.round(h));
  }
  static int[] near(int x,int z,java.util.function.BiPredicate<Integer,Integer> seen){
@@ -177,6 +183,13 @@ final class Wilds extends ChunkGenerator {
         boolean meadow=fringe< -11||fringe<12&&fringe<noise(x,z,12)*9+(n%9-4);
         Material surface=y<=SEA?SAND:meadow?GRASS_BLOCK:floor[tint];
         if(!meadow&&y>SEA&&noise(x,z,9)+.04*(n%9)>.48)surface=trail[tint];
+        if(!sunwell&&!path&&gap>32&&y>=SEA-2&&y<=SEA+1&&fringe>0){
+            double bank=noise(x+32,z,7)+.04*(n%7);
+            if(y<=SEA)surface=bank>.43?CLAY:bank<-.28?GRAVEL:n%5==0?SANDSTONE:SAND;
+            if(y==SEA+1&&bank>.27)surface=n%3==0?trail[tint]:floor[tint];
+            if(y==SEA&&bank>.47&&n%5==0)data.setBlock(i,y+1,j,accentPlant(tint));
+            if(y<SEA&&n%19==0)data.setBlock(i,y,j,SEA_LANTERN);
+        }
         if(gap<26){
             path=false;
             surface=n%4==0?trail[tint]:floor[tint];
@@ -196,6 +209,7 @@ final class Wilds extends ChunkGenerator {
         }
         data.setBlock(i,y,j,path&&y>SEA&&(roadGap(x,z)<1.6||n%3!=0)?trail[tint]:surface);
         if(y<SEA)data.setRegion(i,y+1,j,i+1,SEA+1,j+1,WATER);
+        if(y<SEA&&y>=SEA-3&&n%8==1)data.setBlock(i,y+1,j,SEAGRASS);
         if(path&&y>SEA&&n%73==0)data.setBlock(i,y,j,OCHRE_FROGLIGHT);
         if(y<SEA&&!path&&y>=SEA-3&&n%17==0)data.setBlock(i,SEA+1,j,LILY_PAD);
         if(gap>=26&&!sunwell&&y>SEA&&!path&&hub(x,z)>1&&n%5==0&&dist(x,z,sites[k][0],sites[k][1])>35){
@@ -335,7 +349,17 @@ final class Wilds extends ChunkGenerator {
                 for(int d:new int[]{-4,4})for(int v:new int[]{-3,3}){
                     box(x+d,106,z+v,x+d,107,z+v,BOOKSHELF);set(x+d,108,z+v,LANTERN);
                 }
-                set(x,105,z-2,CHISELED_BOOKSHELF);set(x,106,z-2,LECTERN);box(x,108,z-5,x,114,z-5,CHAIN);set(x,107,z-5,PEARLESCENT_FROGLIGHT);
+                box(x-2,105,z-3,x+2,105,z-1,STRIPPED_DARK_OAK_LOG);
+                box(x-1,105,z-3,x+1,105,z-1,POLISHED_BLACKSTONE_BRICKS);
+                set(x,105,z-2,GOLD_BLOCK);set(x,106,z-2,LECTERN);
+                for(int d:new int[]{-1,1}){
+                    box(x+d*2,105,z-4,x+d*2,105,z+4,CUT_COPPER);
+                    box(x+d*4,110,z-4,x+d*4,110,z+4,STRIPPED_SPRUCE_LOG);
+                    for(int j=-4;j<=4;j+=2)box(x+d*4,111,z+j,x+d*4,114,z+j,BOOKSHELF);
+                    box(x+d*2,112,z-2,x+d*2,114,z-2,CHAIN);
+                    set(x+d*2,111,z-2,OCHRE_FROGLIGHT);
+                }
+                box(x,112,z-5,x,114,z-5,CHAIN);set(x,111,z-5,PEARLESCENT_FROGLIGHT);
             }
             case 2 -> {for(int j=0;j<6;j++)disc(x,111+j,z,7-j,RED_MUSHROOM_BLOCK);disc(x,110,z,3,SHROOMLIGHT);}
             case 3 -> {for(int j=0;j<28;j++){double a=j*Math.PI/14;set(x+(int)Math.round(5*Math.cos(a)),111+(int)Math.round(5*Math.sin(a)),z-4,j%4==0?SEA_LANTERN:AMETHYST_BLOCK);}}
@@ -351,8 +375,8 @@ final class Wilds extends ChunkGenerator {
         for(int u=-3;u<=3;u++)for(int v=-2;v<=2;v++)if(u*u+v*v<=10)
             set(x+10+u,105,z+8,(u+v)%3==0?trail[k]:floor[k]);
         for(int u:new int[]{8,12}){
-            set(x+u,106,z+7,CHERRY_SLAB);box(x+u,106,z+6,x+u,107,z+6,bark[k]);
-            for(int arm:new int[]{-1,1})set(x+u+arm,106,z+7,STRIPPED_OAK_WOOD);
+            set(x+u,106,z+7,CHERRY_STAIRS);
+            for(int arm:new int[]{-1,1})set(x+u+arm,106,z+7,SPRUCE_TRAPDOOR);
         }
         set(x+10,106,z+9,k==3||k==4?SOUL_CAMPFIRE:CAMPFIRE);
         set(x+13,106,z+8,bark[k]);set(x+13,107,z+8,LANTERN);
