@@ -744,6 +744,52 @@ final class Landscape {
     // Invisible, passable field lights prevent a dark centre under open sky.
     for(int dx=-28;dx<=28;dx+=7)for(int z=-18;z<=18;z+=6)b(cx+dx,3,z,LIGHT);
  }
+ void boutique(){
+    // Retire the western counter and open a reading nook beside the lift.
+    box(-8,0,-5,-5,5,-3,AIR);
+    box(-8,0,-5,-5,3,-5,BOOKSHELF);
+    box(-8,4,-5,-5,4,-5,FLOWERING_AZALEA_LEAVES);
+    box(-7,0,-4,-6,0,-4,CHERRY_STAIRS);
+    for(int x:new int[]{-8,-5}){b(x,0,-4,STRIPPED_OAK_LOG);b(x,1,-4,LANTERN);}
+    box(-9,-1,0,-4,-1,0,OAK_PLANKS);
+    // Pearl and plum velvet counter under a scalloped canopy.
+    box(5,0,-6,8,5,-3,AIR);
+    box(5,0,-6,8,5,-6,PURPLE_TERRACOTTA);
+    for(int x=5;x<=8;x++){
+        box(x,0,-5,x,0,-3,STRIPPED_CHERRY_LOG);
+        b(x,0,-4,CALCITE);b(x,1,-5,PEARLESCENT_FROGLIGHT);
+        box(x,5,-6,x,5,-2,x%2==0?WHITE_WOOL:PINK_WOOL);
+        b(x,4,-2,x%2==0?PINK_WOOL:WHITE_WOOL);
+        box(x,-1,-2,x,-1,2,x==5||x==8?CHERRY_PLANKS:PURPLE_TERRACOTTA);
+        b(x,-1,1,x==6||x==7?PEARLESCENT_FROGLIGHT:CHERRY_PLANKS);
+        if(x==5||x==8){
+            box(x,1,-5,x,4,-5,STRIPPED_CHERRY_LOG);
+            b(x,3,-5,OCHRE_FROGLIGHT);b(x,1,-3,POTTED_AZALEA_BUSH);
+        }
+    }
+    // Full wraparound fitting room. The amber skylight frames a pale stone dais.
+    box(-6,126,-6,6,133,6,AIR);
+    box(-6,125,-6,6,125,6,CHERRY_PLANKS);
+    box(-6,133,-6,6,133,6,STRIPPED_DARK_OAK_LOG);
+    disc(0,133,1,4,PEARLESCENT_FROGLIGHT);disc(0,133,1,3,YELLOW_STAINED_GLASS);
+    for(int s:new int[]{-1,1}){
+        box(6*s,126,-6,6*s,132,6,STRIPPED_CHERRY_LOG);
+        box(-6,126,6*s,6,132,6,BLUE_TERRACOTTA);
+        for(int x=2;x<=5;x++){
+            box(s*x,126,5,s*x,132,5,x%2==0?PURPLE_WOOL:PURPLE_TERRACOTTA);
+            box(s*x,132-x/2,4,s*x,132,4,CHERRY_LEAVES);
+            b(s*x,126,5,CHERRY_PLANKS);
+        }
+        for(int z:new int[]{-3,0,3}){
+            box(4*s,129,z,4*s,132,z,CHAIN);
+            b(4*s,128,z,OCHRE_FROGLIGHT);b(4*s,126,z,FLOWERING_AZALEA);
+        }
+        box(5*s,126,-5,5*s,126,5,BOOKSHELF);
+        box(5*s,127,-5,5*s,127,5,STRIPPED_OAK_LOG);
+    }
+    disc(0,125,2,3,STRIPPED_DARK_OAK_LOG);disc(0,125,2,2,CALCITE);
+    for(int d:new int[]{-2,2}){b(d,125,2,OCHRE_FROGLIGHT);b(0,125,2+d,OCHRE_FROGLIGHT);}
+ }
  void prepare(Wilds wild){
     plan=wild;
     garden();heart();trim();harbor();lookout();crown();midway();
@@ -825,13 +871,11 @@ final class Landscape {
     }
     for(int y=105;y<125;y++)disc(0,y,0,Math.max(3,(y-108)/2),y%6==0?CHERRY_LEAVES:DARK_OAK_LOG);
     hall();stadium();
-    box(-6,125,-6,6,125,6,DARK_PRISMARINE);
-    disc(0,125,2,2,SMOOTH_QUARTZ);
-    for(int d:new int[]{-3,3}){box(d,126,4,d,130,4,CHERRY_LOG);b(d,128,4,OCHRE_FROGLIGHT);}
-    box(-3,126,5,3,130,5,BLUE_TERRACOTTA);box(-4,131,3,4,131,5,FLOWERING_AZALEA_LEAVES);
+    boutique();
     plan=null;
  }
  void build(){
+    boutique(); // also refresh existing sky5 chunks
     h.sign(40,3,24,"§6✦ ARCADE ✦\n§fFollow the lights");
     for(int i=1;i<3;i++)h.sign(gx(i)+4,3,16,"§dRight-click • fireworks");
     h.sign(0,30,21,"§d◆ Plaza ↓");

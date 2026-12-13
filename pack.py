@@ -107,10 +107,56 @@ for animal,(w,l,h,g,a,b,r,head) in {
                 for j in range(3):robe.append((X,-.05-j*.041,l*.27,.067,.019,l*.3,trim))
         model(design,robe)
     model('shades',frames)
+    # Tailored silhouettes. The opening follows the chest and leaves legs free.
+    for number,(name,fabric,trim) in enumerate([
+        ('suit0','orange_concrete','white_concrete'),('suit1','green_terracotta','brown_concrete'),
+        ('suit2',navy,'purple_concrete'),('suit3',ink,'cyan_concrete'),
+        ('hive','yellow_concrete','brown_concrete'),('icecoat','light_blue_concrete','white_wool'),
+        ('lotuscoat','lime_terracotta',pink)]):
+        parts=[(0,0,0,w+.024,.014,l,fabric),(0,-h,l*.435,w+.024,h,.025,fabric)]
+        for side in (-1,1):
+            x=side*(w/2+.012)
+            parts.extend([(x,-h,0,.024,h,l,fabric),(x,-h,l*.30,.046,h,l*.26,trim)])
+            if name=='suit0':
+                # Life vest with split buoyancy chambers and a rescue ring.
+                for j in range(3):parts.append((x,-h*(j+1)/3,0,.066,h*.29,l*.88,trim if j==1 else fabric))
+                for j in (-1,1):parts.append((side*w*.21,.016,j*l*.2,w*.39,.05,l*.36,fabric))
+            if name=='suit1':
+                # Rolled bedroll, brass buckles and twin trail panniers.
+                parts.extend([(x,-h*.87,-l*.19,.105,h*.88,l*.48,trim),(x,-h*.36,-l*.19,.12,.029,l*.51,gold),
+                              (side*w*.29,.02,-l*.3,w*.11,.105,.108,trim)])
+            if name=='suit2':
+                for j in range(5):
+                    parts.append((side*w*.25,-.018*j,-l*(.26+j*.115),w*.47,.033,l*.17,gold if j==4 else trim))
+                parts.extend([(x*1.07,-h*.68,.01,.022,.065,.02,gold),(x*1.07,-h*.56,.01,.022,.02,.064,gold)])
+            if name=='suit3':
+                for j in range(3):parts.append((x,-h*(j+1)/3,l*(.22-j*.18),.085-j*.014,h*.37,l*.42,trim if j==1 else 'polished_deepslate'))
+                for j in range(4):parts.append((side*w*.17,.013+j*.004,l*(.24-j*.17),w*.29,.038,.036,trim))
+            if name=='hive':
+                for j in range(3):
+                    z=l*(.25-.31*j)
+                    parts.extend([(x,-h,z,.03,h,l*.1,trim),(side*w/4,.015,z,w*.54,.015,l*.1,trim)])
+                parts.append((x,-.03,-l*.18,.098,.06,l*.44,'white_stained_glass'))
+            if name=='icecoat':
+                for j in range(5):parts.append((side*w*j/9,.01+.016*(4-j),l*.33,w*.14,.06,.09,trim))
+                parts.extend([(x,-h,0,.048,.045,l,trim),(x,-h*.44,0,.043,.046,.046,'blue_ice')])
+            if name=='lotuscoat':
+                for j in range(5):parts.append((side*(w*.35+.027*j),.018-j*.028,-l*.22,w*.28,.032,l*(.54-.07*j),trim if j%2==0 else 'white_concrete'))
+        if name=='suit1':parts.append((0,.019,-l*.3,w+.08,.094,.098,'lime_terracotta'))
+        model(name,parts)
+    for phase in range(4):
+        pixels=[(0,0,0,g+a,.017,.02,ink)]
+        for side in (-1,1):
+            x=side*g*.5
+            pixels.extend([(x,-b*.47,0,a,b,.015,ink),(side*head/2,.002,-r*.5,.014,.013,r,ink)])
+            for j in range(4):
+                pixels.append((x+a*(j-1.5)*.22,b*(.21-.12*j),.011,a*.21,b*.21,.008,gold if j==phase else 'white_concrete'))
+        model('pixel'+str(phase),pixels)
+
 
 make('acorn',[(0,-6,0,6,2,6,'brown_terracotta'),(0,-4,0,9,7,9,'orange_terracotta'),(0,3,0,12,3,12,'dark_oak_planks'),(0,6,0,2,2,2,'spruce_planks'),(3,6,0,4,1,3,'lime_terracotta')])
 make('flower',[(0,-1,0,3,3,2,gold)]+[(x,y-1,-.25,2.4,2.4,1.2,'white_concrete') for x,y in [(0,3),(0,-3),(3,0),(-3,0),(2,2),(-2,2),(2,-2),(-2,-2)]])
-make('vacuum',[(0,-4,0,15,4,12,ink),(0,-4,0,12,4,15,ink),(0,0,0,14,2,12,'white_concrete'),(0,0,0,12,2,14,'white_concrete'),(0,2,0,5,1,5,'cyan_concrete')]+[(s*3,-3,d*7.5,1.5,1.5,.3,sky) for s in [-1,1] for d in [-1,1]])
+make('vacuum',[(0,1,0,9,2,8,'orange_concrete'),(0,-2,7,10,2,1,ink)]+[(t*4,-4,6,5,.8,5,'cyan_concrete') for t in (-1,1)]+[(t*3,-1.8,7.6,1.5,1.4,.4,'sea_lantern') for t in (-1,1)]+[(0,-4,0,15,4,12,ink),(0,-4,0,12,4,15,ink),(0,0,0,14,2,12,'white_concrete'),(0,0,0,12,2,14,'white_concrete'),(0,2,0,5,1,5,'cyan_concrete')]+[(s*3,-3,d*7.5,1.5,1.5,.3,sky) for s in [-1,1] for d in [-1,1]])
 cookie=[]
 for w,h in [(14,6),(12,10),(10,12),(6,14)]:
     cookie.extend([(0,-h/2,0,w,h,2.9,'brown_terracotta'),(0,-h/2+.55,0,w-1.1,h-1.1,3.05,'orange_terracotta')])
@@ -171,17 +217,18 @@ make('starpin',[(0,-4,0,2,8,1,gold),(0,-1,0,8,2,1,gold),(0,-2,1,4,4,1,'diamond_b
 for i,(base,accent) in enumerate([('orange_concrete','yellow_concrete'),('cyan_concrete','lime_concrete'),('purple_concrete','magenta_concrete'),('black_concrete','diamond_block')]):
     for animal in ('cat','chicken','fox','rabbit','frog','wolf','pig'):
         clone('shades_'+animal,'lens'+str(i)+'_'+animal,{ink:base,gold:accent})
-        src=['skipper','ranger','mage','coat'][i]
-        clone(src+'_'+animal,'suit'+str(i)+'_'+animal,{['blue_concrete','green_concrete','purple_concrete','red_terracotta'][i]:base,gold:accent,'red_concrete':accent,'brown_concrete':accent,'blue_terracotta':accent})
     for side in ('left','right'):
         clone(side,'glide'+str(i)+'_'+side,{navy:base,sky:accent,'cyan_concrete':base,gold:accent})
+make('oakpin',[(0,-2,0,4,4,2,'brown_terracotta'),(0,2,0,6,1,3,gold),(1,3,0,2,2,1,'green_concrete')])
+make('sporepin',[(0,-2,0,2,4,1,'white_concrete'),(0,1,0,7,2,2,'red_concrete'),(0,3,0,4,1,2,'red_concrete')]+[(s*2,2,1,1,1,1,'white_concrete') for s in [-1,1]])
+make('compasspin',[(0,-3,0,5,6,1,gold),(0,-2,1,4,4,1,navy)]+[(i-1,i-1,2,1,1,1,'red_concrete') for i in range(3)])
 for path,data in list(assets.items()):
     if '/models/item/' not in path:continue
     name=path.split('/')[-1].split('.')[0]
     if name in ['football','vacuum','acorn']:continue
-    scale=2.5 if name.startswith(('suit','lens','rose_','shades_','winter_','coat_','mage_','ranger_','skipper_')) else .78
+    scale=2.5 if name.startswith(('pixel','hive','icecoat','lotuscoat','suit','lens','rose_','shades_','winter_','coat_','mage_','ranger_','skipper_')) else .78
     data['display']={'gui':{'rotation':[20,145,0],'translation':[0,0 if scale>1 else -2,0],'scale':[scale]*3}}
-with zipfile.ZipFile('Grove-6.zip','w',zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile('Grove-7.zip','w',zipfile.ZIP_DEFLATED) as z:
     for file,data in assets.items():
         z.writestr(zipfile.ZipInfo(file,(2026,1,1,0,0,0)),json.dumps(data,separators=(',',':')),compress_type=zipfile.ZIP_DEFLATED)
-print(hashlib.sha1(Path('Grove-6.zip').read_bytes()).hexdigest())
+print(hashlib.sha1(Path('Grove-7.zip').read_bytes()).hexdigest())

@@ -19,20 +19,27 @@ final class Adventure {
     p.playSound(p.getLocation(),Sound.BLOCK_AMETHYST_BLOCK_CHIME,1,.8f+value*.16f);
     if(value>=totals[i])p.sendTitle("§aTask complete","Return to "+Hop.hosts[i],3,35,5);
  }
+ static long award(long current,int i){
+    long first=1L<<(13+i);
+    return current|((current&first)==0?first:1L<<(48+i));
+ }
  void talk(Player p,int i){
     Hop.Run r=h.users.get(p);int[] a=Wilds.sites[i];
     if(!available(p)||p.getLocation().distanceSquared(h.at(a[0]+3,0,a[1]+3))>36)return;
     int n=13+i;boolean owned=(h.owned(p)&(1<<n))!=0;
     if(progress(p,i)>=totals[i]&&h.stat(p,"day."+i)!=day()){
-        if(!owned)h.put(p,"owned",h.owned(p)|(1<<n));
+        boolean bonus=owned&&(h.owned(p)&(1L<<(48+i)))==0;
+        if(!owned||bonus)h.put(p,"owned",award(h.owned(p),i));
         if(h.stat(p,"storyTrack")==i+1)h.put(p,"storyTrack",0);
         h.put(p,"story."+i,0);h.put(p,"day."+i,day());h.earn(p,owned?10:25);h.saveConfig();
-        p.sendTitle(owned?"§aDaily complete":"§6"+Hop.styles[n],owned?"+10 Acorns":"Unlocked • +25 Acorns",4,45,5);return;
+        p.sendTitle(bonus?"§6"+Hop.styles[48+i]:owned?"§aDaily complete":"§6"+Hop.styles[n],owned?"+10 Acorns":"Unlocked • +25 Acorns",4,45,5);return;
     }
     h.begin(p,Wilds.names[i]+" • Today");h.back(p);
     boolean caught=h.stat(p,"angler."+i)==day(),lit=h.stat(p,"bells."+i)==day();
     h.button(p,4,Hop.icons[n],(owned?"§a✓ Claimed • ":"§6Locked • ")+Hop.styles[n],()->{},
         "§fGuide collection • "+Long.bitCount((h.owned(p)>>>13)&127)+"/7","§7Complete this guide’s story to unlock");
+    h.button(p,8,Hop.icons[48+i],((h.owned(p)&(1L<<(48+i)))!=0?"§a✓ Claimed • ":"§dEncore • ")+Hop.styles[48+i],()->{},
+        "§fComplete the story on two separate days");
     if(i==6)h.button(p,11,FISHING_ROD,caught?"§a✓ Pool keeper":"§bPool keeper • +12 Acorns",()->{
         if(!caught)h.toast(p,"Catch two fish at the regional pool • southeast");
     },"§fCatch two fish in this landmark’s pool","§7Automatic • "+count(p,i,"fish")+"/2");

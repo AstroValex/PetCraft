@@ -2,13 +2,17 @@
 import hashlib, json, re, subprocess, zipfile, tempfile
 from pathlib import Path
 h=Path("src/Hop.java").read_text()
-assert hashlib.sha1(Path("Grove-6.zip").read_bytes()).hexdigest() in h
-with zipfile.ZipFile("Grove-6.zip") as z:
+assert hashlib.sha1(Path("Grove-7.zip").read_bytes()).hexdigest() in h
+with zipfile.ZipFile("Grove-7.zip") as z:
     for p in z.namelist():json.loads(z.read(p))
     for name in ("acorn","cookie","football","flower","vacuum","left","right","nightcap","royal","crystal","cap","halo","lotus","sprout","bee_left","frost_right","orchid_left","book","feather","bundle"):
         assert 'assets/petcraft/items/'+name+'.json' in z.namelist()
     for species in 'rabbit cat fox chicken wolf pig frog'.split():
-        for item in ('coat','shades','rose','winter','mage','ranger','skipper'):
+        for model in re.findall('"([^"]+)"',next(line for line in h.splitlines() if "[] modelsByStyle=" in line)):
+            name=model+species if model.endswith("_") else model
+            for side in {name,name.replace("left","right")}:
+                assert "assets/petcraft/items/"+side+".json" in z.namelist(),side
+        for item in ('suit0','suit1','suit2','suit3','pixel0','pixel1','pixel2','pixel3','hive','icecoat','lotuscoat','coat' ,'shades','rose','winter','mage','ranger','skipper'):
             name='assets/petcraft/models/item/'+item+'_'+species+'.json'
             assert json.loads(z.read(name))['elements']
     assert not any(re.search(r'/pet[0-9]+f[0-9]+_',path) or '/textures/entity/' in path for path in z.namelist())
@@ -34,7 +38,7 @@ s=world[:-2]+"""
 """
 arena=Path("src/Arenas.java").read_text().split("final class Arenas")[1]
 s+=(" static final class Arenas"+arena)
-s=s.replace("col[y]!=null&&","").replace("blocks[i][1]==null||","")
+s=s.replace("blocks[c][y+1]!=null","blocks[c][y+1]!=AIR").replace("col[y]!=null&&","").replace("blocks[i][1]==null||","")
 tokens=sorted(set(re.findall(r'\b[A-Z][A-Z_]+\b',s))-set(['EDGE','SEA','PI','MAX_VALUE','AIR']))
 s='import java.util.*;import java.io.*;\n'+s.replace('Material','int').replace('final class Wilds {','final class Wilds {\n static final int AIR=0,'+','.join(f'{k}={i+1}' for i,k in enumerate(tokens))+';')
 s+='''
@@ -149,15 +153,17 @@ s+='''
     if(height(-55,165)!=99||height(-55,205)!=125)throw new AssertionError("Sunwell landing");
     for(int z=166;z<=197;z++)if(Math.abs(height(-55,z)-height(-55,z-1))>1)throw new AssertionError("Sunwell access");
     for(int slot=0;slot<24;slot++){
-        int center=-8000-192*slot;
+        int center=-14000-192*slot;
         Arrays.fill(d.blocks,0);w.generateNoise(null,null,center>>4,0,d);
         if(d.blocks[99]==AIR||d.blocks[100]!=AIR)throw new AssertionError("arena "+slot);
     }
-    int[] costs=Arenas.rooms[1].distances(Arenas.cell(0,-32));
-    for(int[] pos:new int[][]{{-47,-10},{-41,-29},{-19,-13},{46,-25},{20,-7},{47,-6},{-42,33},{-10,26},{-39,11},{45,33},{26,24},{9,34}}){
+    Arenas house=Arenas.rooms[1];
+    int[] costs=house.distances(Arenas.cell(0,-32),false),bots=house.distances(Arenas.cell(-6,0));
+    for(int[][] room:Arenas.hiding)for(int[] pos:room){
         int idx=Arenas.cell(pos[0],pos[1]);
-        if(costs[idx]<36||!Arenas.rooms[1].open(idx))throw new AssertionError("unreachable cookie "+Arrays.toString(pos));
+        if(costs[idx]<24||bots[idx]<0||house.perch(pos)<2||house.perch(pos)>4)throw new AssertionError("unreachable cookie "+Arrays.toString(pos));
     }
+    for(int i=0;i<bots.length;i++)if(costs[i]>=0&&bots[i]<0)throw new AssertionError("vacuum blind spot");
     System.out.println("24 arena origins and all 12 basket routes passed");
     for(int edge:new int[]{-21,20}){
         Arrays.fill(d.blocks,0);w.generateNoise(null,null,edge,0,d);

@@ -39,6 +39,7 @@ class Scenario {
     void applyPack(Player p,boolean b){}
     void welcomePack(Player p){}
     void survey(Player p,Run r,String[] a){}
+    void restoreSpecies(Player p,Run r){r.kind="RABBIT";}
     void toggleView(Player p){}
     boolean chosen(Player p){return true;}
     long worn(Player p){return 0;}
@@ -46,7 +47,7 @@ class Scenario {
     void pet(Player p,Run r){}
     int stat(Player p,String s){return 0;}
     void book(Player p){menus++;}
-"""+h[h.index(" static final UUID DESIGNER"):h.index(" boolean designer(")]+next(line for line in h.splitlines() if " boolean designer(" in line)+h[h.index(" public boolean onCommand("):h.index(" void tick()",h.index(" public boolean onCommand("))]+"""
+"""+h[h.index(" static final UUID DESIGNER"):h.index(" void restoreSpecies(")]+next(line for line in h.splitlines() if " boolean designer(" in line)+h[h.index(" public boolean onCommand("):h.index(" void tick()",h.index(" public boolean onCommand("))]+"""
     void commands(){
         Player p=new Player();users.put(p,new Run());
         for(String cmd:new String[]{"defend","season blossom","other"})onCommand(p,null,"pet",cmd.split(" "));
@@ -60,7 +61,7 @@ class Scenario {
         onCommand(p,null,"pet",new String[0]);assert menus==1;
         System.out.println("Verified designer, offline denial, season, defend and menu routing passed");
     }
-    static class Run {int dev;long testWear;Object match;boolean mirror,flat,clipped;UUID home;}
+    static class Run {String kind;int dev;long testWear;Object match;boolean mirror,flat,clipped;UUID home;}
     final Map<Player,Run> users=new LinkedHashMap<>();
 """+h[h.index(" boolean renderAvatar("):h.index(" void visibility(")]+"""
     static class ItemDisplay {
@@ -79,15 +80,28 @@ class Scenario {
 """+ad[ad.index(" static int bell("):ad.index(" String verse(")]+pl[pl.index(" static int level("):pl.index(" void xp(")]+"""
 """+a[a.index("    static boolean won("):a.index("    String tally(")]+h[h.index(" static int growth("):h.index(" int nowSeconds(")]+"""
 """+next(line for line in h.splitlines() if "[] styles=" in line)+next(line for line in h.splitlines() if "[] category=" in line)+h[h.index(" static long toggle("):h.index(" void accessories(")]+pl[pl.index(" static int dayReward"):pl.index(" void claim(")]+pl[pl.index(" static int unlock"):pl.index(" static String rarity")]+"""
+"""+h[h.index(" static final String[] pets="):h.index(" static final String[] abilities=")]+h[h.index(" static int cooldown("):h.index(" boolean allies(")]+"""
+"""+ad[ad.index(" static long award("):ad.index(" void talk(")]+"""
     static void physics(){
+        long collection=(1L<<47)|16;
+        for(int region=0;region<7;region++){
+            collection=award(collection,region);assert (collection&(1L<<(13+region)))!=0;
+            collection=award(collection,region);assert (collection&(1L<<(48+region)))!=0;
+            assert award(collection,region)==collection;
+        }
+        assert Long.bitCount(collection)==16;
+        for(String pet:pets){
+            int ticks=cooldown(pet);assert meter(0,ticks)==20&&meter(ticks,ticks)==8;
+            for(int i=1;i<=ticks;i++)assert meter(i,ticks)<20&&meter(i,ticks)>=8&&meter(i,ticks)<=meter(i-1,ticks);
+        }
         new Scenario().commands();
-        assert styles.length==48&&category.length==48&&dayReward(1,1)==0&&dayReward(1,2)==25;
+        assert styles.length==55&&category.length==55&&dayReward(1,1)==0&&dayReward(1,2)==25;
         assert unlock(23)==1&&unlock(24)==2&&unlock(25)==5&&unlock(26)==10&&unlock(47)==18;
-        for(int i=0;i<48;i++)for(int j=0;j<48;j++){
+        for(int i=0;i<55;i++)for(int j=0;j<55;j++){
             long mask=toggle(1L<<i,j);
             assert mask==(i==j?0:category[i]==category[j]?1L<<j:(1L<<j)|(1L<<i));
         }
-        System.out.println("All 2304 outfit pairs, daily claim and rarity gates passed");
+        System.out.println("All 3025 outfit pairs, daily claim and rarity gates passed");
         assert !won(2,2)&&won(3,2)&&won(0,3)&&resumeAt(70)==170;
         assert growth(1000,0)==0&&growth(1299,1000)==0&&growth(1300,1000)==1&&growth(1600,1000)==2;
         System.out.println("First to three, 60+40 tick restart and garden milestones passed");
@@ -129,7 +143,7 @@ class Scenario {
         assert renderAvatar(owner,owner);host.clipped=true;assert !renderAvatar(owner,owner)&&renderAvatar(guest,owner)&&!renderAvatar(outside,owner);
         host.mirror=true;assert renderAvatar(owner,owner)&&!renderAvatar(guest,owner);
         Set<String> discovered=new HashSet<>();
-        for(int wave=1;wave<=3;wave++){
+        for(int wave=1;wave<=4;wave++){
             int[] p=route.next();assert discovered.add(Arrays.toString(p));
             assert Math.abs(p[0])<54&&Math.abs(p[1])<40;
             assert Math.hypot(p[0],p[1]+33)>24;
@@ -138,7 +152,7 @@ class Scenario {
             dropCookie(owner);dropCookie(owner);assert food.size()==1&&cargo.isEmpty()&&Arrays.equals(cookie.pos,p);
             cargo.put(guest,food.remove(0));assert cargo.remove(guest)==cookie&&food.isEmpty();
         }
-        try{route.next();throw new AssertionError("fourth round");}catch(IllegalStateException ok){}
+        try{route.next();throw new AssertionError("fifth round");}catch(IllegalStateException ok){}
     }
     public static void main(String[] args){
         physics();wheel();for(int n=0;n<1000;n++)new Scenario().test();
@@ -146,6 +160,12 @@ class Scenario {
     }
 }
 """+Path("src/CookieRoute.java").read_text().split("import java.util.*;")[1]
+arena=Path("src/Arenas.java").read_text()
+source+="class Arenas { "+arena[arena.index(" static final int[][][] hiding"):arena.index(" static final Arenas[] rooms")]+"""
+static Arenas[] rooms={null,new Arenas()};
+int perch(int[] spot){return 2;}
+}
+"""
 with tempfile.TemporaryDirectory() as folder:
     code=Path(folder)/'Scenario.java'
     code.write_text(source)

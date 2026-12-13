@@ -133,11 +133,11 @@ final class Wilds extends ChunkGenerator {
  public void generateNoise(WorldInfo info,Random random,int cx,int cz,ChunkData data){
     int x0=cx*16,z0=cz*16;
     if(x0< -7900){
-        int index=Math.floorDiv(-x0-8000+96,192);
+        int index=Math.floorDiv(-x0-14000+96,192);
         if(index<0||index>=24||z0< -55||z0>40)return;
         Arenas room=Arenas.rooms[index%3];
         for(int i=0;i<16;i++)for(int j=0;j<16;j++){
-            int x=x0+i+8000+192*index,z=z0+j;
+            int x=x0+i+14000+192*index,z=z0+j;
             if(Math.abs(x)>54||Math.abs(z)>40)continue;
             Material[] col=room.blocks[Arenas.cell(x,z)];
             for(int y=0;y<col.length;y++)if(col[y]!=null&&col[y]!=AIR)data.setBlock(i,99+y,j,col[y]);

@@ -7,7 +7,7 @@ import static org.bukkit.Material.*;
 final class Arenas {
  static final int W=109,D=81;
  static int cell(int x,int z){return (x+54)*D+z+40;}
- static final Arenas[] rooms={new Arenas(0),new Arenas(1),new Arenas(2)};
+
  final Material[][] blocks=new Material[W*D][20];
  void box(int x,int y,int z,int a,int b,int c,Material m){
     for(int i=x;i<=a;i++)for(int j=z;j<=c;j++)Arrays.fill(blocks[cell(i,j)],y+1,b+2,m);
@@ -56,81 +56,89 @@ final class Arenas {
     }
     if(game==0)box(0,-1,-20,0,-1,20,WHITE_CONCRETE);
  }
+ static final int[][][] hiding={
+    {{-44,-12},{-33,-28},{-18,-16}},{{44,-12},{33,-28},{18,-16}},
+    {{-44,14},{-33,30},{-18,18}},{{44,14},{33,30},{18,18}}};
+ static final Arenas[] rooms={new Arenas(0),new Arenas(1),new Arenas(2)};
+ final int[] tops=new int[W*D];
  void house(){
-    box(-54,-1,-40,54,-1,40,OAK_PLANKS);
-    box(-53,-1,3,-1,-1,39,SMOOTH_QUARTZ);
-    for(int x=-53;x<0;x++)for(int z=3;z<40;z++)if(((x+54)/4+z/4)%2==0)box(x,-1,z,x,-1,z,PINK_TERRACOTTA);
-    box(-54,17,-40,54,17,40,LIGHT_BLUE_STAINED_GLASS);
-    for(int z=-40;z<=40;z+=8)box(-54,17,z,54,17,z,STRIPPED_BIRCH_WOOD);
-    for(int x=-48;x<=48;x+=12){
-        box(x,16,-39,x,16,39,DARK_OAK_LOG);
-        for(int z=-32;z<=32;z+=16){
-            box(x,13,z,x,15,z,CHAIN);
-            box(x-1,12,z-1,x+1,12,z+1,OCHRE_FROGLIGHT);
+    // Glass conservatory with low wainscoting, fanlights and four connected suites.
+    box(-54,-1,-40,54,-1,40,BIRCH_PLANKS);
+    box(-54,9,-40,54,9,40,WHITE_STAINED_GLASS);
+    for(int s:new int[]{-1,1}){
+        for(int y=0;y<=8;y++){
+            Material wall=y==0||y==8?STRIPPED_OAK_WOOD:y<3?CHERRY_PLANKS:LIGHT_BLUE_STAINED_GLASS;
+            box(-54,y,40*s,54,y,40*s,wall);box(54*s,y,-40,54*s,y,40,wall);
+        }
+        for(int x=-50;x<=50;x+=10)box(x,0,40*s,x,8,40*s,STRIPPED_BIRCH_WOOD);
+        for(int z=-36;z<=36;z+=9)box(54*s,0,z,54*s,8,z,STRIPPED_BIRCH_WOOD);
+    }
+    for(int x=-50;x<=50;x+=10){
+        box(x,9,-40,x,9,40,STRIPPED_BIRCH_WOOD);
+        for(int z=-35;z<=35;z+=10){
+            box(x-1,8,z,x+1,8,z,OCHRE_FROGLIGHT);
+            box(x,8,z-1,x,8,z+1,OCHRE_FROGLIGHT);
         }
     }
-    for(int d:new int[]{-1,1}){
-        box(-54,0,d*40,54,16,d*40,STRIPPED_SPRUCE_WOOD);
-        box(54*d,0,-39,54*d,16,39,d<0?GREEN_TERRACOTTA:PINK_TERRACOTTA);
-        for(int x=-45;x<=45;x+=18){
-            box(x-5,4,d*40,x+5,13,d*40,LIGHT_BLUE_STAINED_GLASS);
-            box(x,4,d*40,x,13,d*40,QUARTZ_PILLAR);
-            box(x-5,8,d*40,x+5,8,d*40,QUARTZ_PILLAR);
-            for(int s:new int[]{-6,6})box(x+s,2,d*39,x+s,14,d*39,RED_WOOL);
+    for(int k=0;k<4;k++){
+        int sx=k%2==0?-1:1,sz=k<2?-1:1;
+        Material cloth=new Material[]{CYAN_WOOL,PINK_WOOL,YELLOW_WOOL,LIME_WOOL}[k];
+        Material wood=new Material[]{OAK_PLANKS,CHERRY_PLANKS,BAMBOO_MOSAIC,BIRCH_PLANKS}[k];
+        rug(31*sx,21*sz,20,15,cloth);
+        // Double entrance in each direction, with lintels and a curved reveal.
+        for(int axis=0;axis<2;axis++)for(int t=axis==0?4:8;t<=(axis==0?39:53);t++){
+            int u=(axis==0?8:t)*sx,v=(axis==0?t:4)*sz;
+            int gap=Math.min(Math.abs(t-14),Math.abs(t-(axis==0?31:40)));
+            int start=gap<4?6:gap==4?5:0;
+            box(u,start,v,u,8,v,gap==5?STRIPPED_OAK_WOOD:SMOOTH_SANDSTONE);
+            if(start==0&&gap!=5){
+                box(u,0,v,u,1,v,wood);box(u,3,v,u,5,v,WHITE_STAINED_GLASS);
+            }
+            box(u,start,v,u,start,v,gap==0?OCHRE_FROGLIGHT:cloth);
+            box(u,7,v,u,7,v,wood);
         }
-        box(-53,0,2,53,16,2,STRIPPED_BIRCH_WOOD);
-        box(14*d,0,-39,14*d,16,1,STRIPPED_BIRCH_WOOD);
-        for(int z:new int[]{-28,-9})box(14*d,0,z-4,14*d,9,z+4,AIR);
+        for(int j=0;j<3;j++){
+            int x=hiding[k][j][0],z=hiding[k][j][1],level=2+(j+k)%3;
+            // Every perch has a walkable jump route, including for pets without vertical skills.
+            box(x-3,0,z-3,x+3,level-1,z+3,wood);
+            box(x-3,level-1,z-3,x+3,level-1,z+3,cloth);
+            for(int step=1;step<level;step++){
+                int a=x-sx*(3+level-step);
+                box(a,0,z-1,a,step-1,z+1,step%2==0?wood:SMOOTH_QUARTZ);
+            }
+            if(k==0){
+                // Rolled sofa arms and contrasting piped cushions.
+                box(x-3,level,z-3,x+3,level+1,z-3,cloth);
+                for(int d:new int[]{-1,1}){
+                    box(x-3,level,z+3*d,x+3,level,z+3*d,cloth);
+                    box(x+2,level,z+d,x+3,level,z+d,d<0?WHITE_WOOL:ORANGE_WOOL);
+                }
+            }else if(k==1){
+                box(x-3,level,z-3,x+3,level+1,z-3,CHERRY_PLANKS);
+                box(x-2,level,z-2,x+2,level,z-2,WHITE_WOOL);
+                for(int d:new int[]{-3,3})box(x+d,level,z-3,x+d,level+2,z-3,PEARLESCENT_FROGLIGHT);
+            }else if(k==2){
+                box(x-3,level-1,z-3,x+3,level-1,z+3,SMOOTH_QUARTZ);
+                box(x-2,0,z+3,x+2,level-2,z+3,OAK_PLANKS);
+                for(int d:new int[]{-2,2}){
+                    box(x+d,level,z+2,x+d,level,z+2,j==0?CAKE:j==1?MELON:PUMPKIN);
+                    box(x+d,0,z+3,x+d,0,z+3,OCHRE_FROGLIGHT);
+                }
+            }else{
+                // Toy chests with striped trim and brass catches.
+                box(x-3,level,z+3,x+3,level+1,z+3,cloth);
+                box(x-3,level-1,z-3,x+3,level-1,z-3,WHITE_WOOL);
+                box(x,level-1,z-3,x,level-1,z-3,OCHRE_FROGLIGHT);
+                for(int d:new int[]{-2,2})box(x+d,level,z+2,x+d,level+1,z+2,d<0?RED_WOOL:BLUE_WOOL);
+            }
+        }
+        for(int a=13;a<=49;a+=12){
+            int x=sx*a,z=sz*38;
+            box(x-2,0,z,x+2,2,z,k==2?BAMBOO_PLANKS:BOOKSHELF);
+            box(x-2,3,z,x+2,3,z,wood);box(x,4,z,x,4,z,OCHRE_FROGLIGHT);
+            box(x-1,4,z,x-1,4,z,FLOWERING_AZALEA_LEAVES);
+        }
     }
-    box(0,0,3,0,16,39,BRICKS);
-    for(int z:new int[]{12,31})box(0,0,z-4,0,9,z+4,AIR);
-    for(int x:new int[]{-36,-8,8,36})box(x-4,0,2,x+4,9,2,AIR);
-    // Kitchen, enamel range, fridge, counter and chopping board.
-    box(-53,0,6,-48,6,36,MANGROVE_PLANKS);
-    box(-53,7,6,-47,7,36,QUARTZ_BLOCK);
-    for(int z=7;z<36;z+=5)box(-47,5,z,-47,5,z,IRON_BLOCK);
-    box(-53,0,26,-46,14,36,WHITE_CONCRETE);
-    box(-46,9,26,-46,9,36,GRAY_CONCRETE);
-    box(-45,4,28,-45,8,28,IRON_BLOCK);
-    box(-47,1,12,-46,5,19,BLACK_STAINED_GLASS);
-    for(int z:new int[]{13,18})box(-52,8,z-1,-49,8,z+1,BLACK_CONCRETE);
-    box(-33,0,15,-19,5,21,STRIPPED_OAK_WOOD);
-    box(-34,6,14,-18,6,22,SMOOTH_QUARTZ);
-    box(-30,7,16,-24,7,20,BAMBOO_SLAB);
-    box(-28,8,17,-26,9,19,RED_CONCRETE);box(-27,10,18,-27,10,18,OAK_LEAVES);
-    // Library lounge, brass hearth, television and L-shaped sofa.
-    rug(-32,-20,13,10,RED_WOOL);
-    box(-53,0,-38,-50,12,-7,BOOKSHELF);
-    box(-49,0,-28,-46,16,-18,BRICKS);
-    box(-45,1,-26,-45,4,-20,BLACK_CONCRETE);
-    box(-44,1,-25,-44,1,-21,SHROOMLIGHT);
-    box(-46,6,-29,-44,6,-17,DARK_OAK_PLANKS);
-    box(-28,0,-26,-23,3,-12,CYAN_WOOL);box(-24,4,-26,-23,7,-12,WARPED_PLANKS);
-    box(-37,0,-26,-29,3,-22,CYAN_WOOL);
-    box(-41,0,-38,-28,3,-35,SPRUCE_PLANKS);box(-40,4,-37,-29,11,-36,BLACK_CONCRETE);
-    box(-39,5,-35,-30,10,-35,BLUE_STAINED_GLASS);
-    // Bedroom, quilt, pillows, toy train and book tower.
-    rug(34,-19,15,13,PINK_WOOL);
-    box(28,0,-37,43,4,-19,CHERRY_PLANKS);box(28,5,-37,43,6,-19,WHITE_WOOL);
-    for(int x=28;x<=43;x++)box(x,7,-31,x,7,-19,x%4<2?PURPLE_WOOL:MAGENTA_WOOL);
-    for(int x:new int[]{30,38})box(x,7,-36,x+4,8,-33,WHITE_WOOL);
-    for(int i=0;i<3;i++){
-        int x=24+i*7;
-        box(x,1,-12,x+4,3,-9,new Material[]{RED_WOOL,BLUE_WOOL,YELLOW_WOOL}[i]);
-        for(int u:new int[]{x,x+4})box(u,0,-12,u,0,-9,BLACK_CONCRETE);
-    }
-    box(51,0,-38,53,12,-8,BOOKSHELF);
-    // Dining room, linen cloth, pie, four chairs and china cabinet.
-    rug(26,23,16,12,ORANGE_WOOL);
-    for(int x:new int[]{16,36})for(int z:new int[]{18,28}){
-        box(x,0,z,x+1,7,z+1,DARK_OAK_LOG);
-        int v=z<20?11:35;
-        box(x-2,0,v-2,x+2,3,v+2,SPRUCE_PLANKS);
-        box(x-2,4,v,x+2,8,v,SPRUCE_LOG);
-    }
-    box(14,8,16,39,8,31,WHITE_WOOL);box(24,9,16,29,9,31,RED_WOOL);
-    box(24,10,21,29,11,26,PUMPKIN);box(25,12,22,28,12,25,WHITE_WOOL);
-    box(50,0,9,53,13,36,DARK_OAK_PLANKS);box(49,4,10,49,11,35,CYAN_STAINED_GLASS);
     // Woven basket with rounded sides, checked lining and an open front.
     for(int x=-6;x<=6;x++)for(int z=-38;z<=-28;z++){
         double radius=Math.hypot(x/6.,(z+33)/5.);
@@ -139,27 +147,18 @@ final class Arenas {
             for(int y=0;y<4;y++)box(x,y,z,x,y,z,y==3?STRIPPED_SPRUCE_WOOD:((x+z+y)&1)==0?BAMBOO_MOSAIC:OAK_PLANKS);
     }
     for(int x=-6;x<=6;x++){
-        int y=4+(int)Math.round(6*Math.sqrt(1-x*x/36.));
+        int y=4+(int)Math.round(3*Math.sqrt(1-x*x/36.));
         box(x,Math.max(3,y-1),-33,x,y,-33,STRIPPED_OAK_WOOD);
         if(Math.abs(x)==5)box(x,3,-33,x,y,-33,STRIPPED_OAK_WOOD);
     }
-    // Inlaid paw lights illuminate the floor beneath oversized furnishings.
-    for(int x=-48;x<=48;x+=9)for(int z=-36;z<=36;z+=9){
-        box(x-1,-1,z,x+1,-1,z+1,OCHRE_FROGLIGHT);
-        for(int d:new int[]{-2,0,2})box(x+d,-1,z-2,x+d,-1,z-2,PEARLESCENT_FROGLIGHT);
+    // Guide the way home with a dotted runner. Keep the basket clear.
+    for(int z=-26;z<39;z++){
+        box(-3,-1,z,3,-1,z,CHERRY_PLANKS);
+        for(int x:new int[]{-3,3})box(x,-1,z,x,-1,z,z%6==0?OCHRE_FROGLIGHT:WHITE_WOOL);
     }
-    for(int s:new int[]{-1,1})for(int z:new int[]{-24,0,24}){
-        int x=s*54;Material coat=s<0?ORANGE_TERRACOTTA:WHITE_WOOL;
-        box(x,3,z-6,x,11,z+6,coat);
-        for(int d:new int[]{-1,1}){
-            box(x,11,z+4*d-2,x,13,z+4*d+2,coat);
-            box(x,14,z+5*d-1,x,15,z+5*d+1,coat);
-            box(x,11,z+4*d-1,x,12,z+4*d+1,PINK_WOOL);
-            box(x,7,z+3*d,x,8,z+3*d,BLACK_CONCRETE);
-            box(x,6,z+5*d,x,6,z+5*d,PEARLESCENT_FROGLIGHT);
-        }
-        box(x,4,z-2,x,6,z+2,SMOOTH_QUARTZ);box(x,6,z,x,6,z,BROWN_WOOL);
-        box(x,2,z-6,x,2,z+6,s<0?CYAN_WOOL:RED_WOOL);box(x,1,z,x,2,z,OCHRE_FROGLIGHT);
+    for(int c=0;c<tops.length;c++){
+        int y=0;while(y<8&&blocks[c][y+1]!=null)y++;
+        tops[c]=y;
     }
  }
  void rug(int x,int z,int a,int b,Material m){
@@ -167,13 +166,15 @@ final class Arenas {
     box(x-a+1,-1,z-b+1,x+a-1,-1,z+b-1,m);
     box(x-a+2,-1,z-b+2,x+a-2,-1,z+b-2,BIRCH_PLANKS);
  }
- boolean open(int i){return blocks[i][1]==null||blocks[i][1]==AIR;}
- int[] distances(int goal){
+ boolean open(int i){return i>=0&&i<tops.length&&tops[i]<7;}
+ int perch(int[] spot){return tops[cell(spot[0],spot[1])];}
+ int[] distances(int goal){return distances(goal,true);}
+ int[] distances(int goal,boolean climbing){
     int[] costs=new int[W*D],q=new int[W*D];Arrays.fill(costs,-1);
     int n=1;q[0]=goal;costs[goal]=0;
     for(int i=0;i<n;i++){
         int c=q[i];
-        for(int a:new int[]{c+1,c-1,c+D,c-D})if(a>=0&&a<costs.length&&costs[a]<0&&open(a)){
+        for(int a:new int[]{c+1,c-1,c+D,c-D})if(a>=0&&a<costs.length&&costs[a]<0&&open(a)&&(climbing||Math.abs(tops[a]-tops[c])<=1)){
             q[n++]=a;costs[a]=costs[c]+1;
         }
     }

@@ -1,4 +1,4 @@
-PETCRAFT 3.0.0 • HEARTWOOD PLAYTEST • Paper 1.21.4 • Java 21
+PETCRAFT 3.1.0 • HEARTWOOD PLAYTEST • Paper 1.21.4 • Java 21
 
 Existing servers: stop cleanly, back up your server folder, and use
 Start-PetCraft.bat as usual. Stay on your original server address.
@@ -12,13 +12,13 @@ unless offline.txt exists. Only enable it if you trust this repository.
 The checksum checks integrity. The launcher backs up replaced plugin
 JARs only. It retains the internal name HopAround and plugins/HopAround.
 
-Run version HopAround in the console to verify 3.0.0 after launching.
-This version opens a fresh 600 by 600 map named heartwood_sky5.
+Run version HopAround in the console to verify 3.1.0 after launching.
+This version keeps heartwood_sky5. New arena coordinates load the rebuilt house.
 Keep plugins/HopAround and the prior worlds. Animals, Acorns, outfit
 ownership and region unlocks stay on the same profiles. The old workshop
 stays on disk in heartwood_grove1. Its builds do not move into the loft.
 Keep heartwood_sky4 as a backup. No additional client mods.
-Accept the Grove-6 resource pack on join for outfit models and hand items.
+Accept the Grove-7 resource pack on join for outfit models and hand items.
 Use only on a dedicated PetCraft server. Do not run two copies of
 the plugin or install the separate alpha alongside this version.
 
@@ -51,7 +51,11 @@ Each Acorn earned in play grants 1 XP. Every 80 XP gains a level.
 Collection pieces unlock at levels 2 to 8. Some require a second click to
 buy a permanent unlock with Acorns. The level bar is for PetCraft only.
 
-Maple offers 48 styles across six tabs in Shop and My Outfit.
+Find Maple at the right counter facing into the Great Tree. Right-click
+Maple or the counter for 55 styles across Shop and My Outfit.
+Browse six pieces per page. Turn changes the preview by 45 degrees.
+Use Buy then Confirm to pay, or Cancel to return. Acorns appear above
+the hotbar. Earn an encore style from each guide on a second story day.
 Shop previews and sells pieces. My Outfit equips or removes owned pieces.
 New tiers unlock at levels 2, 5, 10 and 18. Buying does not equip a piece.
 Right-click the golden rabbit in the lobby daily for 25 Acorns and XP.
@@ -61,7 +65,7 @@ Use sneak and right-click to exit if Done is hard to reach.
 Use F5 to change the Minecraft camera. Use /pet view or the PetBook eye
 to hide or show your own model. Minecraft does not report F5 to the server.
 Your animal is hidden from you by default during play. The wardrobe and
-other players still show your original Minecraft animal. Grove-6 adds
+other players still show your original Minecraft animal. Grove-7 adds
 accessories and props. Type /pet view to enable your own animal for F5.
 Use the same command before returning to first person.
 Global chat keeps its normal delivery. Nearby recipients also see a
@@ -93,8 +97,9 @@ ARCADE
 Click the referee at the western field or use the Cookie Chaos and
 Freeze Tag stations on either side of the wheel. You can also use PetBook. Select the
 same game to cancel. A party queues together. Solo explorers can play
-Cookie Chaos with up to four animals. Deliver three cookies in four and a half minutes.
-One cookie spawns at a time. The team faces one, two, then three vacuums.
+Cookie Chaos with up to four animals. Deliver four cookies in six minutes.
+Climb the steps to a random perch in each of four rooms, one at a time.
+Each delivery adds a vacuum, up to four. They can climb furniture.
 Touch the cookie and return to the woven basket in the entrance hall. Attack near a vacuum
 to stun it. If caught or disconnected the carrier loses the cookie and
 it returns to its original spot.
@@ -105,7 +110,12 @@ PetBook > Arcade has a separate Practice row. Practice bots fill out the
 Pawball sides, support cookie runs or flee and thaw allies in Freeze Tag.
 Practice is solo, has no currency payouts and does not use public queues.
 Freeze Tag needs four players. Stand by a frozen friend for two seconds.
-Matches have Leap and Leave Game in slots 1 and 9. Pawball plays to
+Right-click slot 1 for your animal power. Slot 9 leaves the match.
+Full drumsticks mean ready. Four stay filled so sprint stays available.
+Rabbit double jump 4s, Cat pounce 3.75s, Fox clear-path blink 5.5s,
+Wolf rally 6s (nearby allies get 1.5s of Speed I), Frog high leap 4.5s,
+Pig charge 4.25s and Chicken flutter 4.5s. Use rabbit and chicken in midair.
+ Pawball plays to
 three goals with no time limit. A goal gets three seconds of fireworks
 and the next kickoff has a two-second countdown. Pawball needs eight. Follow the west exit and right-click the referee.
 Watch from the stands. Entry is first come first served, eight at a time.
@@ -144,7 +154,8 @@ using a lift or teleporting ends inspection flight. No OP grant is needed
 for the verified account. Keep authentication enabled.
 Use /pet dev 10 outside a match or fitting room to preview level 10,
 all clothes and furniture. You can substitute levels 1 through 100.
-Use /pet dev off or reconnect to restore your real level and outfit.
+Use /pet dev fox, rabbit, chicken, wolf, frog, cat or pig to try a species
+before entering a game. Use /pet dev off or reconnect to restore your real level and outfit.
 Room edits and regular gameplay rewards still save while testing.
 Use /pet season blossom, /pet season harvest or /pet season frost to change
 market trim, plaza lights, entry pennants and stadium awnings without a restart.
@@ -153,7 +164,7 @@ Use /pet defend near the tree to test the defense event.
 LOCAL PLAYTEST
 Before publication, use Start-Local-Test.bat beside paper.jar with the
 server stopped. It installs the bundle with automatic retrieval disabled
-for this launch only. Copy Grove-6.zip to the client resourcepacks folder
+for this launch only. Copy Grove-7.zip to the client resourcepacks folder
 and enable it, then enter /pet pack in game on each login. The test launcher
 copies the pack to the default Windows Minecraft folder if it exists.
 For custom launchers, copy it to the instance's resourcepacks folder.
