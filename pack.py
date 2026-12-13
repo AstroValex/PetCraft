@@ -68,16 +68,17 @@ for animal,(w,l,h,g,a,b,r,head) in {
                        (side*(head+g)/4,.003,0,abs(head-g)/2+.009,.011,.009,gold)])
     model('coat',coat)
     model('shades',frames)
-# Keep the controls in GUI slots without a second floating hand on the avatar.
-for name in ['feather','compass','paper','amethyst_shard','spyglass','leather_chestplate','elytra','shears','red_dye','lime_dye','clock','oak_door']:
-    icon='minecraft:item/'+name
-    if name=='compass':icon+='_'+str(16)
-    if name=='clock':icon+='_00'
-    assets['assets/petcraft/items/control_'+name+'.json']=dict(model={
-        'type':'minecraft:select','property':'minecraft:display_context',
-        'cases':[{'when':'gui','model':{'type':'minecraft:model','model':icon}}],
-        'fallback':{'type':'minecraft:empty'}})
-with zipfile.ZipFile('Moonlit-11.zip','w',zipfile.ZIP_DEFLATED) as z:
+
+make('acorn',[(0,-6,0,6,2,6,'brown_terracotta'),(0,-4,0,9,7,9,'orange_terracotta'),(0,3,0,12,3,12,'dark_oak_planks'),(0,6,0,2,2,2,'spruce_planks'),(3,6,0,4,1,3,'lime_terracotta')])
+make('flower',[(0,-1,0,3,3,2,gold)]+[(x,y-1,-.25,2.4,2.4,1.2,'white_concrete') for x,y in [(0,3),(0,-3),(3,0),(-3,0),(2,2),(-2,2),(2,-2),(-2,-2)]])
+make('vacuum',[(0,-4,0,15,4,12,ink),(0,-4,0,12,4,15,ink),(0,0,0,14,2,12,'white_concrete'),(0,0,0,12,2,14,'white_concrete'),(0,2,0,5,1,5,'cyan_concrete')]+[(s*3,-3,d*7.5,1.5,1.5,.3,sky) for s in [-1,1] for d in [-1,1]])
+make('football',[(0,-6,0,12,12,12,'white_concrete'),(0,-3,0,6,6,12.3,ink),(0,-3,0,12.3,6,6,ink),(0,-6.15,0,6,12.3,6,ink)])
+for name in ['feather','book','bundle','compass']:
+    model='minecraft:item/'+('compass_16' if name=='compass' else 'chest' if name=='bundle' else name)
+    assets['assets/petcraft/items/'+name+'.json']=dict(model={'type':'minecraft:select','property':'minecraft:display_context',
+        'cases':[{'when':['thirdperson_righthand','thirdperson_lefthand'],'model':{'type':'minecraft:empty'}}],
+        'fallback':{'type':'minecraft:model','model':model}})
+with zipfile.ZipFile('Heartwood-1.zip','w',zipfile.ZIP_DEFLATED) as z:
     for file,data in assets.items():
         z.writestr(zipfile.ZipInfo(file,(2026,1,1,0,0,0)),json.dumps(data,separators=(',',':')),compress_type=zipfile.ZIP_DEFLATED)
-print(hashlib.sha1(Path('Moonlit-11.zip').read_bytes()).hexdigest())
+print(hashlib.sha1(Path('Heartwood-1.zip').read_bytes()).hexdigest())

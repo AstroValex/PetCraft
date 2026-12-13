@@ -1,50 +1,44 @@
-PetCraft 0.11.1 | Windows | Java 21 | Paper 1.21.4
-Stop the server and back up the server folder. Copy the contents of this ZIP
-into the folder containing paper.jar. Do not put the ZIP or PetCraft.jar in
-plugins. Double-click Start-PetCraft.bat with the server stopped.
+PETCRAFT 2.0.0 • HEARTWOOD PLAYTEST • Paper 1.21.4 • Java 21
 
-Starts petcraft_canopy_12 and keeps prior worlds on disk. /hop and the internal
-HopAround name stay the same to retain plugins/HopAround/config.yml and
-hop_sky. The launcher installs the bundled build if newer, then checks the
-files on AstroValex/PetCraft main each launch. A missing release or
-failed check is OK. No polling or forced restarts. Keep the launcher and
-bundled PetCraft.jar together. Use Start-Windows.bat to skip the updater.
-Make sure you control this exact repository before enabling automatic
-updates. It can run code on your computer. Protect your GitHub account,
-restrict release access and review changes. The SHA-256 check protects
-against corruption, not a compromised publisher. Creating an offline.txt
-file next to the launcher skips GitHub and keeps the bundled version floor.
+Existing servers: stop cleanly, back up your server folder, and use
+Start-PetCraft.bat as usual. Stay on your original server address.
+For first installation extract this archive beside paper.jar and use
+Start-PetCraft.bat. Keep the updater beside the bundled PetCraft.jar.
+It downloads executable plugin updates from AstroValex/PetCraft main
+unless offline.txt exists. Only enable it if you trust this repository.
+The checksum checks integrity. The launcher backs up replaced plugin
+JARs only. It retains the internal name HopAround and plugins/HopAround.
 
-Publishing: commit PetCraft.jar and PetCraft.jar.sha256 together to
-main. Keep the internal plugin name HopAround, main class
-hop.Hop and bump the numeric version in plugin.yml. Generate checksum with
-PowerShell: (Get-FileHash .\PetCraft.jar -Algorithm SHA256).Hash | Set-Content -Encoding ascii PetCraft.jar.sha256
-Only publish plugin code and release assets. Never upload your server folder.
-Rollback: stop, restore a saved JAR from PetCraftBackups as plugins/HopAround.jar,
-restore matching world and configuration backups when necessary and use the
-original Start-Windows.bat. The updater only backs up replaced plugin JARs.
+This version starts a new Heartwood world and fresh progression for all
+players on the existing server. Previous maps and player profiles are
+retained separately. Accept the cosmetic resource pack on join.
+Use only on a dedicated PetCraft server. Do not run two copies of
+the plugin or install the separate alpha alongside this version.
 
-0.11.1 • Canopy Village
-This update starts a fresh map for everyone. Stop and back up your server
-first. Species, colors, coins and wardrobe rewards carry over. Home size,
-construction, tailor offsets and adventure checkpoints start fresh.
-Old yard profiles stay in config.yml. The first startup on 0.11.1 creates the new shared world automatically.
-Later restarts reuse it. For a future reset, an operator can run
-/hop fresh confirm and restart. This affects everyone on the server.
+FIRST STEPS
+Choose an animal, then choose a color. Inspect the animal in front of
+you. Use the PetBook to confirm, or change your choice. Species and coat
+are permanent in this alpha. Pig/chicken use scarf colors. No data is
+imported from your old server. The gift is a daisy and 25 Acorns.
 
-Accept Moonlit-11 on join. Slot 1 is your power, 2 the compass. Bakery
-pickup uses slot 3. At home use slots 3–9 to build. Use the compass on
-another pet to inspect their gear.
-Wardrobe > Live fitting works at home or in free roam. Use hotbar slots
-1–4 for unlocked gear, 5 to choose a measurement, 6/7 to adjust,
-8 to rotate and 9 to finish. Open your inventory while fitting for all
-adjustments or the milk reset. Move over one block away to leave the preview.
-Offsets are limited to 0.02 blocks, 0.03 for depth and 5% for width.
+1 Use animal power. 2 PetBook. 3 Backpack at home. /petbook also works.
+At the tree use the gold handle for your private room. The opposite
+handle returns you to the plaza. Select a block in Backpack. Right-click
+to place, left-click to remove. Friends > player > Invite to my home.
+The visitor accepts in Friends. Building access is a separate session
+permission. The same menu has party invitations and favorites.
+Wardrobe puts your pet in front of you. Use slots 1-5 to toggle owned
+items, 7 to rotate, 9 to finish. The standard inventory portrait remains
+unchanged. Use the market to buy items. Discover seven landmarks for wings.
+A firefly changes regions every five minutes. Open Discoveries for clues,
+follow a marker to unlock travel, and carry the active light to a second region for bonus Acorns.
 
-Walk west from the skywalk to collect three Moon Trail lights by sneaking.
-Return to the elevated walkway for five coins and home fireflies.
-The main route leads from the village through the Wilds to the Lost Chime.
-Vacuum is a single shared arena with a kitchen and music room. Survive
-three full waves for credit. Late joins play immediately and can score
-next wave. Caught pets can stun the vacuum. A full wipe retries the wave.
-This build is for private multiplayer testing on one server.
+ARCADE
+Use an entrance with the feather or open Arcade in the book. Select the
+same game to cancel. A party queues together. Solo explorers can play
+Cookie Chaos. Collect cookies by touching them, bring them to the yellow
+counter, and attack near a vacuum to stun it. Getting caught drops cargo.
+Freeze Tag needs four players. Stand by a frozen friend for two seconds.
+Pawball needs eight. Attack toward a goal, sprint for more power.
+The private alpha uses local YAML profiles and generated structures.
+It needs real client and multiplayer playtesting before a public launch.

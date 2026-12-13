@@ -1,7 +1,8 @@
 name: HopAround
-version: 0.11.1
 main: hop.Hop
+version: 2.0.0
 api-version: '1.21.4'
 commands:
-  hop:
-    description: PetCraft controls
+  petbook:
+    aliases: [hop, pet]
+    description: Open the PetBook
