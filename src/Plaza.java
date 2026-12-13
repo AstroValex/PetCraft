@@ -71,6 +71,7 @@ final class Plaza implements Listener {
  }
  static int unlock(int n){return n<24?1:new int[]{2,5,10,18}[n%4];}
  static String rarity(int n){
+    if(n>=56)return "§bSanctuary";
     if(n==55)return "§dMelody collection";
     if(n>=48)return "§dEncore • two story days";
     if(n<24)return Hop.prices[n]==0?"§bDiscovery":"§fClassic";
@@ -122,7 +123,7 @@ final class Plaza implements Listener {
         r.studio.add(icon);p.showEntity(h,icon);
         boolean mine=r.dev>0||(h.owned(p)&(1L<<n))!=0;
         boolean on=(h.worn(p)&(1L<<n))!=0;
-        String tag=r.ownedOnly?(on?"§aWearing":"§fTry on"):mine?"§aOwned":Hop.prices[n]==0?"§bQuest":"§6"+Hop.prices[n]+"  §7Lv "+unlock(n);
+        String tag=r.ownedOnly?(on?"§aWearing":"§fTry on"):mine?"§aOwned":Hop.prices[n]==0?"§bQuest":(level(h.stat(p,"xp"))<unlock(n)?"§cLocked • ":"§6")+Hop.prices[n]+" Acorns §fLv "+unlock(n);
         var cost=labelAt(p,r,x,y-.31,2.22,"§f"+Hop.styles[n]+"\n"+tag);
         var tr=cost.getTransformation();tr.getScale().set(.385f);cost.setTransformation(tr);
         Interaction tap=h.w.spawn(h.at(x,126+y-.32,2.18),Interaction.class,d->{
@@ -174,7 +175,7 @@ final class Plaza implements Listener {
  void label(Player p,Hop.Run r){
     int n=r.selection;
     boolean owned=r.dev>0||(h.owned(p)&(1L<<n))!=0,on=(h.worn(p)&(1L<<n))!=0;
-    String status=r.ownedOnly?(on?"§aEquipped":"§fPreview"):owned?"§aOwned":Hop.prices[n]==0?(n==55?"§bFind six jukeboxes":n==4?"§aStarter":n==3?"§bExplore all regions":"§b"+Wilds.names[n>=48?n-48:n-13]):"§6"+Hop.prices[n]+" Acorns • Lv "+unlock(n);
+    String status=r.ownedOnly?(on?"§aEquipped":"§fPreview"):owned?"§aOwned":Hop.prices[n]==0?(n>=56?"§dEnter the Root Sanctuary":n==55?"§bFind six jukeboxes":n==4?"§aStarter":n==3?"§bExplore all regions":"§b"+Wilds.names[n>=48?n-48:n-13]):"§6"+Hop.prices[n]+" Acorns • Lv "+unlock(n);
     r.caption.setText("§f§l"+Hop.styles[n]+"\n"+rarity(n)+"\n"+status);
     r.action.setText(r.confirmBuy?"§a✓ Confirm":r.ownedOnly?(on?"§eRemove":"§aEquip"):owned?"§aEdit outfit":Hop.prices[n]==0?"§bQuest":level(h.stat(p,"xp"))<unlock(n)?"§7Locked":"§6Buy "+Hop.prices[n]);
  }

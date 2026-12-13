@@ -3,10 +3,12 @@ set -eu
 cd "$(dirname "$0")"
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
-java -jar "${ECJ:-/tmp/ecj.jar}" -21 -nowarn -cp "${SPIGOT_API:-/tmp/api.jar}" -d "$out" src/Hop.java src/Landscape.java src/Arcade.java src/Fit.java src/Wilds.java src/CookieRoute.java src/Village.java src/Adventure.java src/Arenas.java src/RootWatch.java src/Plaza.java src/SkyColors.java src/IslandChart.java
+java -jar "${ECJ:-/tmp/ecj.jar}" -21 -nowarn -cp "${SPIGOT_API:-/tmp/api.jar}" -d "$out" src/Hop.java src/Landscape.java src/Arcade.java src/Fit.java src/Wilds.java src/CookieRoute.java src/Village.java src/Adventure.java src/Arenas.java src/RootWatch.java src/Plaza.java src/SkyColors.java src/IslandChart.java src/Nest.java src/Life.java
 java -jar "${ECJ:-/tmp/ecj.jar}" -21 -nowarn -d . PetCraftUpdate.java
 cp plugin.yml "$out"
 (cd "$out" && zip -qr - hop plugin.yml)>PetCraft.jar
+java -jar "${ECJ:-/tmp/ecj.jar}" -21 -nowarn -cp "$out:${SPIGOT_API:-/tmp/api.jar}" -d "$out" TestLife.java
+java -ea -cp "$out:${SPIGOT_API:-/tmp/api.jar}" hop.TestLife
 python3 check.py
 python3 test_rounds.py
 zip -FS -q -j PetCraft-Repair.zip PetCraft.jar PetCraftUpdate.class

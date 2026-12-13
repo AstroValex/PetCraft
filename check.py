@@ -74,6 +74,24 @@ s+='''
         for(int i=0;i<16;i++)for(int j=0;j<16;j++)
             System.arraycopy(d.blocks,i*4096+j*256,grid[96+16*u+i][80+16*v+j],0,240);
     }
+    new Builder(){
+        void b(int x,int y,int z,int m){grid[x+96][z+80][y+100]=m;}
+    }.sanctuary();
+    if(grid[90][75][102]!=AMETHYST_BLOCK||grid[96][88][77]!=AMETHYST_BLOCK)throw new AssertionError("portal");
+    for(int z=4;z<=7;z++){
+        int[] column=grid[96][80+z];
+        if(column[75]==AIR||column[75]==WATER||column[76]!=AIR||column[77]!=AIR)throw new AssertionError("sanctuary landing");
+    }
+    int pool=0;
+    for(int x=-9;x<=9;x++)for(int z=-9;z<=9;z++){
+        int[] column=grid[96+x][80+z];
+        if(column[75]==WATER){
+            if(column[74]!=WATER||column[73]==AIR||column[76]!=AIR)throw new AssertionError("pool depth");
+            pool++;
+        }
+    }
+    if(pool!=49)throw new AssertionError("pond size");
+    System.out.println("Reading nook, sanctuary landing, return stone and 49 fishing columns passed");
     if(args.length>0){
         try(var out=new BufferedOutputStream(new FileOutputStream(args[0]))){
             for(var plane:grid)for(var row:plane)for(int m:row)out.write(m);

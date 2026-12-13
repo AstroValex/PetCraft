@@ -33,7 +33,7 @@ final class Village implements Listener {
     }
     for(int s=0;s<4;s++){
         for(int u:new int[]{-4,0,4})h.sign(Wilds.rx(s,u,25),70,Wilds.rz(s,u,25),
-            u==0?"§dPlaza • right-click arch":u<0?"§aFriends • click the music desk":"§bClick a sample to decorate");
+            u==0?"§dPlaza • right-click arch":u<0?"§aFriends • click the music desk":"§bFurniture • browse here");
         h.sign(Wilds.rx(s,0,39),68,Wilds.rz(s,0,39),"§eRight-click the floor light • sky sparks");
     }
     h.sign(84,5,-4,"§6Skywheel • 2 per cart\n§fCatch a passing cart • right-click");

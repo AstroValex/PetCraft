@@ -947,8 +947,41 @@ final class Landscape {
     boutique();
     plan=null;
  }
+ void sanctuary(){
+    b(-6,2,-5,AMETHYST_BLOCK);
+    for(int s=0;s<4;s++){
+        side=s;
+        for(int u=3;u<=6;u++){
+            for(int y=66;y<=69;y++)panel(u,24,y,y==66?BARREL:u==3||u==6?BOOKSHELF:y==67?CHISELED_BOOKSHELF:y==68?OCHRE_FROGLIGHT:FLOWERING_AZALEA_LEAVES);
+        }
+        for(int x=-7;x<=7;x++){
+            panel(x,34,71,STRIPPED_DARK_OAK_LOG);
+            if(Math.abs(x)%3==1)panel(x,34,70,FLOWERING_AZALEA_LEAVES);
+            if(x%3==0)panel(x,34,70,LANTERN);
+        }
+    }
+    side=0;
+    for(int x=-10;x<=10;x++)for(int z=-10;z<=10;z++){
+        int d=x*x+z*z;if(d>100)continue;
+        int roof=-16-d/26;
+        boolean pond=x*x+(z+1)*(z+1)<=16;
+        box(x,-27,z,x,-25,z,d%6==0?SEA_LANTERN:d<40?PRISMARINE:MOSS_BLOCK);
+        box(x,-24,z,x,roof,z,d>=81?DEEPSLATE_BRICKS:AIR);
+        b(x,roof,z,d%11==0?PEARLESCENT_FROGLIGHT:d%3==0?FLOWERING_AZALEA_LEAVES:MOSS_BLOCK);
+        if(pond)box(x,-26,z,x,-25,z,WATER);
+        if(d>=65&&d<81&&Math.abs(x)>1){
+            box(x,-24,z,x,-24+d%3,z,d%2==0?AMETHYST_BLOCK:AZALEA_LEAVES);
+            if(d%4==0)b(x,-23+d%3,z,PEARLESCENT_FROGLIGHT);
+        }
+    }
+    for(int x:new int[]{-5,5})for(int z:new int[]{-5,4}){
+        box(x,-24,z,x,-18,z,DARK_OAK_LOG);disc(x,-19,z,2,FLOWERING_AZALEA_LEAVES);
+        b(x,-20,z,SHROOMLIGHT);
+    }
+    b(0,-23,8,AMETHYST_BLOCK);
+ }
  void build(){
-    boutique();
+    boutique();sanctuary();
     h.sign(40,3,24,"§6✦ ARCADE ✦\n§fFollow the lights");
     for(int i=1;i<3;i++)h.sign(gx(i)+4,3,16,"§dRight-click • fireworks");
     h.sign(0,30,21,"§d◆ Plaza ↓");
