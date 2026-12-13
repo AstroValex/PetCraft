@@ -112,11 +112,15 @@ final class Landscape {
         }
         if(j%4==2){
             int x=(int)Math.round(31*Math.cos(a)),z=(int)Math.round(31*Math.sin(a));
+            box(x-6,96,z-5,x+6,97,z+5,DARK_OAK_LOG);
+            for(int k=0;k<=22;k++){
+                int u=x*k/22,v=z*k/22;box(u-1,95,v-1,u+1,97,v+1,DARK_OAK_LOG);
+            }
             for(int y:new int[]{48,72}){
                 disc(x,y-1,z,8,SPRUCE_PLANKS);
                 cabin(x,y,z,y==48?MANGROVE_PLANKS:DARK_PRISMARINE);
                 for(int s:new int[]{-5,5})for(int f:new int[]{-4,4}){
-                    box(x+s,y,z+f,x+s,y+20,z+f,CHAIN);b(x+s,y+2,z+f,OCHRE_FROGLIGHT);
+                    box(x+s,y,z+f,x+s,y==48?70:95,z+f,CHAIN);b(x+s,y+2,z+f,OCHRE_FROGLIGHT);
                 }
             }
         }
@@ -142,7 +146,8 @@ final class Landscape {
                 for(int y=65;y<=71;y++)panel(u,v,y,STRIPPED_DARK_OAK_LOG);
                 panel(u,v,69,OCHRE_FROGLIGHT);
             }
-            for(int y=72;y<=88;y++)panel(u,34,y,CHAIN);
+            for(int y=72;y<=95;y++)panel(u,34,y,CHAIN);
+            for(int v=12;v<=35;v++)panel(u,v,96,DARK_OAK_LOG);
             for(int y=66;y<=69;y++)panel(u,24,y,BOOKSHELF);
             for(int f=-1;f<=1;f++){panel(u+f,35,66,CHERRY_SLAB);if(f!=0)panel(u+f,34,66,CHERRY_PLANKS);}
             panel(u,37,65,SEA_LANTERN);
@@ -154,6 +159,17 @@ final class Landscape {
         panel(-4,24,67,JUKEBOX);panel(4,24,67,CRAFTING_TABLE);
         panel(0,39,65,PEARLESCENT_FROGLIGHT);
         for(int u:new int[]{-4,4}){panel(u,39,66,FLOWERING_AZALEA_LEAVES);panel(u,39,67,LANTERN);}
+    }
+    for(side=0;side<4;side++){
+        for(int u=-4;u<=4;u++)for(int v=27;v<=32;v++)
+            panel(u,v,65,Math.abs(u)==4||v==27||v==32?DARK_OAK_PLANKS:(v+u)%3==0?PINK_TERRACOTTA:WHITE_TERRACOTTA);
+        for(int s:new int[]{-1,1}){
+            for(int v=26;v<=31;v++){
+                panel(8*s,v,66,BOOKSHELF);panel(8*s,v,70,CHERRY_PLANKS);
+                if(v%2==0){panel(7*s,v,71,FLOWERING_AZALEA_LEAVES);panel(7*s,v,70,OCHRE_FROGLIGHT);}
+            }
+            for(int u=2;u<=5;u++)panel(s*u,23,70,FLOWERING_AZALEA_LEAVES);
+        }
     }
     for(int x=-2;x<=2;x++)for(int y=0;y<=5;y++)b(x,y,18,Math.abs(x)==2||y==5?AMETHYST_BLOCK:WARPED_PLANKS);
     for(int x:new int[]{-6,6})b(x,1,17,WARPED_PLANKS);
@@ -226,7 +242,7 @@ final class Landscape {
     for(int k=0;k<18;k++){
         double a=k*Math.PI/9;
         int u=x+(int)(Math.cos(a)*23),v=z+(int)(Math.sin(a)*23),height=6+rnd.nextInt(10);
-        if(Math.abs(u-x)<5||Math.abs(v-z)<5||Math.hypot(u-x-12,v-z-13)<9||i==3&&v<z&&Math.abs(u-x)<=14)continue;
+        if(Math.abs(u-x)<8||Math.abs(v-z)<8||Math.hypot(u-x-12,v-z-13)<9||i==3&&v<z&&Math.abs(u-x)<=14)continue;
         if(i==1||i==2){
             boolean near=false;
             for(int j=0;j<3;j++)if(Math.hypot(u-x-Wilds.nestX[j],v-z-Wilds.nestZ[j])<8)near=true;
@@ -237,7 +253,7 @@ final class Landscape {
         if(i==2){box(u,0,v,u,height,v,MUSHROOM_STEM);for(int j=0;j<4;j++)disc(u,height+j,v,6-j,j==3?SHROOMLIGHT:RED_MUSHROOM_BLOCK);}
         if(i==3||i==4)for(int y=0;y<height*2;y++)disc(u,y,v,Math.max(0,(height*2-y)/4),i==4?(y>height?SNOW_BLOCK:PACKED_ICE):(y>height?AMETHYST_BLOCK:DEEPSLATE));
         if(i==5){box(u,0,v,u,height,v,WARPED_STEM);for(int y=-2;y<=2;y++)disc(u,height+y,v,6-Math.abs(y),PURPLE_STAINED_GLASS);b(u,height-3,v,PEARLESCENT_FROGLIGHT);}
-        if(i==6){disc(u,-1,v,6,WATER);disc(u,-2,v,6,PRISMARINE);disc(u,0,v,3,GREEN_WOOL);b(u,1,v,PINK_WOOL);}
+        
     }
     disc(x,-1,z,4,POLISHED_ANDESITE);b(x,-1,z,OCHRE_FROGLIGHT);
  }
@@ -377,6 +393,18 @@ final class Landscape {
     }
     b(-39,4,52,GOLD_BLOCK);
     for(int i=0;i<4;i++)tree(33+i*6,84);
+    for(int x=-35;x<=35;x++)for(int z=47;z<=77;z++){
+        if(Math.hypot(x/46.,(z-63)/25.)>.60||Math.abs(x)<11&&z>56&&z<68)continue;
+        int n=Wilds.hash(x,z);
+        b(x,-7,z,n%5==0?SAND:n%4==0?PRISMARINE:CLAY);
+        if(n%17==0)b(x,-6,z,SEAGRASS);
+        if(n%39==0){b(x,-6,z,SEA_LANTERN);b(x,-5,z,CYAN_STAINED_GLASS);}
+    }
+    for(int x:new int[]{-15,15}){
+        for(int s:new int[]{-1,1})box(x+s*3,-7,63,x+s*3,-3,63,PRISMARINE_BRICKS);
+        box(x-3,-2,63,x+3,-2,63,DARK_PRISMARINE);b(x,-2,63,SEA_LANTERN);
+        for(int j=0;j<6;j++)b(x+j-3,-6,65+j%2,j%2==0?BRAIN_CORAL_BLOCK:TUBE_CORAL_BLOCK);
+    }
     // A broken fishing smack under the millpond. The mast barely clears the surface.
     for(int j=-9;j<=9;j++){
         int r=3-Math.abs(j)/3;
@@ -446,7 +474,7 @@ final class Landscape {
         double a=n*Math.PI/7;
         int u=x+(int)Math.round(17*Math.cos(a)),v=z+(int)Math.round(17*Math.sin(a));
         if(Math.abs(u-x)<3||Math.abs(v-z)<3||Math.hypot(u-x-12,v-z-13)<9)continue;
-        if(i==3&&v<z||i==4&&v<z+10||i==5&&v<z+11||i==0&&u<x&&v>z)continue;
+        if(i==6||i==3&&v<z||i==4&&v<z+10||i==5&&v<z+11||i==0&&u<x&&v>z)continue;
         int r=3+n%4;
         switch(i){
             case 0 -> {
@@ -483,7 +511,14 @@ final class Landscape {
     }
     disc(x+12,-1,z+13,7,edge);
     for(int j=-5;j<=3;j++)disc(x+12,j,z+13,5,j<0?WATER:AIR);
-    disc(x+12,-6,z+13,5,PRISMARINE);disc(x+12,-6,z+13,2,SEA_LANTERN);
+    for(int u=-5;u<=5;u++)for(int v=-5;v<=5;v++){
+        int d=u*u+v*v;if(d>26)continue;
+        int px=x+12+u,pz=z+13+v,n=Wilds.hash(px,pz),bottom=d<10?-6:d<19?-5:-4;
+        box(px,-6,pz,px,bottom,pz,n%3==0?PRISMARINE_BRICKS:n%2==0?SAND:CLAY);
+        if(n%7==0)b(px,bottom+1,pz,SEAGRASS);
+        if(n%11==0)b(px,bottom,pz,SEA_LANTERN);
+        if(d>19&&n%3==0)b(px,bottom+1,pz,new Material[]{TUBE_CORAL_BLOCK,BRAIN_CORAL_BLOCK,HORN_CORAL_BLOCK}[n%7%3]);
+    }
     if(i==0){
         for(int u:new int[]{-12,-6,6,12}){
             box(x+u,0,z-10,x+u,4,z-9,STRIPPED_DARK_OAK_LOG);
@@ -538,13 +573,34 @@ final class Landscape {
         }
     }
     if(i==6){
-        for(int j=-16;j<=16;j++){
-            box(x+j,-3,z-12,x+j,-1,z-5,WATER);
-            if(j%4==0){disc(x+j,0,z-8,1,LIME_TERRACOTTA);b(x+j,1,z-8,PINK_WOOL);}
+        // A continuous wetland with walkable overlapping lily chains.
+        for(int u=-30;u<=30;u++)for(int v=-30;v<=30;v++){
+            double d=Math.hypot(u,v);
+            if(d>29+Wilds.noise(x+u,z+v,6)*1.6)continue;
+            int n=Wilds.hash(x+u,z+v);
+            box(x+u,0,z+v,x+u,4,z+v,AIR);
+            box(x+u,-5,z+v,x+u,-1,z+v,WATER);
+            b(x+u,-6,z+v,n%19==0?SEA_LANTERN:n%3==0?SAND:PRISMARINE);
+            if(n%11==0)b(x+u,-5,z+v,SEAGRASS);
+            if(n%13==0&&d>6)b(x+u,0,z+v,LILY_PAD);
         }
-        box(x-2,-1,z-14,x+2,-1,z-3,MANGROVE_PLANKS);
-        for(int u:new int[]{-3,3}){box(x+u,-3,z-11,x+u,3,z-11,MANGROVE_LOG);b(x+u,4,z-11,VERDANT_FROGLIGHT);}
-        b(x,0,z-12,CAULDRON);
+        disc(x,-1,z,5,MOSS_BLOCK);
+        for(int side=0;side<4;side++)for(int j=1;j<=7;j++){
+            int u=x+Wilds.rx(side,j%2,4*j),v=z+Wilds.rz(side,j%2,4*j);
+            disc(u,0,v,2,AIR);disc(u,-1,v,2,j%2==0?MOSS_BLOCK:GREEN_TERRACOTTA);
+            if(j%2==1){
+                int f=u+Wilds.rx(side,3,0),g=v+Wilds.rz(side,3,0);
+                disc(f,-1,g,2,GREEN_TERRACOTTA);disc(f,0,g,1,PINK_WOOL);b(f,1,g,OCHRE_FROGLIGHT);
+            }
+        }
+        for(int j=0;j<20;j++){
+            int u=x+(int)Math.round(Math.cos(j*Math.PI/10)*15),v=z+(int)Math.round(Math.sin(j*Math.PI/10)*15);
+            if(Math.hypot(u-x-12,v-z-13)<5)continue;
+            disc(u,-1,v,3,MOSS_BLOCK);disc(u,0,v,2,AIR);
+        }
+        box(x-2,-1,z-14,x+2,-1,z-11,MANGROVE_PLANKS);
+        for(int u:new int[]{-3,3}){box(x+u,-5,z-11,x+u,3,z-11,MANGROVE_LOG);b(x+u,4,z-11,VERDANT_FROGLIGHT);}
+        b(x,0,z-12,CAULDRON);b(x+12,0,z+13,AIR);
     }
     box(x+2,0,z+2,x+4,3,z+4,AIR);disc(x+3,-1,z+3,1,edge);
     b(x,-1,z,OCHRE_FROGLIGHT);
@@ -590,6 +646,24 @@ final class Landscape {
  void prepare(Wilds wild){
     plan=wild;
     garden();heart();trim();harbor();lookout();crown();midway();
+    // Each horizon has a different skyline within sight of the canopy.
+    for(int i=0;i<7;i++){
+        int xx=sites[i][0],zz=sites[i][1];double len=Math.hypot(xx,zz);
+        int x=(int)Math.round(xx*106/len),z=(int)Math.round(zz*106/len);
+        if(i==5){x=127;z=54;}
+        if(i==6){x=54;z=99;}
+        for(int j=-1;j<=1;j++){
+            int u=x+(int)Math.round(zz*12*j/len),v=z-(int)Math.round(xx*12*j/len);
+            int y=Wilds.height(u,v)-99,top=y+32-Math.abs(j)*10;
+            if(i==3||i==4){
+                for(int q=y-10;q<top;q++)disc(u,q,v,Math.max(1,(top-q)/5),q>top-9?(i==3?AMETHYST_BLOCK:SNOW_BLOCK):i==3?DEEPSLATE:BLUE_ICE);
+            }else{
+                box(u-1,y-9,v-1,u+1,top,v+1,Wilds.bark[i]);
+                for(int q=-4;q<=4;q++)disc(u,top+q,v,10-Math.abs(q),Wilds.crown[i]);
+                for(int f:new int[]{-5,5}){box(u+f,top-9,v,u+f,top-4,v,CHAIN);b(u+f,top-10,v,OCHRE_FROGLIGHT);}
+            }
+        }
+    }
     for(int i=0;i<sites.length;i++){
         region(i);int x=sites[i][0],z=sites[i][1];
         for(int d:new int[]{-1,1}){
@@ -602,6 +676,15 @@ final class Landscape {
             if(Math.abs(j)>4){box(x-1,-1,z+j,x+1,-1,z+j,SMOOTH_STONE);box(x+j,-1,z-1,x+j,-1,z+1,SMOOTH_STONE);}
         }
         grove(i,x,z);
+        for(int dir=0;dir<4;dir++){
+            int xx=x+Wilds.rx(dir,0,-31),zz=z+Wilds.rz(dir,0,-31);
+            disc(xx,-1,zz,2,Wilds.floor[i]);box(xx,0,zz,xx,0,zz,Wilds.bark[i]);
+            b(xx,1,zz,BELL);
+            for(int s:new int[]{-2,2}){
+                int px=xx+Wilds.rx(dir,s,0),pz=zz+Wilds.rz(dir,s,0);
+                box(px,0,pz,px,3,pz,Wilds.bark[i]);b(px,4,pz,OCHRE_FROGLIGHT);
+            }
+        }
     }
     // Inlaid arrows keep pointing east from every camera angle.
     for(int x=17;x<=54;x+=12){
@@ -612,6 +695,11 @@ final class Landscape {
     for(int i=0;i<3;i++){
         int X=gx(i)+4;box(X,0,16,X,1,16,DARK_PRISMARINE);b(X,2,16,TARGET);
     }
+    for(int y=105;y<125;y++)disc(0,y,0,Math.max(3,(y-108)/2),y%6==0?CHERRY_LEAVES:DARK_OAK_LOG);
+    box(-6,125,-6,6,125,6,DARK_PRISMARINE);
+    disc(0,125,2,2,SMOOTH_QUARTZ);
+    for(int d:new int[]{-3,3}){box(d,126,4,d,130,4,CHERRY_LOG);b(d,128,4,OCHRE_FROGLIGHT);}
+    box(-3,126,5,3,130,5,BLUE_TERRACOTTA);box(-4,131,3,4,131,5,FLOWERING_AZALEA_LEAVES);
     plan=null;
  }
  void build(){

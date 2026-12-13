@@ -17,8 +17,15 @@ final class Village implements Listener {
  void start(){
     for(int i=3;i<=6;i++)h.w.addPluginChunkTicket(i,-1,h);
     for(int i=-3;i<=2;i++)for(int j=-3;j<=2;j++)if(Math.min(Math.abs(i),Math.abs(j))<=1)h.w.addPluginChunkTicket(i,j,h);
-    if(!h.getConfig().getBoolean("boughFair2")){
-        fair();h.getConfig().set("boughFair2",true);h.saveConfig();
+    if(!h.getConfig().getBoolean("boughFair3")){
+        fair();
+        for(int side:new int[]{-1,1})for(int x:new int[]{20,21,22,46,47,48})for(int z=49;z<=51;z++){
+            int y=Math.min(x-19,49-x)-1;
+            var stair=(org.bukkit.block.data.type.Stairs)MOSSY_STONE_BRICK_STAIRS.createBlockData();
+            stair.setFacing((x<30?side:-side)>0?org.bukkit.block.BlockFace.EAST:org.bukkit.block.BlockFace.WEST);
+            h.w.getBlockAt(x*side,100+y,z).setBlockData(stair,false);
+        }
+        h.getConfig().set("boughFair3",true);h.saveConfig();
     }
     for(int s=0;s<4;s++){
         for(int u:new int[]{-4,0,4})h.sign(Wilds.rx(s,u,25),69,Wilds.rz(s,u,25),
@@ -189,7 +196,12 @@ final class Village implements Listener {
             habitats.add(new Habitat(sign*18,30,Rabbit.class));habitats.add(new Habitat(sign*34,12,Wolf.class));
         }
         habitats.add(new Habitat(42,24,Cat.class));habitats.add(new Habitat(66,18,Rabbit.class));
+        for(int i=-3;i<=3;i++){
+            habitats.add(new Habitat(i*5,58,TropicalFish.class));habitats.add(new Habitat(i*5,68,Salmon.class));
+        }
         for(int[] a:Wilds.sites){
+            habitats.add(new Habitat(a[0]+12,a[1]+13,TropicalFish.class));
+            habitats.add(new Habitat(a[0]-9,a[1]+4,Cat.class));
             habitats.add(new Habitat(a[0]+12,a[1]+11,Frog.class));
             Class<? extends Mob> kind=switch(Wilds.area(a[0],a[1])){
                 case 0->Fox.class;case 1->Bee.class;case 2->MushroomCow.class;
@@ -200,15 +212,15 @@ final class Village implements Listener {
     }
     int births=0;
     for(Habitat site:habitats){
-        Location center=h.at(site.x,0,site.z);Mob live=animals.get(site);
+        Location center=h.at(site.x,Fish.class.isAssignableFrom(site.kind)?-3:0,site.z);Mob live=animals.get(site);
         if(!h.w.isChunkLoaded(site.x>>4,site.z>>4)||h.users.keySet().stream().noneMatch(p->p.getWorld()==h.w&&p.getLocation().distanceSquared(center)<52*52)){
             if(live!=null){live.remove();animals.remove(site);}continue;
         }
         if(live!=null&&live.isValid()){
-            if(live.getLocation().distanceSquared(center)>81)live.teleport(center);
+            if(live.getLocation().distanceSquared(center)>81||live instanceof Fish&&!live.isInWater())live.teleport(center);
             continue;
         }
-        if(births>=4||!center.getBlock().isPassable()||!center.clone().add(0,1,0).getBlock().isPassable())continue;
+        if(births>=4||Fish.class.isAssignableFrom(site.kind)&&center.getBlock().getType()!=WATER||!center.getBlock().isPassable()||!center.clone().add(0,1,0).getBlock().isPassable())continue;
         Mob m=h.w.spawn(center,site.kind,e->{
             e.setPersistent(false);e.setInvulnerable(true);e.setCollidable(false);e.setCanPickupItems(false);
             e.addScoreboardTag("petcraft_wild");

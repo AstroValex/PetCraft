@@ -62,7 +62,7 @@ final class Arcade {
         return;
     }
     long needed=group.stream().filter(a->!queues.get(i).contains(a)).count();
-    if(queues.get(i).size()+needed>max[i]||group.stream().anyMatch(a->h.users.get(a).match!=null)){
+    if(queues.get(i).size()+needed>max[i]||group.stream().anyMatch(a->h.users.get(a).match!=null||h.users.get(a).mirror)){
         h.toast(p,"Party cannot fit in this queue");return;
     }
     for(Player a:group){
@@ -106,6 +106,7 @@ final class Arcade {
     final Map<Player,ItemDisplay> cargo=new HashMap<>();
     final List<ItemDisplay> food=new ArrayList<>();
     final Set<Player> frozen=new HashSet<>();
+    final TextDisplay[] clocks=new TextDisplay[2];
     int begin,end,score,other;
     Player hunter;
     ItemDisplay ball;Vector velocity=new Vector();List<ItemDisplay> bots=new ArrayList<>();
@@ -114,13 +115,19 @@ final class Arcade {
         training=practice;
         slot=pos;type=i;team=members;cx=-8000-192*(slot*3+type);
         Collections.shuffle(team);hunter=team.get(0);
+        for(int side=0;side<2;side++){
+            int z=(type==1?37:20)*(side==0?-1:1);
+            TextDisplay board=clocks[side]=h.w.spawn(h.at(cx, type==1?9:6,z),TextDisplay.class);
+            board.setPersistent(false);board.setBillboard(Display.Billboard.CENTER);board.setLineWidth(250);
+            var tr=board.getTransformation();tr.getScale().set(5f);board.setTransformation(tr);parts.add(board);
+        }
         if(type==0)ball=show(0,.6,0,SLIME_BALL,1.6f,"football");
         if(type==1)wave();
         if(training)addBots();
         begin=h.t+80;end=begin+new int[]{3600,5400,2400}[i];
         for(int n=0;n<team.size();n++){
             Player p=team.get(n);side.put(p,n%2);Hop.Run r=h.users.get(p);
-            p.closeInventory();r.queued=-1;r.match=this;r.decor.clear();r.home=null;r.flat=false;r.mirror=false;r.tryOn=-1;
+            p.closeInventory();r.queued=-1;r.match=this;r.decor.clear();r.sample.clear();r.home=null;r.flat=false;r.mirror=false;r.tryOn=-1;
             p.removePotionEffect(org.bukkit.potion.PotionEffectType.SPEED);
             p.removePotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING);
             h.travel(p,spawn(p));h.bar(p);p.getInventory().setHeldItemSlot(0);h.pet(p,r);r.ready=begin;
@@ -150,9 +157,9 @@ final class Arcade {
             for(ItemDisplay b:bots)if(b.getLocation().distanceSquared(l)<10)stunned.put(b,h.t+32);until.put(p,h.t+90);
         }
     }
-    static double lift(double pitch){return Math.clamp(.11-pitch*.012,.04,.81);}
+    static double lift(double pitch){return Math.clamp(.52-pitch*.022,.12,1.34);}
     static double bounce(double downward){
-        double speed=downward*.68;
+        double speed=downward*.79;
         return speed>.13?speed:0;
     }
     static boolean goalMouth(double x,double y,double z){return Math.abs(x)>29.6&&Math.abs(z)<4.65&&y<104.7;}
@@ -166,6 +173,12 @@ final class Arcade {
         double x=l.getX()-cx-.5,z=l.getZ()-.5;
         if(goalMouth(x,l.getY(),z)){
             if(x>0)score++;else other++;
+            for(int dz:new int[]{-6,0,6}){
+                Location flare=h.at(cx+(x>0?27:-27),7,dz);
+                h.w.spawnParticle(Particle.FIREWORK,flare,85,.54,.45,.54,.25);
+                h.w.spawnParticle(Particle.DUST,flare,125,1.65,1.45,1.65,0,new Particle.DustOptions(x>0?Color.RED:Color.BLUE,2.3f));
+                h.w.playSound(flare,Sound.ENTITY_FIREWORK_ROCKET_BLAST,1,1.2f);
+            }
             for(Player p:team){p.sendTitle("§6GOAL!",score+" – "+other,1,25,4);h.travel(p,spawn(p));}
             velocity.zero();l=h.at(cx,.6,0);
         }else{
@@ -348,7 +361,7 @@ final class Arcade {
         }
         if(type==2){
             score=(iced[0]?1:0)+(iced[1]?1:0)+(iced[2]?1:0);
-            if(h.t%10==0)h.toast(human,"Practice • tag the runners • "+score+"/3 frozen • "+(end-h.t+19)/20+"s");
+            if(h.t%10==0)h.toast(human,"Practice • tag the runners • "+score+"/3 frozen");
         }
     }
     void tag(){
@@ -368,6 +381,11 @@ final class Arcade {
     void tick(){
         if(done)return;
         if(team.isEmpty()||!training&&(type==2&&(team.size()<2||!team.contains(hunter))||type==0&&side.values().stream().distinct().count()<2)){finish(false);return;}
+        if(h.t%10==0){
+            int seconds=Math.max(0,(end-Math.max(h.t,begin)+19)/20);
+            String line=type==0?"§cRED "+score+"    §9BLUE "+other:type==1?"§6"+score+" / 3 cookies":"§b"+(training?score:frozen.size())+" frozen";
+            for(var board:clocks)board.setText("§f§l"+String.format("%d:%02d",seconds/60,seconds%60)+"\n"+line);
+        }
         if(h.t<begin)return;
         if(feast>0){feastTick();return;}
         if(type==2&&h.t%6==0)for(int s:new int[]{-1,1})h.w.spawnParticle(Particle.SNOWFLAKE,h.at(cx,6,12*s),40,11,2,3,.017);
@@ -380,7 +398,7 @@ final class Arcade {
             if(type==2){if(score==3||h.t>=end)finish(true);return;}
         }
         if(type==0)soccer();else if(type==1)cookies();else tag();
-        if(feast==0&&h.t%10==0)for(Player p:team)h.toast(p,((end-h.t+19)/20)+"s • "+(type==0?"Red "+score+" : "+other+" Blue • attack to kick":type==1?cookieHint(p):frozen.size()+" frozen • "+(p==hunter?"Touch runners":"Stand beside ice for 2s")));
+        if(feast==0&&type!=0&&h.t%20==0)for(Player p:team)h.toast(p,type==1?cookieHint(p):p==hunter?"Touch runners":"Stand beside ice for 2s");
         if(feast==0&&(h.t>=end||type==2&&frozen.size()==team.size()-1))finish(true);
     }
     void leave(Player p){team.remove(p);side.remove(p);frozen.remove(p);dropCookie(p);h.users.get(p).match=null;}

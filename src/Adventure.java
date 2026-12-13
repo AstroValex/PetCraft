@@ -23,20 +23,45 @@ final class Adventure {
     Hop.Run r=h.users.get(p);int[] a=Wilds.sites[i];
     if(!available(p)||p.getLocation().distanceSquared(h.at(a[0]+3,0,a[1]+3))>36)return;
     int n=13+i;boolean owned=(h.stat(p,"owned")&(1<<n))!=0;
-    if(progress(p,i)>=totals[i]){
+    if(progress(p,i)>=totals[i]&&h.stat(p,"day."+i)!=day()){
         if(!owned)h.put(p,"owned",h.stat(p,"owned")|(1<<n));
         if(h.stat(p,"storyTrack")==i+1)h.put(p,"storyTrack",0);
         h.put(p,"story."+i,0);h.put(p,"day."+i,day());h.earn(p,owned?10:25);h.saveConfig();
         p.sendTitle(owned?"§aDaily complete":"§6"+Hop.styles[n],owned?"+10 Acorns":"Unlocked • +25 Acorns",4,45,5);return;
     }
-    if(h.stat(p,"day."+i)==day()){h.toast(p,"Come back tomorrow for another challenge");return;}
-    h.begin(p,titles[i]);h.back(p);
+    h.begin(p,Wilds.names[i]+" • Today");h.back(p);
+    boolean caught=h.stat(p,"angler."+i)==day(),lit=h.stat(p,"bells."+i)==day();
+    h.button(p,11,FISHING_ROD,caught?"§a✓ Pool keeper":"§bPool keeper • +12 Acorns",()->{
+        if(!caught)h.toast(p,"Catch two fish at the regional pool • southeast");
+    },"§fCatch two fish in this landmark’s pool","§7Automatic • "+count(p,i,"fish")+"/2");
+    h.button(p,15,BELL,lit?"§a✓ "+rituals[i]:"§6"+rituals[i]+" • +18 Acorns",()->{
+        if(!lit){h.put(p,"bellTrack",i+1);h.put(p,"storyTrack",0);clear(r);r.mode=0;r.goal=null;h.toast(p,verse(p,i));}
+    },"§fRing the four boundary chimes","§7"+verse(p,i));
+    if(h.stat(p,"day."+i)==day()){
+        h.button(p,13,EMERALD,"§a✓ "+titles[i],()->{});h.open(p);return;
+    }
     h.button(p,13,Hop.icons[n],owned?"§6Daily • +10 Acorns":"§6Earn "+Hop.styles[n],()->{
-        if(!available(p))return;
-        clear(r);h.put(p,"storyTrack",i+1);r.mode=0;r.goal=null;
+        if(!available(p)||h.stat(p,"day."+i)==day())return;
+        clear(r);h.put(p,"bellTrack",0);h.put(p,"storyTrack",i+1);r.mode=0;r.goal=null;
         if(i==4)h.put(p,"story.4",0);
         p.sendTitle("§6"+titles[i],"§fRead the clues • search the landscape",3,35,5);
     },"§f"+hints[i],"§aStart or resume");h.open(p);
+ }
+ static final String[] rituals={"Wake the old oak","The queen’s round","Spore chorus","Echo chamber","Avalanche bells","Orbit of Nyx","Lotus lullaby"};
+ static final String[] bearings={"midnight","sunrise","noon","sunset"};
+ int count(Player p,int i,String task){return h.stat(p,task+"Date."+i)==day()?h.stat(p,task+"Count."+i):0;}
+ void record(Player p,int i,String task,int n){h.put(p,task+"Date."+i,day());h.put(p,task+"Count."+i,n);}
+ static int bell(int day,int i,int n){
+    int step=((day/4+i)&1)==0?1:-1;return Math.floorMod(day+i+step*n,4);
+ }
+ String verse(Player p,int i){
+    int n=count(p,i,"chime");return rituals[i]+" • "+Math.min(n+1,4)+"/4 • seek "+bearings[bell(day(),i,n)];
+ }
+ void angler(Player p,int i,int x,int z){
+    if(i<0||i>=7||h.stat(p,"angler."+i)==day()||Wilds.dist(x,z,Wilds.sites[i][0]+12,Wilds.sites[i][1]+13)>5.4)return;
+    int n=count(p,i,"fish")+1;record(p,i,"fish",n);
+    if(n==2){h.put(p,"angler."+i,day());h.earn(p,12);p.sendMessage("§bPool keeper • +12 Acorns and XP");}
+    else h.toast(p,"Pool keeper • one more catch");
  }
  int day(){return (int)Math.floorDiv(System.currentTimeMillis(),86400000);}
  boolean available(Player p){
@@ -48,6 +73,10 @@ final class Adventure {
     int i=h.stat(p,"storyTrack")-1;
     for(int j=0;j<7;j++){
         int[] a=Wilds.sites[j];if(Wilds.dist(l.getBlockX(),l.getBlockZ(),a[0],a[1])<42)h.wake(j);
+    }
+    int job=h.stat(p,"bellTrack")-1;
+    if(job>=0&&job<7&&r.goal==null&&r.mode==0){
+        h.toast(p,Wilds.names[job]+" • "+verse(p,job));return;
     }
     if(i<0||i>=7||r.goal!=null||r.mode>0)return;
     int[] a=Wilds.sites[i];int x=a[0],z=a[1],n=progress(p,i);
@@ -100,6 +129,21 @@ final class Adventure {
  boolean click(Player p,Block b){
     if(!available(p))return false;
     int x=b.getX(),z=b.getZ(),a=Wilds.cell(x),c=Wilds.cell(z);
+    if(b.getType()==BELL){
+        for(int j=0;j<7;j++)for(int side=0;side<4;side++){
+            if(x!=Wilds.sites[j][0]+Wilds.rx(side,0,-31)||z!=Wilds.sites[j][1]+Wilds.rz(side,0,-31))continue;
+            p.playSound(b.getLocation(),Sound.BLOCK_BELL_USE,1,.71f+side*.21f);
+            if(h.stat(p,"bellTrack")!=j+1||h.stat(p,"bells."+j)==day()){h.toast(p,"Ask "+Hop.hosts[j]+" about the chimes");return true;}
+            int n=count(p,j,"chime");
+            if(side!=bell(day(),j,n)){record(p,j,"chime",0);h.toast(p,"The chord broke • "+verse(p,j));return true;}
+            record(p,j,"chime",n+1);
+            if(n==3){
+                h.put(p,"bells."+j,day());h.put(p,"bellTrack",0);h.earn(p,18);
+                p.sendTitle("§6"+rituals[j],"+18 Acorns and XP",3,40,6);
+            }else h.toast(p,verse(p,j));
+            return true;
+        }
+    }
     if(b.getType()==LECTERN&&Wilds.exists(a,c)&&x==Wilds.pointX(a,c)&&z==Wilds.pointZ(a,c)-2){
         String key="archive."+a+"_"+c;
         if(h.stat(p,key)==day()){h.toast(p,"This volume refreshes tomorrow");return true;}

@@ -5,13 +5,15 @@ a=Path("src/Arcade.java").read_text()
 h=Path("src/Hop.java").read_text()
 v=Path("src/Village.java").read_text()
 root=Path("src/RootWatch.java").read_text()
+ad=Path("src/Adventure.java").read_text()
+pl=Path("src/Plaza.java").read_text()
 source="""
 import java.util.*;
 class Scenario {
     static class Player {}
     static class Run {boolean mirror,flat,clipped;UUID home;}
     final Map<Player,Run> users=new LinkedHashMap<>();
-"""+h[h.index(" boolean canSee("):h.index(" void visibility(")]+"""
+"""+h[h.index(" boolean renderAvatar("):h.index(" void visibility(")]+"""
     static class ItemDisplay {
         int[] pos;
         void teleport(int[] p){pos=p;}
@@ -25,7 +27,14 @@ class Scenario {
 """+a[a.index("    void dropCookie("):a.index("    void cookies()")]+"""
 """+v[v.index(" static final int PERIOD"):v.index(" Location cabin(int i)")]+"""
 """+a[a.index("    static double lift"):a.index("    void soccer()")]+root[root.index(" static boolean wave"):root.index(" void tick()")]+"""
+"""+ad[ad.index(" static int bell("):ad.index(" String verse(")]+pl[pl.index(" static int level("):pl.index(" void xp(")]+"""
     static void physics(){
+        for(int i=0;i<7;i++)for(int d=20000;d<20365;d++){
+            Set<Integer> order=new HashSet<>();for(int j=0;j<4;j++)assert order.add(bell(d,i,j));
+            assert bell(d,i,0)!=bell(d+1,i,0);
+        }
+        assert level(0)==1&&level(79)==1&&level(80)==2&&level(560)==8;
+        System.out.println("365 daily routes per region and XP thresholds passed");
         assert lift(-45)>lift(0)&&lift(0)>lift(45);
         assert goalMouth(-30,101,0)&&goalMouth(30,103,2)&&!goalMouth(30,105,0)&&!goalMouth(30,102,5);
         double v=lift(-60);for(int i=0;i<10;i++){double next=bounce(v);assert next==0||next<v;v=next;}assert v==0;
@@ -55,8 +64,8 @@ class Scenario {
         assert canSee(owner,outside)&&!canSee(outside,owner);
         assert canSee(guest,owner)&&canSee(owner,guest);
         assert !canSee(other,owner)&&!canSee(owner,other);
-        host.clipped=true;assert canSee(owner,owner)&&canSee(guest,owner);
-        host.mirror=true;assert !canSee(guest,owner);
+        assert !renderAvatar(owner,owner)&&renderAvatar(guest,owner)&&!renderAvatar(outside,owner);
+        host.mirror=true;assert renderAvatar(owner,owner)&&!renderAvatar(guest,owner);
         Set<String> discovered=new HashSet<>();
         for(int wave=1;wave<=3;wave++){
             int[] p=route.next();assert discovered.add(Arrays.toString(p));

@@ -15,9 +15,9 @@ final class Wilds extends ChunkGenerator {
  static final int EDGE=300, SEA=98;
  static final int[][] sites={{-205,-32},{-174,178},{-158,-190},{12,-225},{195,-163},{224,61},{67,221}};
  static final String[] names={"Whispering Woods","Honeyveil","Mushroom Glen","Crystal Depths","Frostpeak","Moonfall","Lilywater"};
- static final Material[] floor={MOSS_BLOCK,GRASS_BLOCK,PODZOL,TUFF,SNOW_BLOCK,MOSS_BLOCK,GRASS_BLOCK};
+ static final Material[] floor={MOSS_BLOCK,YELLOW_TERRACOTTA,MYCELIUM,DEEPSLATE_TILES,SNOW_BLOCK,PURPLE_TERRACOTTA,PRISMARINE};
  static final Material[] bark={DARK_OAK_LOG,OAK_LOG,MUSHROOM_STEM,DEEPSLATE_BRICKS,SPRUCE_LOG,WARPED_STEM,MANGROVE_LOG};
- static final Material[] crown={FLOWERING_AZALEA_LEAVES,OAK_LEAVES,RED_MUSHROOM_BLOCK,AMETHYST_BLOCK,SPRUCE_LEAVES,WARPED_WART_BLOCK,CHERRY_LEAVES};
+ static final Material[] crown={FLOWERING_AZALEA_LEAVES,HONEYCOMB_BLOCK,RED_MUSHROOM_BLOCK,AMETHYST_BLOCK,SPRUCE_LEAVES,PURPLE_STAINED_GLASS,CHERRY_LEAVES};
  static final Material[] accents={VERDANT_FROGLIGHT,HONEYCOMB_BLOCK,SHROOMLIGHT,BUDDING_AMETHYST,BLUE_ICE,PEARLESCENT_FROGLIGHT,PINK_PETALS};
  static int hash(int a,int b){
     int h=0x7d41c5d3^(a*0x9E3779B9)^(b*0x85EBCA6B);
@@ -30,7 +30,7 @@ final class Wilds extends ChunkGenerator {
     return (((1-u)*hash(a,b)+u*hash(a+1,b))*(1-v)+((1-u)*hash(a,b+1)+u*hash(a+1,b+1))*v)/1073741824.-1;
  }
  static int area(int x,int z){
-    double a=x+noise(x,z,65)*23,b=z+noise(z,x,63)*23;
+    double a=x,b=z;
     double best=Double.MAX_VALUE;int k=0;
     for(int i=0;i<sites.length;i++){
         double dx=a-sites[i][0],dz=b-sites[i][1],d=dx*dx+dz*dz;
@@ -55,7 +55,7 @@ final class Wilds extends ChunkGenerator {
     if(d<37&&exists(cx,cz))h=105+(h-105)*smooth((d-16)/21);
     for(int[] s:sites){
         double gap=dist(x,z,s[0],s[1]);
-        if(gap<68)h=99+(h-99)*smooth((gap-38)/30);
+        if(gap<60)h=99+(h-99)*smooth((gap-38)/22);
     }
     double radius=vent(x,z);
     if(radius<68){
@@ -79,7 +79,7 @@ final class Wilds extends ChunkGenerator {
     if(Math.abs(a)>3||Math.abs(b)>3||a==0&&b==0)return false;
     int x=pointX(a,b),z=pointZ(a,b);
     if(hub(x,z)<37||vent(x,z)<81)return false;
-    for(int[] s:sites)if(dist(x,z,s[0],s[1])<88)return false;
+    for(int[] s:sites)if(dist(x,z,s[0],s[1])<73)return false;
     return true;
  }
  static boolean road(int x,int z){return roadGap(x,z)<2.5;}
@@ -110,15 +110,24 @@ final class Wilds extends ChunkGenerator {
         return;
     }
     if(x0< -EDGE-96||x0>=EDGE+96||z0< -EDGE-96||z0>=EDGE+96)return;
-    data.setRegion(0,62,0,16,63,16,BEDROCK);
-    data.setRegion(0,63,0,16,75,16,STONE);
+
     for(int i=0;i<16;i++)for(int j=0;j<16;j++){
         int x=x0+i,z=z0+j,y=height(x,z),k=area(x,z),n=hash(x,z);
+        int rim=Math.max(Math.abs(x),Math.abs(z));
+        if(rim>EDGE+5+noise(x,z,14)*4)continue;
+        int base=62+(int)(Math.max(0,rim-281)*.41);
+        data.setBlock(i,base,j,BEDROCK);
+        data.setRegion(i,base+1,j,i+1,75,j+1,rim>274?END_STONE:STONE);
         boolean volcano=vent(x,z)<43;
         boolean path=!volcano&&hub(x,z)>0&&road(x,z);
         data.setRegion(i,75,j,i+1,y-3,j+1,STONE);
         data.setRegion(i,y-3,j,i+1,y,j+1,k==3?DEEPSLATE:DIRT);
-        Material surface=hub(x,z)<=0?GRASS_BLOCK:y<=SEA?SAND:y>145?SNOW_BLOCK:floor[k];
+        Material surface=hub(x,z)<=0?GRASS_BLOCK:y<=SEA?SAND:floor[k];
+        if(rim>=EDGE-3){
+            surface=n%8==0?SEA_LANTERN:END_STONE_BRICKS;
+            y=Math.max(y,99);data.setRegion(i,75,j,i+1,y,j+1,END_STONE);
+            path=false;
+        }
         if(volcano){
             double rad=vent(x,z);
             surface=rad<8?(n%4==0?SHROOMLIGHT:MAGMA_BLOCK):rad<11?OBSIDIAN:n%5==0?BASALT:BLACKSTONE;
@@ -135,7 +144,7 @@ final class Wilds extends ChunkGenerator {
         if(!volcano&&y>SEA&&!path&&hub(x,z)>1&&n%5==0&&dist(x,z,sites[k][0],sites[k][1])>35){
             Material plant=switch(k){
                 case 2 -> n%2==0?RED_MUSHROOM:BROWN_MUSHROOM;
-                case 3 -> AMETHYST_CLUSTER;
+                case 3 -> n%3==0?AMETHYST_CLUSTER:SMALL_AMETHYST_BUD;
                 case 4 -> n%3==0?BLUE_ORCHID:SNOW;
                 case 5 -> n%3==0?WARPED_FUNGUS:ALLIUM;
                 case 1 -> n%2==0?DANDELION:ORANGE_TULIP;
@@ -150,14 +159,19 @@ final class Wilds extends ChunkGenerator {
     for(int a=Math.floorDiv(x0-6,10);a<=Math.floorDiv(x0+21,10);a++)
     for(int b=Math.floorDiv(z0-6,10);b<=Math.floorDiv(z0+21,10);b++){
         int n=hash(a,b),x=a*10+2+n%6,z=b*10+2+(n/9)%6;
-        if(vent(x,z)<47||n%5==0||Math.abs(x)<47&&z>=95&&z<131||hub(x,z)<6||road(x,z)||road(x-2,z)||road(x+2,z)||road(x,z-2)||road(x,z+2))continue;
+        if(Math.max(Math.abs(x),Math.abs(z))>290||vent(x,z)<47||n%5==0||Math.abs(x)<47&&z>=95&&z<131||hub(x,z)<6||road(x,z)||road(x-2,z)||road(x+2,z)||road(x,z-2)||road(x,z+2))continue;
         int y=height(x,z);if(y<=SEA)continue;
         int k=area(x,z);if(dist(x,z,sites[k][0],sites[k][1])<44)continue;
         if(exists(cell(x),cell(z))&&dist(x,z,pointX(cell(x),cell(z)),pointZ(cell(x),cell(z)))<19)continue;
-        int h=7+n%10;
+        int h=9+n%13;
         p.box(x,y+1,z,x,y+h,z,bark[k]);
         if(k==3){
             for(int j=0;j<h;j++)p.disc(x,y+1+j,z,(h-j)/5,j>h-4?AMETHYST_BLOCK:DEEPSLATE);
+            for(int u=-4;u<=4;u++)for(int v=-4;v<=4;v++){
+                if(u*u+v*v>17)continue;
+                int floorY=height(x+u,z+v);
+                if(floorY<y)p.box(x+u,floorY+1,z+v,x+u,y,z+v,DEEPSLATE);
+            }
         }else if(k==4){
             for(int j=0;j<9;j++)p.disc(x,y+h-6+j,z,4-j/2,SPRUCE_LEAVES);
             p.set(x,y+h+3,z,SNOW_BLOCK);
@@ -186,7 +200,21 @@ final class Wilds extends ChunkGenerator {
     }
     void relic(int x,int z,int type){
         if(x<ox-16||x>ox+31||z<oz-16||z>oz+31)return;
+        disc(x,106,z,15,AIR);
         disc(x,105,z,8,MOSSY_STONE_BRICKS);
+        if(type==1){
+            disc(x,105,z,9,DARK_OAK_PLANKS);
+            disc(x,105,z,6,STRIPPED_SPRUCE_WOOD);
+            box(x-1,105,z-7,x+1,105,z+8,RED_WOOL);
+            for(int d:new int[]{-1,1})for(int f:new int[]{-1,1}){
+                int u=x+d*5,v=z+f*5;
+                box(u-1,113,v-1,u+1,114,v+1,FLOWERING_AZALEA_LEAVES);
+                box(u+d,109,v,u+d,112,v,OAK_LEAVES);
+                set(u+d,108,v,SHROOMLIGHT);
+                box(x+d*3,113,z+f*4,x+d*3,114,z+f*4,CHAIN);
+                set(x+d*3,112,z+f*4,OCHRE_FROGLIGHT);
+            }
+        }
         for(int dx:new int[]{-5,5})for(int dz:new int[]{-5,5}){
             int h=type==0?13:type==1?7:type==2?5:type==3?9:4;
             box(x+dx,106,z+dz,x+dx,105+h,z+dz,type%2==0?STONE_BRICKS:STRIPPED_SPRUCE_LOG);
@@ -206,11 +234,18 @@ final class Wilds extends ChunkGenerator {
                 for(int d:new int[]{-4,4})for(int v:new int[]{-3,3}){
                     box(x+d,106,z+v,x+d,107,z+v,BOOKSHELF);set(x+d,108,z+v,LANTERN);
                 }
-                set(x,106,z-2,LECTERN);box(x,108,z-5,x,114,z-5,CHAIN);set(x,107,z-5,PEARLESCENT_FROGLIGHT);
+                set(x,105,z-2,CHISELED_BOOKSHELF);set(x,106,z-2,LECTERN);box(x,108,z-5,x,114,z-5,CHAIN);set(x,107,z-5,PEARLESCENT_FROGLIGHT);
             }
             case 2 -> {for(int j=0;j<6;j++)disc(x,111+j,z,7-j,RED_MUSHROOM_BLOCK);disc(x,110,z,3,SHROOMLIGHT);}
             case 3 -> {for(int j=0;j<28;j++){double a=j*Math.PI/14;set(x+(int)Math.round(5*Math.cos(a)),111+(int)Math.round(5*Math.sin(a)),z-4,j%4==0?SEA_LANTERN:AMETHYST_BLOCK);}}
             default -> {disc(x,105,z,5,WATER);disc(x,104,z,5,PRISMARINE);box(x-1,105,z-1,x+1,105,z+7,SPRUCE_PLANKS);}
+        }
+        if(type!=1)for(int i=-2;i<=2;i++){
+            int u=x+i*3,v=z-11+Math.abs(i);
+            int top=107+Math.floorMod(i+x,4);
+            box(u,106,v,u,top,v,CRACKED_STONE_BRICKS);
+            set(u,top+1,v,MOSSY_STONE_BRICK_SLAB);
+            if(i%2==0)set(u+1,106,v,FLOWERING_AZALEA_LEAVES);
         }
         // A small rest stop with a bench, cooking fire and stacked luggage.
         box(x+8,105,z+6,x+13,105,z+11,COARSE_DIRT);

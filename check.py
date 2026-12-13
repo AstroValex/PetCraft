@@ -63,11 +63,11 @@ s+='''
         int id=(pos[0]&15)*4096+(pos[1]&15)*256;
         if(d.blocks[id+99]!=OCHRE_FROGLIGHT||d.blocks[id+100]!=AIR||d.blocks[id+101]!=AIR)throw new AssertionError("landmark blocked");
     }
-    int[][][] grid=new int[240][192][192];
+    int[][][] grid=new int[240][192][240];
     for(int u=-6;u<9;u++)for(int v=-5;v<7;v++){
         Arrays.fill(d.blocks,0);w.generateNoise(null,null,u,v,d);
         for(int i=0;i<16;i++)for(int j=0;j<16;j++)
-            System.arraycopy(d.blocks,i*4096+j*256,grid[96+16*u+i][80+16*v+j],0,192);
+            System.arraycopy(d.blocks,i*4096+j*256,grid[96+16*u+i][80+16*v+j],0,240);
     }
     if(args.length>0){
         try(var out=new BufferedOutputStream(new FileOutputStream(args[0]))){
@@ -134,10 +134,35 @@ s+='''
         if(costs[idx]<36||!Arenas.rooms[1].open(idx))throw new AssertionError("unreachable cookie "+Arrays.toString(pos));
     }
     System.out.println("24 arena origins and all 12 basket routes passed");
+    for(int edge:new int[]{-21,20}){
+        Arrays.fill(d.blocks,0);w.generateNoise(null,null,edge,0,d);
+        for(int m:d.blocks)if(m!=AIR)throw new AssertionError("land outside rim");
+    }
+    for(int a=-3;a<=3;a++)for(int b=-3;b<=3;b++)if(exists(a,b)&&hash(a,b)%5==1){
+        int x=pointX(a,b),z=pointZ(a,b);
+        for(int dx=-3;dx<=3;dx++)for(int dz=-5;dz<=5;dz++){
+            int u=x+dx,v=z+dz;
+            Arrays.fill(d.blocks,0);w.generateNoise(null,null,u>>4,v>>4,d);
+            int n=(u&15)*4096+(v&15)*256;
+            if(dx==0&&dz==-2&&d.blocks[n+106]!=LECTERN)throw new AssertionError("lectern missing");
+            if(d.blocks[n+106]!=AIR&&d.blocks[n+106]!=LECTERN)throw new AssertionError("library aisle blocked");
+        }
+    }
+    for(int s=0;s<4;s++)for(int u:new int[]{-6,6}){
+        int[] col=grid[96+rx(s,u,34)][80+rz(s,u,34)];
+        for(int y=171;y<=196;y++)if(col[y]==AIR)throw new AssertionError("loft chain gap "+y);
+    }
+    System.out.println("Sky edge, library aisles and loft chain anchors passed");
     int tested=0;
     for(int a=-19;a<19;a++)for(int b=-19;b<19;b++){
         Arrays.fill(d.blocks,0);w.generateNoise(null,null,a,b,d);
-        for(int i=0;i<256;i++)if(d.blocks[i*256+62]!=BEDROCK)throw new AssertionError("missing terrain");
+        for(int i=0;i<256;i++){
+            int x=a*16+i/16,z=b*16+i%16,dist=Math.max(Math.abs(x),Math.abs(z));
+            if(dist>EDGE)continue;
+            int base=62+(int)(Math.max(0,dist-281)*.41);
+            for(int y=base;y<=75;y++)if(d.blocks[i*256+y]==AIR)throw new AssertionError("missing foundation "+x+","+z);
+            if(d.blocks[i*256+base]!=BEDROCK)throw new AssertionError("missing bedrock");
+        }
         tested++;
     }
     for(int k=0;k<7;k++){
@@ -146,6 +171,11 @@ s+='''
         {{-10,8,AIR},{-10,-10,AIR},{10,-10,AIR},{10,2,AIR}},
         {{-10,-10,LODESTONE},{10,-10,LODESTONE},{-10,10,LODESTONE}},{{0,-12,CAULDRON}}};
         List<int[]> checks=new ArrayList<>(Arrays.asList(targets[k]));
+        for(int side=0;side<4;side++){
+            int xx=sites[k][0]+rx(side,0,-31),zz=sites[k][1]+rz(side,0,-31);
+            Arrays.fill(d.blocks,0);w.generateNoise(null,null,xx>>4,zz>>4,d);
+            if(d.blocks[(xx&15)*4096+(zz&15)*256+101]!=BELL)throw new AssertionError("bell missing");
+        }
         checks.add(new int[]{3,3,AIR});checks.add(new int[]{12,13,AIR});
         for(int[] off:checks){
             int x=sites[k][0]+off[0],z=sites[k][1]+off[1];
