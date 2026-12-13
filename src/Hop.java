@@ -14,7 +14,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
 import static org.bukkit.Material.*;
 public class Hop extends JavaPlugin implements Listener {
- World w;
+ World w,previousMap;
  int t;
 
  final Map<Player,Run> users=new LinkedHashMap<>();
@@ -33,6 +33,7 @@ public class Hop extends JavaPlugin implements Listener {
     Set<UUID> builders=new HashSet<>();
     Map<Integer,Runnable> buttons=new HashMap<>();
     Arcade.Match match;
+    ArmorStand seat;FishHook hook;int[] goal;int area=-1,trip;
  }
  String k(Player p){return "heartwoodPlayers."+p.getUniqueId()+".";}
  int stat(Player p,String name){return getConfig().getInt(k(p)+name);}
@@ -282,6 +283,7 @@ public class Hop extends JavaPlugin implements Listener {
  }
  void bar(Player p){
     Run r=users.get(p);var bag=p.getInventory();bag.clear();
+    if(r.match!=null||r.home!=null)p.setPlayerTime(6000,false);else p.resetPlayerTime();
     p.setGameMode(builder(p)?GameMode.SURVIVAL:GameMode.ADVENTURE);
     if(r.mirror&&chosen(p)){
         for(int i=0;i<5;i++)bag.setItem(i,item(p,icons[i],styleLabel(p,i),null));
@@ -290,18 +292,19 @@ public class Hop extends JavaPlugin implements Listener {
     bag.setItem(0,item(p,FEATHER,"§a"+abilities[Arrays.asList(pets).indexOf(r.kind)],"feather"));
     bag.setItem(1,item(p,BOOK,"§6PetBook • "+stat(p,"acorns")+" Acorns","book"));
     bag.setItem(2,item(p,BUNDLE,"§bBackpack","bundle"));
+    if(chosen(p)&&r.home==null&&r.match==null)bag.setItem(3,item(p,FISHING_ROD,"§bFishing • cast into water",null));
     if(builder(p))for(int i=0;i<6;i++)bag.setItem(3+i,new ItemStack(blocks[(r.edit+i)%blocks.length]));
  }
  void travel(Player p,Location dest){
-    p.setVelocity(new Vector());p.setFallDistance(0);p.teleport(dest);
+    users.get(p).trip++;stand(users.get(p));p.setVelocity(new Vector());p.setFallDistance(0);p.teleport(dest);
  }
  void exit(Player p){
     Run r=users.get(p);p.closeInventory();r.mirror=false;r.home=null;
     if(r.match!=null)r.match.leave(p);
  }
  void lobby(Player p){
-    exit(p);Run r=users.get(p);r.mode=0;r.preview=-1;
-    Location spawn=at(0,0,25);spawn.setYaw(180);travel(p,spawn);bar(p);p.getInventory().setHeldItemSlot(0);pet(p,r);
+    exit(p);Run r=users.get(p);r.goal=null;r.mode=0;r.preview=-1;
+    Location spawn=at(0,0,35);spawn.setYaw(180);spawn.setPitch(-22);travel(p,spawn);bar(p);p.getInventory().setHeldItemSlot(0);pet(p,r);
  }
  void home(Player p,Player host){
     if(host==null||!users.containsKey(host))return;
@@ -398,14 +401,18 @@ public class Hop extends JavaPlugin implements Listener {
  }
  void map(Player p){
     begin(p,"Discoveries • 7 regions");back(p);
+    button(p,21,COMPASS,"§6Field notes",()->expedition(p));
+    button(p,23,FISHING_ROD,"§bFish journal",()->catchBook(p));
     for(int i=0;i<7;i++){
         int n=i;int[] pos=Landscape.sites[i];boolean found=(stat(p,"found")&(1<<i))!=0;
         button(p,10+i,new Material[]{OAK_SAPLING,HONEYCOMB,RED_MUSHROOM,AMETHYST_SHARD,SNOWBALL,ENDER_PEARL,LILY_PAD}[i],(found?"§a✓ ":"§f")+Landscape.names[i],()->{
-            if(found){exit(p);travel(p,at(pos[0],0,pos[1]));bar(p);}else{lobby(p);users.get(p).mode=n+1;}
+            if(found){exit(p);Run a=users.get(p);a.goal=null;a.mode=0;bar(p);journey(p,at(pos[0],0,pos[1]));}
+            else{if(users.get(p).home!=null)lobby(p);users.get(p).goal=null;users.get(p).mode=n+1;}
         },found?"§aTravel":"§eFollow a trail marker from the village",event()==i?"§6Active firefly • bonus Acorns":"§7Discover for 15 Acorns");
     }open(p);
  }
  void bag(Player p){
+    if(users.get(p).match==null&&users.get(p).home==null){expedition(p);return;}
     if(!builder(p)){book(p);return;}
     begin(p,"Select building material");back(p);
     for(int i=0;i<blocks.length;i++){int n=i;button(p,i,blocks[i],"§f"+blocks[i].name().replace('_',' '),()->{
@@ -457,8 +464,117 @@ public class Hop extends JavaPlugin implements Listener {
     String key="friend."+a.getUniqueId();
     button(p,16,GOLD_NUGGET,"§6Toggle favorite",()->put(p,key,1-stat(p,key)));open(p);
  }
+ final String[] catches={"Brook trout","Moon carp","Honey perch","Glassfin","Blue koi","Sun bass","Orchid ray","Pearl minnow"};
+ void catchBook(Player p){
+    int bits=stat(p,"catchBook");
+    begin(p,"Angling • "+Integer.bitCount(bits)+"/8");back(p);
+    for(int i=0;i<8;i++){
+        boolean found=(bits&(1<<i))!=0;
+        button(p,i+9,found?new Material[]{COD,SALMON,PUFFERFISH,TROPICAL_FISH}[i%4]:GRAY_DYE,
+            found?"§b"+catches[i]:"§7Undiscovered",()->catchBook(p),
+            i==0?"§7Millpond": "§7Waters of "+Landscape.names[i-1],"§fCaught • "+stat(p,"fish."+i));
+    }
+    button(p,22,FISHING_ROD,"§6Visit Millpond",()->{lobby(p);travel(p,at(0,0,39));});
+    open(p);
+ }
+ @EventHandler(ignoreCancelled=true) public void fish(PlayerFishEvent e){
+    Player p=e.getPlayer();Run r=users.get(p);
+    if(r==null||p.getWorld()!=w)return;
+    if(!chosen(p)||r.home!=null||r.match!=null||r.mirror){e.setCancelled(true);return;}
+    switch(e.getState()){
+        case FISHING -> {e.getHook().setWaitTime(55,175);r.hook=e.getHook();}
+        case BITE -> {toast(p,"Bite! Reel in now");p.playSound(p.getLocation(),Sound.ENTITY_FISHING_BOBBER_SPLASH,1,1.2f);}
+        case CAUGHT_ENTITY -> {e.setCancelled(true);e.getHook().remove();}
+        case CAUGHT_FISH -> {
+            if(!e.getHook().equals(r.hook)||!(e.getCaught() instanceof Item it))return;
+            r.hook=null;e.setCancelled(true);it.remove();e.setExpToDrop(0);
+            var l=e.getHook().getLocation();e.getHook().remove();int x=l.getBlockX(),z=l.getBlockZ();
+            int i=Wilds.hub(x,z)<=0?0:1+Wilds.area(x,z);
+            boolean fresh=(stat(p,"catchBook")&(1<<i))==0;
+            put(p,"catchBook",stat(p,"catchBook")|1<<i);
+            put(p,"fish."+i,stat(p,"fish."+i)+1);
+            int reward=fresh?12:2;earn(p,reward);
+            p.sendTitle("§b"+catches[i],(fresh?"New entry • ":"")+"+"+reward+" Acorns",2,35,5);
+        }
+        default -> {}
+    }
+ }
+ void stand(Run r){
+    if(r==null)return;
+    if(r.seat!=null){r.seat.remove();r.seat=null;}
+    if(r.hook!=null){r.hook.remove();r.hook=null;}
+ }
+ void sit(Player p,Run r,org.bukkit.block.Block bench){
+    if(r.seat!=null){stand(r);return;}
+    Location l=bench.getLocation().add(.5,.15,.5);l.setYaw(0);
+    if(!w.getNearbyEntities(l,.4,.9,.4,e->e instanceof ArmorStand).isEmpty())return;
+    var seat=w.spawn(l,ArmorStand.class,e->{
+        e.setVisible(false);e.setSmall(true);e.setGravity(false);e.setInvulnerable(true);e.setPersistent(false);
+        e.setMarker(true);e.setSilent(true);
+    });
+    if(seat.addPassenger(p)){r.seat=seat;toast(p,"Relax • sneak to stand up");}
+    else seat.remove();
+ }
+ void expedition(Player p){
+    begin(p,"Field notes • "+stat(p,"relics")+" finds");back(p);
+    int[] site=Wilds.near(p.getLocation().getBlockX(),p.getLocation().getBlockZ(),(a,b)->stat(p,"relic."+a+"_"+b)>0);
+    if(site!=null)button(p,12,COMPASS,"§6Track a hidden landmark",()->{
+        var r=users.get(p);r.goal=site;r.mode=0;toast(p,"Follow the sparks • stand on the light");
+    },"§7Nearest undiscovered ruin","§f+10 Acorns on first visit");
+    button(p,14,FISHING_ROD,"§bFish journal",()->catchBook(p));
+    button(p,22,BARRIER,"§fStop tracking",()->{users.get(p).mode=0;users.get(p).goal=null;});
+    open(p);
+ }
+ void wildTick(Player p,Run r,Location l){
+    int x=l.getBlockX(),z=l.getBlockZ(),a=Wilds.cell(x),b=Wilds.cell(z);
+    if(r.seat!=null&&p.getVehicle()!=r.seat)stand(r);
+    if(Wilds.exists(a,b)&&Wilds.dist(x,z,Wilds.pointX(a,b),Wilds.pointZ(a,b))<=2&&Math.abs(l.getY()-106)<2){
+        String key="relic."+a+"_"+b;
+        if(stat(p,key)==0){
+            put(p,key,1);put(p,"relics",stat(p,"relics")+1);earn(p,10);
+            String name=new String[]{"Beacon tower","Lost library","Spore shrine","Moon gate","Wishing well"}[Wilds.hash(a,b)%5];
+            p.sendTitle("§6"+name,"Field notes • "+stat(p,"relics")+" finds • +10 Acorns",3,50,5);
+            p.playSound(l,Sound.BLOCK_AMETHYST_BLOCK_CHIME,1,1);
+        }
+        if(r.goal!=null&&r.goal[0]==a&&r.goal[1]==b)r.goal=null;
+    }
+    if(r.goal!=null)guide(p,l,Wilds.pointX(r.goal[0],r.goal[1]),Wilds.pointZ(r.goal[0],r.goal[1]),"Hidden landmark");
+    if(t%20==0&&Wilds.hub(x,z)<=0){
+        r.area=-1;
+        if(w.getTime()>=12000)p.spawnParticle(Particle.END_ROD,l.clone().add(0,1.5,0),10,6,1,6,.005);
+        if(Math.abs(x)<38&&z>35&&z<80){
+            p.spawnParticle(Particle.SPLASH,at(x,-.05,Math.max(56,z)),9,3,.08,2,.03);
+            if(t%140==0)p.playSound(l,Sound.BLOCK_WATER_AMBIENT,.45f,.8f);
+        }
+    }
+    if(t%40==0&&Wilds.hub(x,z)>0){
+        int k=Wilds.area(x,z);if(k!=r.area){r.area=k;p.sendTitle("§a"+Landscape.names[k],"",10,32,10);}
+        if(k==5||k==6||w.getTime()>=12500)p.spawnParticle(Particle.END_ROD,l,8,6,2,6,.008);
+    }
+ }
+ void guide(Player p,Location l,int x,int z,String label){
+    var v=at(x,0,z).toVector().subtract(l.toVector()).setY(0);double d=v.length();if(d<.1)return;
+    v.normalize();
+    for(int i=1;i<=4;i++)p.spawnParticle(Particle.END_ROD,l.clone().add(v.clone().multiply(i)).add(0,.48,0),1,0,0,0,0);
+    toast(p,label+" • "+(int)d+"m");
+ }
  int event(){return (int)((System.currentTimeMillis()/300000)%7);}
+ void journey(Player p,Location dest){
+    Run r=users.get(p);int id=++r.trip;
+    try{
+        var method=World.class.getMethod("getChunkAtAsync",int.class,int.class,boolean.class);
+        var loaded=(java.util.concurrent.CompletableFuture<?>)method.invoke(w,dest.getBlockX()>>4,dest.getBlockZ()>>4,true);
+        toast(p,"Preparing destination…");
+        loaded.whenComplete((chunk,error)->{
+            if(isEnabled())Bukkit.getScheduler().runTask(this,()->{
+                if(users.get(p)!=r||r.trip!=id||r.home!=null||r.match!=null)return;
+                if(error==null&&chunk!=null)travel(p,dest);else toast(p,"Journey unavailable • try again");
+            });
+        });
+    }catch(ReflectiveOperationException ex){travel(p,dest);}
+ }
  void explore(Player p,Run r,Location l){
+    wildTick(p,r,l);
     int target=r.mode-1;int active=event();
     long window=System.currentTimeMillis()/300000;
     int next=(active+2)%7;
@@ -487,6 +603,7 @@ public class Hop extends JavaPlugin implements Listener {
             p.sendTitle("§6Firefly found","Carry it to "+Landscape.names[next]+" before it moves",4,60,6);
         }
     }
+    if(r.goal!=null)return;
     if(target>=0){
         var pos=Landscape.sites[target];Vector dir=at(pos[0],0,pos[1]).subtract(l).toVector().setY(0);
         double length=dir.length();
@@ -499,7 +616,7 @@ public class Hop extends JavaPlugin implements Listener {
     if(t%6000==0)toast(p,"Firefly sighted • "+Landscape.names[active]);
  }
  void power(Player p,Run r){
-    if(t<r.ready||p.isSneaking())return;
+    if(t<r.ready||p.isSneaking()||r.seat!=null)return;
     if(!p.isOnGround()&&!p.isInWater()&&!r.kind.equals("RABBIT")&&!r.kind.equals("CHICKEN"))return;
     Location l=p.getLocation();l.setPitch(0);Vector v=l.getDirection();
     r.ready=t+28;
@@ -548,6 +665,12 @@ public class Hop extends JavaPlugin implements Listener {
     if(e.getHand()!=EquipmentSlot.HAND)return;
     var b=e.getClickedBlock();
     if(e.getAction().name().startsWith("RIGHT")){
+        if(chosen(p)&&!r.mirror&&r.home==null&&r.match==null){
+            if(b!=null&&b.getType()==CHERRY_STAIRS){sit(p,r,b);return;}
+            if(p.getInventory().getItemInMainHand().getType()==FISHING_ROD){
+                e.setUseInteractedBlock(Event.Result.DENY);e.setUseItemInHand(Event.Result.ALLOW);return;
+            }
+        }
         if(r.home!=null&&!r.mirror&&b!=null&&b.getType()==GOLD_BLOCK&&b.getZ()==13){lobby(p);return;}
         int slot=p.getInventory().getHeldItemSlot();
         if(!r.mirror&&slot>=3&&b!=null&&builder(p)){
@@ -608,9 +731,10 @@ public class Hop extends JavaPlugin implements Listener {
     if(t%2==0)arcade.tick();
     for(Player p:new ArrayList<>(users.keySet())){
         Run r=users.get(p);Location l=p.getLocation();
-        if(l.getWorld()!=w||l.getY()<94||r.home==null&&r.match==null&&(Math.abs(l.getX())>165||l.getZ()>55||l.getZ()<-225)){
+        if(l.getWorld()!=w||l.getY()<62||r.home==null&&r.match==null&&(Math.abs(l.getX())>=Wilds.EDGE||Math.abs(l.getZ())>=Wilds.EDGE)){
             lobby(p);continue;
         }
+        if(r.home==null&&r.match==null&&Math.max(Math.abs(l.getX()),Math.abs(l.getZ()))>Wilds.EDGE-24&&t%20==0)toast(p,"World edge • turn back");
         if(r.home!=null){
             Player owner=Bukkit.getPlayer(r.home);
             if(owner==null||!users.containsKey(owner)||Math.abs(l.getX()-land.center(owner))>14||Math.abs(l.getZ())>14||l.getY()>111){lobby(p);continue;}
@@ -648,7 +772,7 @@ public class Hop extends JavaPlugin implements Listener {
  @EventHandler public void join(PlayerJoinEvent e){login(e.getPlayer());}
  void leave(Player p){
     Run r=users.get(p);if(r==null)return;
-    arcade.cancel(p);if(r.match!=null)r.match.leave(p);
+    stand(r);arcade.cancel(p);if(r.match!=null)r.match.leave(p);
     for(Player a:new ArrayList<>(users.keySet()))if(a!=p&&p.getUniqueId().equals(users.get(a).home))lobby(a);
     models.removeEntry(p.getName());removePet(r);r.rig.clear();dressed.remove(p.getUniqueId());users.remove(p);
     ItemStack[] restored=new ItemStack[p.getInventory().getSize()];
@@ -665,15 +789,22 @@ public class Hop extends JavaPlugin implements Listener {
     if(w!=null)w.removePluginChunkTickets(this);saveConfig();
  }
  public void onEnable(){
-    w=new WorldCreator("heartwood_alpha1").generator(new ChunkGenerator(){}).generateStructures(false).createWorld();
-    w.setGameRule(GameRule.DO_MOB_SPAWNING,false);w.setGameRule(GameRule.DO_DAYLIGHT_CYCLE,false);
+    if(new java.io.File(Bukkit.getWorldContainer(),"heartwood_alpha1/level.dat").isFile())
+        previousMap=new WorldCreator("heartwood_alpha1").generator(new ChunkGenerator(){}).generateStructures(false).createWorld();
+    Wilds wild=new Wilds();land.prepare(wild);
+    w=new WorldCreator("heartwood_valley1").generator(wild).generateStructures(false).createWorld();
+    if(previousMap!=null)previousMap.setGameRule(GameRule.SPAWN_CHUNK_RADIUS,0);
+    w.setSpawnLocation(0,100,35);
+    w.setGameRule(GameRule.DO_FIRE_TICK,false);
+    w.setGameRule(GameRule.DO_MOB_LOOT,false);
+    w.setGameRule(GameRule.DO_MOB_SPAWNING,false);w.setGameRule(GameRule.DO_DAYLIGHT_CYCLE,true);
     w.setGameRule(GameRule.DO_WEATHER_CYCLE,false);w.setGameRule(GameRule.RANDOM_TICK_SPEED,0);w.setTime(2000);w.setStorm(false);
     var board=Bukkit.getScoreboardManager().getMainScoreboard();models=board.getTeam("heartwood");
     if(models==null)models=board.registerNewTeam("heartwood");
     models.setOption(org.bukkit.scoreboard.Team.Option.COLLISION_RULE,org.bukkit.scoreboard.Team.OptionStatus.NEVER);
     for(String id:new ArrayList<>(models.getEntries()))models.removeEntry(id);
     initCarry();
-    for(int[] site:Landscape.sites)w.addPluginChunkTicket(site[0]>>4,site[1]>>4,this);
+    w.addPluginChunkTicket(0,2,this);
     for(int i=-2;i<=7;i++)for(int j=0;j<=1;j++)w.addPluginChunkTicket(i,j,this);
     land.build();arcade.setup();
     Bukkit.getPluginManager().registerEvents(this,this);Bukkit.getScheduler().runTaskTimer(this,this::tick,1,1);

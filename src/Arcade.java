@@ -77,7 +77,7 @@ final class Arcade {
     ItemDisplay ball;Vector velocity=new Vector();List<ItemDisplay> bots=new ArrayList<>();
     boolean done;
     Match(int i,List<Player> members,int pos){
-        slot=pos;type=i;team=members;cx=-2000-160*slot;
+        slot=pos;type=i;team=members;cx=-8000-160*slot;
         Collections.shuffle(team);hunter=team.get(0);
         h.box(cx-32,0,-22,cx+32,12,22,AIR);
         for(int x=-32;x<=32;x++)h.box(cx+x,-1,-22,cx+x,-1,22,type==0?(Math.floorMod(x,8)<4?GREEN_CONCRETE:LIME_CONCRETE):type==1?OAK_PLANKS:SNOW_BLOCK);
