@@ -63,7 +63,17 @@ public class Hop extends JavaPlugin implements Listener {
    ItemDisplay carried;
    String kind; int sock;
  }
- String k(Player p){return "canopy."+p.getUniqueId()+".";}
+ int season;
+ String k(Player p){return "season"+season+"."+p.getUniqueId()+".";}
+ String previous(Player p){
+    String suffix="."+p.getUniqueId()+".";
+    for(int n=season-1;n>=12;n--){
+        String path="season"+n+suffix;
+        if(getConfig().contains(path+"id"))return path;
+    }
+    if(getConfig().contains("canopy"+suffix+"id"))return "canopy"+suffix;
+    return "yard"+suffix;
+ }
  int stat(Player p,String s){return getConfig().getInt(k(p)+s);}
  void put(Player p,String s,Object v){getConfig().set(k(p)+s,v);}
  Location at(double x,double y,double z){return new Location(w,x+.5,100+y,z+.5);}
@@ -955,7 +965,8 @@ public class Hop extends JavaPlugin implements Listener {
     vacuum.setCustomName("§c§lVACUUM");vacuum.setCustomNameVisible(true);
  }
  public void onEnable(){
-    w=new WorldCreator("petcraft_canopy_11").generator(new ChunkGenerator(){}).generateStructures(false).createWorld();
+    season=Math.max(12,getConfig().getInt("worldGeneration",12));
+    w=new WorldCreator("petcraft_canopy_"+season).generator(new ChunkGenerator(){}).generateStructures(false).createWorld();
     w.setGameRule(GameRule.DO_MOB_SPAWNING,false);w.setGameRule(GameRule.DO_DAYLIGHT_CYCLE,false);
     w.setGameRule(GameRule.DO_WEATHER_CYCLE,false);w.setGameRule(GameRule.RANDOM_TICK_SPEED,0);
     w.setTime(6000);w.setStorm(false);w.setDifficulty(Difficulty.EASY);
@@ -990,12 +1001,12 @@ public class Hop extends JavaPlugin implements Listener {
  void login(Player p){
     if(users.containsKey(p))return;
     if(!getConfig().contains(k(p)+"id")){
-        String old="yard."+p.getUniqueId()+".";
+        String old=previous(p);
         for(String key:new String[]{"species","color","gift","wins","finds","grove","wear","coins","trails","trail","wild","chimeWon","stars","stored"})
             if(getConfig().contains(old+key))put(p,key,getConfig().get(old+key));
         if(getConfig().getBoolean(old+"stored"))for(int i=0;i<p.getInventory().getSize();i++)
             put(p,"bag."+i,getConfig().get(old+"bag."+i));
-        int id=getConfig().getInt("canopyNext");put(p,"id",id);getConfig().set("canopyNext",id+1);
+        int id=getConfig().getInt("plotCounter"+season);put(p,"id",id);getConfig().set("plotCounter"+season,id+1);
     }
     if(!getConfig().getBoolean(k(p)+"stored")){
         ItemStack[] contents=p.getInventory().getContents();
@@ -1602,11 +1613,20 @@ public class Hop extends JavaPlugin implements Listener {
     if(r.game==3&&l.distanceSquared(vacuum.getLocation())<20){pause=t+38;w.spawnParticle(Particle.ELECTRIC_SPARK,vacuum.getLocation(),20);}
  }
  public boolean onCommand(CommandSender s,Command c,String label,String[] a){
+    if(a.length>0&&a[0].equalsIgnoreCase("fresh")){
+        if(!(s instanceof ConsoleCommandSender)&&!(s instanceof Player admin&&admin.isOp())){
+            s.sendMessage("Only a server operator can reset the shared world.");return true;
+        }
+        if(a.length!=2||!a[1].equalsIgnoreCase("confirm")){
+            s.sendMessage("Current world: "+w.getName()+". To start a new map for everyone next restart, use /hop fresh confirm. Old worlds stay on disk.");return true;
+        }
+        getConfig().set("worldGeneration",season+1);saveConfig();
+        s.sendMessage("New world petcraft_canopy_"+(season+1)+" scheduled for next restart.");return true;
+    }
     if(!(s instanceof Player p)||!users.containsKey(p))return true;
     Run r=users.get(p);
     if(r.mirror){endStudio(p,r);return true;}
-    if(a.length>0&&a[0].equalsIgnoreCase("fresh"))p.sendMessage("§eCanopy already starts with fresh plots. Your build is safe.");
-    else menu(p);
+    menu(p);
     return true;
  }
  void win(Player p){
