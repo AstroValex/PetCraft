@@ -197,6 +197,14 @@ final class Village implements Listener {
                 case 3->Bat.class;case 4->Rabbit.class;case 5->Allay.class;default->Turtle.class;
             };
             habitats.add(new Habitat(a[0]-5,a[1]+3,kind));
+            habitats.add(new Habitat(a[0]-12,a[1]-9,kind));
+            habitats.add(new Habitat(a[0]+21,a[1]-10,kind));
+            Class<? extends Mob> companion=switch(Wilds.area(a[0],a[1])){
+                case 0,1->Bee.class;case 2->Rabbit.class;case 3,5->Allay.class;
+                case 4->Fox.class;default->Frog.class;
+            };
+            habitats.add(new Habitat(a[0]+8,a[1]+6,companion));
+            habitats.add(new Habitat(a[0]-19,a[1]-12,companion));
         }
     }
     int births=0;

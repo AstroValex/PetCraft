@@ -29,7 +29,24 @@ final class Plaza implements Listener {
             if((j/3)%2!=0)h.block(-64+j,10,sign*z,z==25?trim:j<0?RED_WOOL:BLUE_WOOL);
     }
  }
+ Entity dailyRabbit;
+ Interaction daily;
+ static int dayReward(int previous,int today){return previous==today?0:25;}
+ void claim(Player p){
+    Hop.Run r=h.users.get(p);
+    if(!h.chosen(p)||r.match!=null||r.mirror||r.flat||p.getWorld()!=h.w||p.getLocation().distanceSquared(h.at(3,0,4))>25)return;
+    int day=h.adventure.day(),amount=dayReward(h.stat(p,"dailyTree"),day);
+    if(amount==0){h.toast(p,"Already claimed • resets at midnight UTC");return;}
+    h.put(p,"dailyTree",day);h.earn(p,amount);h.saveConfig();
+    p.sendTitle("§6Daily harvest","§f+25 Acorns   §a+25 XP",3,44,6);
+    p.spawnParticle(Particle.HAPPY_VILLAGER,h.at(3,1.7,4),30,.45,.4,.45,.04);
+    p.playSound(p.getLocation(),Sound.ENTITY_EXPERIENCE_ORB_PICKUP,.7f,.85f);
+ }
  void start(){
+    h.block(3,0,4,CHISELED_STONE_BRICKS);
+    var statue=h.actor(h.at(3,1,4),Rabbit.class,1.55);dailyRabbit=statue;statue.setRabbitType(Rabbit.Type.GOLD);statue.setRotation(90,0);h.props.add(statue);
+    daily=h.w.spawn(h.at(3,1,4),Interaction.class);daily.setInteractionHeight(1.25f);daily.setInteractionWidth(1.1f);daily.setPersistent(false);h.props.add(daily);
+    h.sign(3,2,4,"§6✦ DAILY HARVEST ✦\n§fRight-click • 25 Acorns + 25 XP");
     theme(Math.max(0,seasons.indexOf(h.getConfig().getString("festival","blossom"))));
     for(int s:new int[]{-1,1}){
         if(s<0){
@@ -56,10 +73,15 @@ final class Plaza implements Listener {
     }
     h.w.spawnParticle(Particle.FIREWORK,l,65,.2,.2,.2,.18);
  }
- static int section(int i){return new int[]{0,1,2,3,0,4}[Hop.category[i]];}
+ static int unlock(int n){return n<24?1:new int[]{2,5,10,18}[n%4];}
+ static String rarity(int n){
+    if(n<24)return Hop.prices[n]==0?"§bDiscovery":"§fClassic";
+    return new String[]{"§aUncommon","§bRare","§dEpic","§6Legendary"}[n%4];
+ }
+ static final String[] tabs={"Hats","Glasses","Clothes","Wings","Pins","Trails"};
  void close(Hop.Run r){
     for(Entity e:r.studio)e.remove();
-    r.studio.clear();r.controls.clear();r.caption=null;
+    r.studio.clear();r.controls.clear();r.caption=null;r.action=null;
  }
  TextDisplay labelAt(Player p,Hop.Run r,double x,double y,double z,String msg){
     var d=h.w.spawn(h.at(x,126+y,z),TextDisplay.class,a->{a.setVisibleByDefault(false);a.setPersistent(false);});
@@ -77,46 +99,53 @@ final class Plaza implements Listener {
     r.controls.put(tap,i);r.studio.add(tap);p.showEntity(h,tap);
  }
  boolean listed(Player p,Hop.Run r,int i){
-    return !r.ownedOnly||r.dev>0||(h.stat(p,"owned")&(1<<i))!=0;
+    return !r.ownedOnly||r.dev>0||(h.owned(p)&(1L<<i))!=0;
  }
  void gallery(Player p,Hop.Run r){
     close(r);r.grid=true;r.tryOn=-1;h.visibility(p,p);
-    labelAt(p,r,0,1.84,2.19,r.ownedOnly?"§dMY OUTFITS • click to try":"§6ACORN MARKET • click to try");
+    labelAt(p,r,0,1.86,2.22,(r.ownedOnly?"§d§lMY OUTFIT":"§6§lSHOP")+"   §f"+tabs[r.tab]+"   §e"+h.stat(p,"acorns")+" Acorns");
+    for(int j=0;j<6;j++)control(p,r,10+j,1.36,1.59-j*.32,(j==r.tab?"§a▶ ":"§f")+tabs[j]);
     int slot=0;
     for(int i=0;i<Hop.styles.length;i++){
-        if(!listed(p,r,i))continue;
+        if(Hop.category[i]!=r.tab||!listed(p,r,i))continue;
         final int n=i;
-        double x=1.30-(slot%6)*.52,y=1.53-(slot/6)*.435;slot++;
+        double x=.86-(slot%4)*.766,y=1.55-(slot/4)*.59;slot++;
         String model=h.model(r,i);
         var it=h.item(p,model==null?Hop.icons[i]:PAPER,Hop.styles[i],model);
         ItemDisplay icon=h.w.spawn(h.at(x,126+y,2.24),ItemDisplay.class,d->{
             d.setVisibleByDefault(false);d.setPersistent(false);d.setItemStack(it);
             d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.GUI);
-            var tr=d.getTransformation();tr.getScale().set(.26f);d.setTransformation(tr);
+            var tr=d.getTransformation();tr.getScale().set(.31f);d.setTransformation(tr);
             d.setBrightness(new Display.Brightness(15,15));
         });
         r.studio.add(icon);p.showEntity(h,icon);
-        boolean mine=r.dev>0||(h.stat(p,"owned")&(1<<n))!=0;
-        var cost=labelAt(p,r,x,y-.22,2.22,mine?"§a✓":Hop.prices[n]>0?"§6"+Hop.prices[n]:"§bQuest");
-        var tr=cost.getTransformation();tr.getScale().set(.35f);cost.setTransformation(tr);
-        Interaction tap=h.w.spawn(h.at(x,126+y-.21,2.18),Interaction.class,d->{
+        boolean mine=r.dev>0||(h.owned(p)&(1L<<n))!=0;
+        boolean on=(h.worn(p)&(1L<<n))!=0;
+        String tag=r.ownedOnly?(on?"§aWearing":"§fTry on"):mine?"§aOwned":Hop.prices[n]==0?"§bQuest":"§6"+Hop.prices[n]+"  §7Lv "+unlock(n);
+        var cost=labelAt(p,r,x,y-.31,2.22,"§f"+Hop.styles[n]+"\n"+tag);
+        var tr=cost.getTransformation();tr.getScale().set(.31f);cost.setTransformation(tr);
+        Interaction tap=h.w.spawn(h.at(x,126+y-.32,2.18),Interaction.class,d->{
             d.setPersistent(false);d.setVisibleByDefault(false);d.setResponsive(true);
-            d.setInteractionWidth(.39f);d.setInteractionHeight(.41f);
+            d.setInteractionWidth(.63f);d.setInteractionHeight(.53f);
         });
         r.controls.put(tap,30+n);r.studio.add(tap);p.showEntity(h,tap);
     }
-    control(p,r,7,.63,.045,r.ownedOnly?"§6Market":"§dOwned");
-    control(p,r,8,-.63,.045,"§aDone");
+    if(slot==0)labelAt(p,r,0,.94,2.2,"§fNo "+tabs[r.tab].toLowerCase(Locale.ROOT)+" yet • try Shop");
+    control(p,r,7,.47,.04,r.ownedOnly?"§6Shop":"§dMy Outfit");
+    control(p,r,8,-.47,.04,"§aDone");
  }
  void openStudio(Player p,Hop.Run r){
-    control(p,r,9,-1.34,1.54,"§6All");
-    r.caption=labelAt(p,r,0,1.32,2.08,"");
-    var tr=r.caption.getTransformation();tr.getScale().set(.76f);r.caption.setTransformation(tr);
-    String[] tabs={"Hats","Eyes","Coats","Wings","Trails"};
-    for(int i=0;i<5;i++)control(p,r,10+i,1.34,1.38-i*.325,"§e"+tabs[i]);
-    control(p,r,1,.67,.64,"§f◀ Prev");control(p,r,2,-.67,.64,"§fNext ▶");
-    control(p,r,6,-1.34,1.13,"§bTurn");control(p,r,8,-1.34,.18,"§dDone");
-    control(p,r,4,-1.34,.65,"§aSelect");
+    control(p,r,9,1.18,1.28,"§f◀ "+tabs[r.tab]);
+    control(p,r,7,-1.18,1.28,r.ownedOnly?"§6Shop":"§dMy Outfit");
+    r.caption=labelAt(p,r,0,1.18,2.08,"");
+    var tr=r.caption.getTransformation();tr.getScale().set(.58f);r.caption.setTransformation(tr);
+    control(p,r,6,1.14,.55,"§bTurn");
+    control(p,r,8,-1.14,.1,"§fDone");
+    r.action=labelAt(p,r,-1.14,.61,1.74,"");
+    Interaction tap=h.w.spawn(h.at(-1.14,126.48,1.74),Interaction.class,d->{
+        d.setVisibleByDefault(false);d.setPersistent(false);d.setInteractionWidth(.85f);d.setInteractionHeight(.39f);
+    });
+    r.controls.put(tap,4);r.studio.add(tap);p.showEntity(h,tap);
     preview(p,r);
  }
  boolean click(Player p,Entity entity){
@@ -126,6 +155,7 @@ final class Plaza implements Listener {
         if(id!=null&&h.t>=r.delay){r.delay=h.t+5;h.style(p,id);}
         return true;
     }
+    if(entity==daily||entity==dailyRabbit){claim(p);return true;}
     if(hosts.containsKey(entity)){h.catalogue(p,hosts.get(entity));return true;}
     return false;
  }
@@ -139,10 +169,10 @@ final class Plaza implements Listener {
  }
  void label(Player p,Hop.Run r){
     int n=r.selection;
-    boolean owned=r.dev>0||(h.stat(p,"owned")&(1<<n))!=0,on=(h.stat(p,"wear")&(1<<n))!=0;
-    String status=owned?(on?"§aWearing • select to remove":"§aSelect to wear"):
-        Hop.prices[n]>0?"§6Buy for "+Hop.prices[n]+" • Wallet "+h.stat(p,"acorns"):"§bQuest • "+(n>=13?Wilds.names[n-13]:"Seven regions");
-    r.caption.setText("§f§l"+Hop.styles[n]+"\n"+status);
+    boolean owned=r.dev>0||(h.owned(p)&(1L<<n))!=0,on=(h.worn(p)&(1L<<n))!=0;
+    String status=r.ownedOnly?(on?"§aEquipped":"§fPreview"):owned?"§aOwned":Hop.prices[n]==0?(n==4?"§aStarter":n==3?"§bExplore all regions":"§b"+Wilds.names[n-13]):"§6"+Hop.prices[n]+" Acorns • Lv "+unlock(n);
+    r.caption.setText("§f§l"+Hop.styles[n]+"\n"+rarity(n)+"\n"+status);
+    r.action.setText(r.ownedOnly?(on?"§eRemove":"§aEquip"):owned?"§aOwned":Hop.prices[n]==0?"§bQuest":level(h.stat(p,"xp"))<unlock(n)?"§7Locked":"§6Buy "+Hop.prices[n]);
  }
  static int level(int xp){return 1+xp/80;}
  void xp(Player p,int amount){
@@ -200,8 +230,7 @@ final class Plaza implements Listener {
         }
     }
     if(h.t%20==0&&h.chosen(p))xp(p,0);
-    if(r.grid&&h.t%15==0)h.toast(p,"Click an item for a full preview • "+h.stat(p,"acorns")+" Acorns");
-    else if(r.mirror&&h.chosen(p)&&h.t%15==0)h.toast(p,Hop.styles[r.selection]+" • "+(r.dev>0?"Dev preview":(h.stat(p,"owned")&(1<<r.selection))!=0?"Owned":Hop.prices[r.selection]==0?"Quest reward":Hop.prices[r.selection]+" Acorns")+" • Wallet "+h.stat(p,"acorns"));
+    if(r.mirror&&h.chosen(p)&&h.t%15==0)h.toast(p,(r.ownedOnly?"My Outfit • equip or remove":"Shop • preview before buying")+" • Lv "+(r.dev>0?r.dev:level(h.stat(p,"xp")))+" • "+h.stat(p,"acorns")+" Acorns");
     if(r.match!=null||r.mirror||h.t%15!=0)return;
     int beat=h.t/15%32,key=r.area<0?8:r.area;
     if(beat>=16||songs[key][beat]<0)return;

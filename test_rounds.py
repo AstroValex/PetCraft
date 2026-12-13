@@ -10,8 +10,57 @@ pl=Path("src/Plaza.java").read_text()
 source="""
 import java.util.*;
 class Scenario {
-    static class Player {}
-    static class Run {boolean mirror,flat,clipped;UUID home;}
+    static class CommandSender {
+        String msg="";
+        void sendMessage(String s){msg=s;}
+        boolean isOp(){return false;}
+    }
+    static class Command {}
+    static class Player extends CommandSender {
+        UUID id=UUID.randomUUID();
+        UUID getUniqueId(){return id;}
+        void sendExperienceChange(float f,int l){}
+    }
+    static class Bukkit {static boolean online=true;static boolean getOnlineMode(){return online;}}
+    static class Plaza {
+        int selected=-1;
+        void theme(int i){selected=i;}
+"""+next(line for line in pl.splitlines() if "List<String> seasons=" in line)+"""
+        static int level(int xp){return 1+xp/80;}
+    }
+    Plaza plaza=new Plaza();
+    Scenario watch=this;
+    int starts,menus;
+    boolean start(){starts++;return true;}
+    void set(String key,String value){}
+    boolean getBoolean(String key,boolean d){return d;}
+    Scenario getConfig(){return this;}
+    void saveConfig(){}
+    void applyPack(Player p,boolean b){}
+    void welcomePack(Player p){}
+    void survey(Player p,Run r,String[] a){}
+    void toggleView(Player p){}
+    boolean chosen(Player p){return true;}
+    long worn(Player p){return 0;}
+    void bar(Player p){}
+    void pet(Player p,Run r){}
+    int stat(Player p,String s){return 0;}
+    void book(Player p){menus++;}
+"""+h[h.index(" static final UUID DESIGNER"):h.index(" boolean designer(")]+next(line for line in h.splitlines() if " boolean designer(" in line)+h[h.index(" public boolean onCommand("):h.index(" void tick()",h.index(" public boolean onCommand("))]+"""
+    void commands(){
+        Player p=new Player();users.put(p,new Run());
+        for(String cmd:new String[]{"defend","season blossom","other"})onCommand(p,null,"pet",cmd.split(" "));
+        assert starts==0&&menus==0&&plaza.selected==-1;
+        p.id=DESIGNER;Bukkit.online=false;
+        onCommand(p,null,"pet",new String[]{"defend"});assert starts==0;
+        Bukkit.online=true;
+        onCommand(p,null,"pet",new String[]{"season","blossom"});
+        onCommand(p,null,"pet",new String[]{"defend"});
+        assert starts==1&&menus==0&&plaza.selected==0;
+        onCommand(p,null,"pet",new String[0]);assert menus==1;
+        System.out.println("Verified designer, offline denial, season, defend and menu routing passed");
+    }
+    static class Run {int dev;long testWear;Object match;boolean mirror,flat,clipped;UUID home;}
     final Map<Player,Run> users=new LinkedHashMap<>();
 """+h[h.index(" boolean renderAvatar("):h.index(" void visibility(")]+"""
     static class ItemDisplay {
@@ -29,7 +78,16 @@ class Scenario {
 """+a[a.index("    static double lift"):a.index("    void soccer()")]+root[root.index(" static boolean wave"):root.index(" void tick()")]+"""
 """+ad[ad.index(" static int bell("):ad.index(" String verse(")]+pl[pl.index(" static int level("):pl.index(" void xp(")]+"""
 """+a[a.index("    static boolean won("):a.index("    String tally(")]+h[h.index(" static int growth("):h.index(" int nowSeconds(")]+"""
+"""+next(line for line in h.splitlines() if "[] styles=" in line)+next(line for line in h.splitlines() if "[] category=" in line)+h[h.index(" static long toggle("):h.index(" void accessories(")]+pl[pl.index(" static int dayReward"):pl.index(" void claim(")]+pl[pl.index(" static int unlock"):pl.index(" static String rarity")]+"""
     static void physics(){
+        new Scenario().commands();
+        assert styles.length==48&&category.length==48&&dayReward(1,1)==0&&dayReward(1,2)==25;
+        assert unlock(23)==1&&unlock(24)==2&&unlock(25)==5&&unlock(26)==10&&unlock(47)==18;
+        for(int i=0;i<48;i++)for(int j=0;j<48;j++){
+            long mask=toggle(1L<<i,j);
+            assert mask==(i==j?0:category[i]==category[j]?1L<<j:(1L<<j)|(1L<<i));
+        }
+        System.out.println("All 2304 outfit pairs, daily claim and rarity gates passed");
         assert !won(2,2)&&won(3,2)&&won(0,3)&&resumeAt(70)==170;
         assert growth(1000,0)==0&&growth(1299,1000)==0&&growth(1300,1000)==1&&growth(1600,1000)==2;
         System.out.println("First to three, 60+40 tick restart and garden milestones passed");

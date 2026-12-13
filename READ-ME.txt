@@ -1,4 +1,4 @@
-PETCRAFT 2.9.0 • HEARTWOOD PLAYTEST • Paper 1.21.4 • Java 21
+PETCRAFT 3.0.0 • HEARTWOOD PLAYTEST • Paper 1.21.4 • Java 21
 
 Existing servers: stop cleanly, back up your server folder, and use
 Start-PetCraft.bat as usual. Stay on your original server address.
@@ -12,13 +12,13 @@ unless offline.txt exists. Only enable it if you trust this repository.
 The checksum checks integrity. The launcher backs up replaced plugin
 JARs only. It retains the internal name HopAround and plugins/HopAround.
 
-Run version HopAround in the console to verify 2.9.0 after launching.
-This version opens a fresh 600 by 600 map named heartwood_sky4.
+Run version HopAround in the console to verify 3.0.0 after launching.
+This version opens a fresh 600 by 600 map named heartwood_sky5.
 Keep plugins/HopAround and the prior worlds. Animals, Acorns, outfit
 ownership and region unlocks stay on the same profiles. The old workshop
 stays on disk in heartwood_grove1. Its builds do not move into the loft.
-Keep heartwood_sky3 as a backup. No additional client mods.
-Accept the Grove-5 resource pack on join for outfit models and hand items.
+Keep heartwood_sky4 as a backup. No additional client mods.
+Accept the Grove-6 resource pack on join for outfit models and hand items.
 Use only on a dedicated PetCraft server. Do not run two copies of
 the plugin or install the separate alpha alongside this version.
 
@@ -51,20 +51,24 @@ Each Acorn earned in play grants 1 XP. Every 80 XP gains a level.
 Collection pieces unlock at levels 2 to 8. Some require a second click to
 buy a permanent unlock with Acorns. The level bar is for PetCraft only.
 
-Maple shows all 24 styles. Click Owned for your collection. Click a model
-to preview it. Select buys or equips it. Use All to return to the gallery.
+Maple offers 48 styles across six tabs in Shop and My Outfit.
+Shop previews and sells pieces. My Outfit equips or removes owned pieces.
+New tiers unlock at levels 2, 5, 10 and 18. Buying does not equip a piece.
+Right-click the golden rabbit in the lobby daily for 25 Acorns and XP.
+Step on the glowing lodestone mosaic in each region for a root seed.
+Find all seven for 65 Acorns and XP total. Both reset at midnight UTC.
 Use sneak and right-click to exit if Done is hard to reach.
 Use F5 to change the Minecraft camera. Use /pet view or the PetBook eye
 to hide or show your own model. Minecraft does not report F5 to the server.
 Your animal is hidden from you by default during play. The wardrobe and
-other players still show your original Minecraft animal. Grove-5 adds
+other players still show your original Minecraft animal. Grove-6 adds
 accessories and props. Type /pet view to enable your own animal for F5.
 Use the same command before returning to first person.
 Global chat keeps its normal delivery. Nearby recipients also see a
 short chat bubble for five seconds. Music uses the Music volume slider.
 Each guide shows cosmetic ownership and a different side activity.
 Try wax rubbings, spore prints, the mast lookout, quiet paws, an ice
-crossing, Moonfall chimes and Lilywater fishing. Ember Crown has daily rim and spring bonuses.
+crossing, Moonfall chimes and Lilywater fishing. Sunwell has daily rim and spring bonuses.
 The seven daily adventures involve Clover, pollen, mushroom music, a pirate
 riddle, a glacier race, stargazing and a frog potion. Return to the guide
 for the first cosmetic and 25 Acorns. Daily replays pay 10. Field Notes
@@ -117,7 +121,7 @@ left-click the slimes. The boss bar stays up outside the plaza except
 during minigames. The round ends if the whole server empties.
 A win gives active defenders 20 Acorns. At zero health, some wildlife
 turns upside down for an hour. Homes, profiles and chat stay intact.
-Explore beyond the falls for Ember Crown. The crater returns you to
+Explore beyond the falls for Sunwell. The pool returns you to
 the foot of the mountain. Try the archery targets outside the arcade
 for fireworks. Use the lobby hosts to join a public game.
 
@@ -133,7 +137,7 @@ Follow one of four rivers over the grassy island rim. Click the music block
 on each crossing for a private rainbow and 8 Acorns per bridge per UTC day.
 
 OPERATOR TESTING
-The verified snqpe account has access to /pet dev and /pet fly in online
+The verified snqpe account can use /pet dev, /pet fly, /pet season and /pet defend in online
 mode. Operators can also use these commands. Flight speed ranges from
 /pet fly 1 to /pet fly 5. Use /pet fly off to land. Entering a match,
 using a lift or teleporting ends inspection flight. No OP grant is needed
@@ -149,7 +153,7 @@ Use /pet defend near the tree to test the defense event.
 LOCAL PLAYTEST
 Before publication, use Start-Local-Test.bat beside paper.jar with the
 server stopped. It installs the bundle with automatic retrieval disabled
-for this launch only. Copy Grove-5.zip to the client resourcepacks folder
+for this launch only. Copy Grove-6.zip to the client resourcepacks folder
 and enable it, then enter /pet pack in game on each login. The test launcher
 copies the pack to the default Windows Minecraft folder if it exists.
 For custom launchers, copy it to the instance's resourcepacks folder.

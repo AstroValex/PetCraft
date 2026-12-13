@@ -747,6 +747,22 @@ final class Landscape {
  void prepare(Wilds wild){
     plan=wild;
     garden();heart();trim();harbor();lookout();crown();midway();
+    // The Sunwell tree shades the pool from the far bank.
+    int sy=Wilds.height(-55,218)-99;
+    box(-56,sy-4,217,-54,sy+16,219,CHERRY_LOG);
+    for(int side:new int[]{-1,1}){
+        for(int t=1;t<=9;t++){
+            int bx=-55+side*t;
+            box(bx,sy+10+t/2,218,bx,sy+11+t/2,218,CHERRY_LOG);
+            box(bx,Wilds.height(bx,218)-99,218,bx,sy+7-t,218,CHERRY_LOG);
+        }
+        for(int j=-3;j<=3;j++)disc(-55+side*9,sy+16+j,218,7-Math.abs(j),CHERRY_LEAVES);
+        for(int t=5;t<=13;t+=4){
+            int bx=-55+side*t;
+            box(bx,sy+7+t%3,217,bx,sy+14,217,CHAIN);b(bx,sy+6+t%3,217,OCHRE_FROGLIGHT);
+        }
+    }
+    for(int j=-4;j<=4;j++)disc(-55,sy+20+j,218,9-Math.abs(j),CHERRY_LEAVES);
     // Each horizon has a different skyline within sight of the canopy.
     for(int i=0;i<7;i++){
         int xx=sites[i][0],zz=sites[i][1];double len=Math.hypot(xx,zz);
@@ -755,6 +771,7 @@ final class Landscape {
         if(i==6){x=54;z=99;}
         for(int j=-1;j<=1;j++){
             int u=x+(int)Math.round(zz*12*j/len),v=z-(int)Math.round(xx*12*j/len);
+            if(Wilds.roadGap(u,v)<6)continue;
             int y=Wilds.height(u,v)-99,top=y+32-Math.abs(j)*10;
             if(i==3||i==4){
                 for(int q=y-10;q<top;q++)disc(u,q,v,Math.max(1,(top-q)/5),q>top-9?(i==3?AMETHYST_BLOCK:SNOW_BLOCK):i==3?DEEPSLATE:BLUE_ICE);
@@ -774,9 +791,19 @@ final class Landscape {
 
         for(int j=-34;j<=34;j++){
             box(x-1,0,z+j,x+1,3,z+j,AIR);box(x+j,0,z-1,x+j,3,z+1,AIR);
-            if(Math.abs(j)>4){box(x-1,-1,z+j,x+1,-1,z+j,SMOOTH_STONE);box(x+j,-1,z-1,x+j,-1,z+1,SMOOTH_STONE);}
+            if(Math.abs(j)>4&&Math.abs(j)<31)for(int side=-1;side<=1;side++){
+                if(side!=0&&Wilds.hash(j,side+i)%3==0)continue;
+                b(x+side,-1,z+j,Wilds.trail[i]);b(x+j,-1,z+side,Wilds.trail[i]);
+            }
         }
         grove(i,x,z);
+        int runeX=x-21,runeZ=z+12;
+        box(runeX-2,0,runeZ-2,runeX+2,3,runeZ+2,AIR);
+        disc(runeX,-1,runeZ,2,Wilds.trail[i]);
+        for(int side:new int[]{-1,1}){
+            b(runeX+side,-1,runeZ,SEA_LANTERN);b(runeX,-1,runeZ+side,SEA_LANTERN);
+        }
+        b(runeX,-1,runeZ,LODESTONE);
         for(int dir=0;dir<4;dir++){
             int xx=x+Wilds.rx(dir,0,-31),zz=z+Wilds.rz(dir,0,-31);
             disc(xx,-1,zz,2,Wilds.floor[i]);box(xx,0,zz,xx,0,zz,Wilds.bark[i]);

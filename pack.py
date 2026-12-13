@@ -159,13 +159,29 @@ make('woodcap',[(0,0,0,13,1,10,'green_concrete'),(0,1,0,10,2,8,'lime_terracotta'
 make('halo',[(0,3,s*5,8,.55,.8,gold) for s in [-1,1]]+[(s*5,3,0,.8,.55,8,gold) for s in [-1,1]]+[(s*4.4,3,t*4.4,1.4,.55,1.4,gold) for s in [-1,1] for t in [-1,1]])
 make('cap',[(0,0,0,10,1,10,'white_concrete'),(0,1,0,14,2,11,'red_concrete'),(0,1,0,11,2,14,'red_concrete'),(0,3,0,10,2,10,'red_concrete'),(0,5,0,6,1,6,'red_concrete')]+[(s*3,3.2,t*5,2,1.5,.5,'white_concrete') for s in [-1,1] for t in [-1,1]])
 make('lotus',[(0,0,0,13,.65,9,'green_concrete'),(0,0,0,9,.65,13,'lime_concrete'),(0,.7,0,3,2,3,gold)]+[(s*2,.75,t*2,2,2.5,2,pink) for s in [-1,1] for t in [-1,1]])
+# Seasonal collections. All fitted pieces use the individual animal templates.
+make('sundae',[(0,0,0,11,1,10,'brown_concrete'),(0,1,0,8,3,8,'pink_concrete'),(0,4,0,6,2,6,'white_concrete'),(0,6,0,2,2,2,'red_concrete')]+[(s*2,6,0,1,3,1,gold) for s in (-1,1)])
+make('sailcap',[(0,0,1,12,.8,12,navy),(0,1,0,11,2,10,'white_concrete'),(0,3,0,9,1,8,sky),(0,1,5,2,2,1,gold)])
+make('antlers',[(0,0,0,11,1,4,'brown_concrete')]+[(s*(4+j),j*2,0,1.5,2.5,1.6,'brown_terracotta') for s in (-1,1) for j in range(4)]+[(s*4,4,0,3,1,1,gold) for s in (-1,1)]+[(s*3,4,0,1,3,1,gold) for s in (-1,1)])
+make('astral',[(0,0,0,11,1,10,navy),(0,1,0,9,1,8,gold)]+[(s*4,2,0,2,5,2,'amethyst_block') for s in (-1,1)]+[(0,2+y,3,6-abs(y-2)*2,1,1,'diamond_block') for y in range(5)])
+make('heartpin',[(0,-3,0,2,1,1,pink),(0,-2,0,4,1,1,pink),(0,-1,0,6,2,1,'red_concrete')]+[(s*2,1,0,2,1,1,'red_concrete') for s in (-1,1)])
+make('bowpin',[(0,0,0,2,2,2,gold)]+[(s*2,-1,0,3,4,1,sky) for s in (-1,1)])
+make('leafpin',[(i-2,i-2,0,2,3,1,'lime_concrete') for i in range(5)]+[(0,0,1,2,2,1,gold)])
+make('starpin',[(0,-4,0,2,8,1,gold),(0,-1,0,8,2,1,gold),(0,-2,1,4,4,1,'diamond_block')])
+for i,(base,accent) in enumerate([('orange_concrete','yellow_concrete'),('cyan_concrete','lime_concrete'),('purple_concrete','magenta_concrete'),('black_concrete','diamond_block')]):
+    for animal in ('cat','chicken','fox','rabbit','frog','wolf','pig'):
+        clone('shades_'+animal,'lens'+str(i)+'_'+animal,{ink:base,gold:accent})
+        src=['skipper','ranger','mage','coat'][i]
+        clone(src+'_'+animal,'suit'+str(i)+'_'+animal,{['blue_concrete','green_concrete','purple_concrete','red_terracotta'][i]:base,gold:accent,'red_concrete':accent,'brown_concrete':accent,'blue_terracotta':accent})
+    for side in ('left','right'):
+        clone(side,'glide'+str(i)+'_'+side,{navy:base,sky:accent,'cyan_concrete':base,gold:accent})
 for path,data in list(assets.items()):
     if '/models/item/' not in path:continue
     name=path.split('/')[-1].split('.')[0]
     if name in ['football','vacuum','acorn']:continue
-    scale=2.5 if name.startswith(('rose_','shades_','winter_','coat_','mage_','ranger_','skipper_')) else .78
+    scale=2.5 if name.startswith(('suit','lens','rose_','shades_','winter_','coat_','mage_','ranger_','skipper_')) else .78
     data['display']={'gui':{'rotation':[20,145,0],'translation':[0,0 if scale>1 else -2,0],'scale':[scale]*3}}
-with zipfile.ZipFile('Grove-5.zip','w',zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile('Grove-6.zip','w',zipfile.ZIP_DEFLATED) as z:
     for file,data in assets.items():
         z.writestr(zipfile.ZipInfo(file,(2026,1,1,0,0,0)),json.dumps(data,separators=(',',':')),compress_type=zipfile.ZIP_DEFLATED)
-print(hashlib.sha1(Path('Grove-5.zip').read_bytes()).hexdigest())
+print(hashlib.sha1(Path('Grove-6.zip').read_bytes()).hexdigest())

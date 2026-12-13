@@ -2,8 +2,8 @@
 import hashlib, json, re, subprocess, zipfile, tempfile
 from pathlib import Path
 h=Path("src/Hop.java").read_text()
-assert hashlib.sha1(Path("Grove-5.zip").read_bytes()).hexdigest() in h
-with zipfile.ZipFile("Grove-5.zip") as z:
+assert hashlib.sha1(Path("Grove-6.zip").read_bytes()).hexdigest() in h
+with zipfile.ZipFile("Grove-6.zip") as z:
     for p in z.namelist():json.loads(z.read(p))
     for name in ("acorn","cookie","football","flower","vacuum","left","right","nightcap","royal","crystal","cap","halo","lotus","sprout","bee_left","frost_right","orchid_left","book","feather","bundle"):
         assert 'assets/petcraft/items/'+name+'.json' in z.namelist()
@@ -146,8 +146,8 @@ s+='''
         int[] col=grid[96+rx(side,u,35)][80+rz(side,u,35)];
         if(col[166]!=CHERRY_SLAB||col[167]!=AIR)throw new AssertionError("seat clearance");
     }
-    if(height(-55,165)!=99||height(-55,205)!=125)throw new AssertionError("volcano landing");
-    for(int z=166;z<=197;z++)if(Math.abs(height(-55,z)-height(-55,z-1))>1)throw new AssertionError("volcano access");
+    if(height(-55,165)!=99||height(-55,205)!=125)throw new AssertionError("Sunwell landing");
+    for(int z=166;z<=197;z++)if(Math.abs(height(-55,z)-height(-55,z-1))>1)throw new AssertionError("Sunwell access");
     for(int slot=0;slot<24;slot++){
         int center=-8000-192*slot;
         Arrays.fill(d.blocks,0);w.generateNoise(null,null,center>>4,0,d);
@@ -178,7 +178,7 @@ s+='''
         for(int y=171;y<=196;y++)if(col[y]==AIR)throw new AssertionError("loft chain gap "+y);
     }
     System.out.println("Sky edge, library aisles and loft chain anchors passed");
-    int tested=0,voidTiles=0,green=0;int[] waterfalls=new int[4];
+    int tested=0,voidTiles=0,green=0;int[] rim=new int[7];int[] waterfalls=new int[4];
     for(int a=-21;a<21;a++)for(int b=-21;b<21;b++){
         Arrays.fill(d.blocks,0);w.generateNoise(null,null,a,b,d);
         for(int i=0;i<256;i++){
@@ -196,11 +196,12 @@ s+='''
             if(d.blocks[i*256+base]==AIR||gap>24&&d.blocks[i*256+base]!=BEDROCK)throw new AssertionError("foundation");
             for(int y=base;y<=Math.min(height(x,z)-4,96);y++)if(d.blocks[i*256+y]==AIR)throw new AssertionError("missing foundation "+x+","+z);
             if(gap<6&&(d.blocks[i*256+height(x,z)]==GRASS_BLOCK||d.blocks[i*256+height(x,z)]==MOSS_BLOCK))green++;
+            if(gap<6)for(int k=0;k<7;k++)if(d.blocks[i*256+height(x,z)]==floor[k])rim[k]++;
         }
         tested++;
     }
     for(int column:waterfalls)if(column<25)throw new AssertionError("missing cascade "+column);
-    if(green<6000||voidTiles<50000)throw new AssertionError("coastline");
+    if(Arrays.stream(rim).min().orElse(0)<100||voidTiles<50000)throw new AssertionError("coastline");
     for(int s=0;s<4;s++){
         int x=s%2==0?(s<2?274:-274):43,z=s%2==1?(s<2?274:-274):43;
         Arrays.fill(d.blocks,0);w.generateNoise(null,null,x>>4,z>>4,d);
@@ -223,11 +224,12 @@ s+='''
             Arrays.fill(d.blocks,0);w.generateNoise(null,null,xx>>4,zz>>4,d);
             if(d.blocks[(xx&15)*4096+(zz&15)*256+101]!=BELL)throw new AssertionError("bell missing");
         }
-        checks.add(new int[]{3,3,AIR});checks.add(new int[]{12,13,AIR});
+        checks.add(new int[]{-21,12,AIR});checks.add(new int[]{3,3,AIR});checks.add(new int[]{12,13,AIR});
         for(int[] off:checks){
             int x=sites[k][0]+off[0],z=sites[k][1]+off[1];
             Arrays.fill(d.blocks,0);w.generateNoise(null,null,x>>4,z>>4,d);
             int n=(x&15)*4096+(z&15)*256;
+            if(off[0]==-21&&d.blocks[n+99]!=LODESTONE)throw new AssertionError("seed tile "+k);
             if(d.blocks[n+100+(off[2]==BEE_NEST||off[2]==NOTE_BLOCK?1:0)]!=off[2]||area(x,z)!=k||off[0]==12&&d.blocks[n+99]!=WATER)
                throw new AssertionError("quest target "+k+" "+x+","+z+" got "+d.blocks[n+100]);
         }

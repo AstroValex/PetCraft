@@ -6,14 +6,28 @@ final class Fit {
         this.crown=crown;this.face=face;this.eye=eye;this.back=back;
         this.hat=hat;this.headZ=headZ;this.size=size;
     }
+    double lenses(String species){
+        return face-switch(species){
+            case "WOLF" -> .089; case "CAT" -> .032; case "FOX" -> .026;
+            case "PIG" -> .068; case "CHICKEN" -> .04; case "FROG" -> .02; default -> .03;
+        };
+    }
+    Fit pose(String species,boolean seated){
+        if(!seated)return this;
+        return switch(species){
+            case "CAT" -> new Fit(crown+.126,face-.061,eye+.13,back-.036,hat,headZ-.061,size);
+            case "WOLF" -> new Fit(crown-.014,face-.027,eye-.014,back-.092,hat,headZ-.027,size);
+            default -> this;
+        };
+    }
     static Fit of(String kind){
         return switch(kind){
             // brim height, lens plane, eye line, torso top, brim size, head center, wing size
             case "FROG"    -> new Fit(.564,.335,.462,.443,.49,.123,.57);
             case "RABBIT"  -> new Fit(.563,.352,.466,.408,.30,.212,.47);
             case "FOX"     -> new Fit(.459,.481,.363,.405,.335,.325,.49);
-            case "WOLF"    -> new Fit(.56,.481,.452,.518,.32,.339,.56);
-            case "CAT"     -> new Fit(.447,.462,.355,.354,.253,.349,.45);
+            case "WOLF"    -> new Fit(.542,.481,.446,.503,.348,.31,.56);
+            case "CAT"     -> new Fit(.435,.462,.355,.35,.266,.324,.45);
             case "CHICKEN" -> new Fit(.681,.307,.571,.432,.249,.184,.39);
             case "PIG"     -> new Fit(.567,.564,.421,.55,.385,.384,.64);
             default -> throw new IllegalArgumentException(kind);

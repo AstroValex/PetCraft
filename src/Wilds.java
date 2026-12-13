@@ -16,6 +16,7 @@ final class Wilds extends ChunkGenerator {
  static final int[][] sites={{-205,-32},{-174,178},{-158,-190},{12,-225},{195,-163},{224,61},{67,221}};
  static final String[] names={"Whispering Woods","Honeyveil","Mushroom Glen","Crystal Depths","Frostpeak","Moonfall","Lilywater"};
  static final Material[] floor={MOSS_BLOCK,YELLOW_TERRACOTTA,MYCELIUM,DEEPSLATE_TILES,SNOW_BLOCK,PURPLE_TERRACOTTA,PRISMARINE};
+ static final Material[] trail={ROOTED_DIRT,CUT_SANDSTONE,PODZOL,TUFF_BRICKS,CALCITE,BLUE_TERRACOTTA,PRISMARINE_BRICKS};
  static final Material[] bark={DARK_OAK_LOG,OAK_LOG,MUSHROOM_STEM,DEEPSLATE_BRICKS,SPRUCE_LOG,WARPED_STEM,MANGROVE_LOG};
  static final Material[] crown={FLOWERING_AZALEA_LEAVES,HONEYCOMB_BLOCK,RED_MUSHROOM_BLOCK,AMETHYST_BLOCK,SPRUCE_LEAVES,PURPLE_STAINED_GLASS,CHERRY_LEAVES};
  static final Material[] accents={VERDANT_FROGLIGHT,HONEYCOMB_BLOCK,SHROOMLIGHT,BUDDING_AMETHYST,BLUE_ICE,PEARLESCENT_FROGLIGHT,PINK_PETALS};
@@ -67,6 +68,7 @@ final class Wilds extends ChunkGenerator {
     double stream=Math.abs(noise(x-31,z+21,92)+noise(x,z,31)*.12);
     h=94+(h-94)*smooth((stream-.025)/.24);
     h=99+(h-99)*smooth(margin/42.);
+    h=99+(h-99)*smooth((roadGap(x,z)-3)/19);
     int cx=cell(x),cz=cell(z);
     double d=dist(x,z,pointX(cx,cz),pointZ(cx,cz));
     if(d<37&&exists(cx,cz))h=105+(h-105)*smooth((d-16)/21);
@@ -111,8 +113,14 @@ final class Wilds extends ChunkGenerator {
  }
  static boolean road(int x,int z){return roadGap(x,z)<2.5;}
  static double roadGap(int x,int z){
-    double u=x+32*noise(z,0,143),v=z+28*noise(x,1,127);
-    return Math.min(Math.abs(Math.IEEEremainder(u,86)),Math.abs(Math.IEEEremainder(v,86)));
+    double gap=999;
+    for(int[] s:sites){
+        double length=Math.hypot(s[0],s[1]),t=(x*s[0]+z*s[1])/(length*length);
+        if(t<0||t>1)continue;
+        double side=(z*s[0]-x*s[1])/length;
+        if(Math.abs(side)<20)gap=Math.min(gap,Math.abs(side+14*Math.sin(Math.PI*t)*noise(x,z,55)));
+    }
+    return gap;
  }
  // A sparse overlay for the Great Tree and seven authored landmarks. Frozen before world creation.
  record Tile(int x,int y,int z,Material m){}
@@ -157,32 +165,34 @@ final class Wilds extends ChunkGenerator {
             data.setRegion(i,101,j,i+1,104,j+1,WATER);
             continue;
         }
-        boolean volcano=vent(x,z)<43;
-        boolean path=!volcano&&hub(x,z)>0&&road(x,z);
+        boolean sunwell=vent(x,z)<43;
+        boolean path=!sunwell&&hub(x,z)>0&&road(x,z);
         data.setRegion(i,base+1,j,i+1,y-3,j+1,gap<24?(n%3==0?ANDESITE:TUFF):STONE);
         data.setRegion(i,y-3,j,i+1,y,j+1,k==3?DEEPSLATE:DIRT);
         int fringe=hub(x,z);
         int tint=area(x+n%19-9,z+(n/23)%19-9);
         boolean meadow=fringe< -11||fringe<12&&fringe<noise(x,z,12)*9+(n%9-4);
         Material surface=y<=SEA?SAND:meadow?GRASS_BLOCK:floor[tint];
+        if(!meadow&&y>SEA&&noise(x,z,9)+.04*(n%9)>.48)surface=trail[tint];
         if(gap<26){
-            surface=n%4==0?MOSS_BLOCK:GRASS_BLOCK;path=false;
-            if(n%7==0)data.setBlock(i,y+1,j,n%2==0?FERN:OXEYE_DAISY);
+            path=false;
+            surface=n%4==0?trail[tint]:floor[tint];
+            if(n%13==0)data.setBlock(i,y+1,j,tint==4?SNOW:tint==3?AMETHYST_CLUSTER:tint==0?FERN:MOSS_CARPET);
         }
-        if(volcano){
+        if(sunwell){
             double rad=vent(x,z);
-            surface=rad<8?(n%4==0?SHROOMLIGHT:MAGMA_BLOCK):rad<11?OBSIDIAN:n%5==0?BASALT:BLACKSTONE;
-            if(rad>9&&rad<35&&Math.abs(x+55)>4&&Math.sin(Math.atan2(z-205,x+55)*7+rad*.11)>.958)surface=SHROOMLIGHT;
-            if(rad>12&&n%53==0&&Math.abs(x+55)>4){
-                int spike=1+n%6;data.setRegion(i,y+1,j,i+1,y+1+spike,j+1,POLISHED_BASALT);
-                data.setBlock(i,y+1+spike,j,n%2==0?GILDED_BLACKSTONE:SHROOMLIGHT);
+            if(rad<8)surface=n%4==0?SEA_LANTERN:WATER;
+            else if(rad<11)surface=n%6==0?OCHRE_FROGLIGHT:CALCITE;
+            else if(rad<37+noise(x,z,8)*6){
+                surface=n%7==0?HONEYCOMB_BLOCK:MOSS_BLOCK;
+                if(n%5==0&&Math.abs(x+55)>3)data.setBlock(i,y+1,j,n%2==0?PINK_TULIP:WHITE_TULIP);
             }
         }
-        data.setBlock(i,y,j,path&&y>SEA?((n&3)==0?ROOTED_DIRT:COARSE_DIRT):surface);
+        data.setBlock(i,y,j,path&&y>SEA&&(roadGap(x,z)<1.6||n%3!=0)?trail[tint]:surface);
         if(y<SEA)data.setRegion(i,y+1,j,i+1,SEA+1,j+1,WATER);
         if(path&&y>SEA&&n%73==0)data.setBlock(i,y,j,OCHRE_FROGLIGHT);
         if(y<SEA&&!path&&y>=SEA-3&&n%17==0)data.setBlock(i,SEA+1,j,LILY_PAD);
-        if(gap>=26&&!volcano&&y>SEA&&!path&&hub(x,z)>1&&n%5==0&&dist(x,z,sites[k][0],sites[k][1])>35){
+        if(gap>=26&&!sunwell&&y>SEA&&!path&&hub(x,z)>1&&n%5==0&&dist(x,z,sites[k][0],sites[k][1])>35){
             Material plant=switch(k){
                 case 2 -> n%2==0?RED_MUSHROOM:BROWN_MUSHROOM;
                 case 3 -> n%3==0?AMETHYST_CLUSTER:SMALL_AMETHYST_BUD;
@@ -213,13 +223,20 @@ final class Wilds extends ChunkGenerator {
             p.box(x,y+1,z,x+3,y+1,z,bark[k]);p.set(x,y+2,z,bark[k]);p.set(x+2,y+2,z,MOSS_CARPET);continue;
         }
         int h=9+n%13;
-        p.box(x,y+1,z,x,y+h,z,bark[k]);
+        if(k!=3)p.box(x,y+1,z,x,y+h,z,bark[k]);
         if(k==3){
-            for(int j=0;j<h;j++)p.disc(x,y+1+j,z,(h-j)/5,j>h-4?AMETHYST_BLOCK:DEEPSLATE);
+            h=4+n%10;
+            for(int arm=-1;arm<=1;arm++){
+                int tip=arm==0?h:3+(n/7)%5;
+                for(int j=0;j<tip;j++){
+                    int dx=arm*(2+j/3);
+                    p.disc(x+dx,y+1+j,z+arm,Math.min(2,(tip-j)/3),j<2?TUFF:j==tip-1?BUDDING_AMETHYST:j%4==2?PURPLE_STAINED_GLASS:AMETHYST_BLOCK);
+                }
+            }
             for(int u=-4;u<=4;u++)for(int v=-4;v<=4;v++){
                 if(u*u+v*v>17)continue;
                 int floorY=height(x+u,z+v);
-                if(floorY<y)p.box(x+u,floorY+1,z+v,x+u,y,z+v,DEEPSLATE);
+                if(floorY<y&&u*u+v*v<=10)p.box(x+u,floorY+1,z+v,x+u,y,z+v,DEEPSLATE);
             }
         }else if(k==4){
             for(int j=0;j<9;j++)p.disc(x,y+h-6+j,z,4-j/2,SPRUCE_LEAVES);
