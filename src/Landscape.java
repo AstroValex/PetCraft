@@ -84,7 +84,7 @@ final class Landscape {
  }
  static final String[] names={"Whispering Woods","Honeyveil","Mushroom Glen","Crystal Depths","Frostpeak","Moonfall","Lilywater"};
  static final int[][] sites=Wilds.sites;
- int gx(int i){return 60+24*i;}
+ int gx(int i){return i==0?-29:i==1?60:108;}
  // Rotate each local frontage around (0,0). The suites share a floor plan.
  int side;
  void panel(int u,int v,int y,Material m){
@@ -198,28 +198,49 @@ final class Landscape {
     for(int x:new int[]{-6,6})b(x,1,17,WARPED_PLANKS);
  }
  void midway(){
-    // Three separate pavilions around a tiled court, with a clear route through the middle.
-    for(int x=46;x<=125;x++)for(int z=-7;z<=33;z++){
-        double d=Math.hypot((x-84)*.57,z-11);
-        if(d<21)b(x,-1,z,d>19?DARK_PRISMARINE:(x+z)%7==0?CALCITE:SMOOTH_SANDSTONE);
+    // Two open sidelines framing the wheel. No second Pawball entrance.
+    for(int x=46;x<=125;x++)for(int z=-5;z<=30;z++){
+        double d=Math.hypot((x-84)*.52,z-11);
+        if(d<22)b(x,-1,z,d>20?DARK_PRISMARINE:(x+z)%7==0?CALCITE:SMOOTH_SANDSTONE);
     }
-    for(int i=0;i<3;i++){
-        int x=gx(i);Material dye=new Material[]{LIME_WOOL,ORANGE_WOOL,LIGHT_BLUE_WOOL}[i];
-        for(int y=0;y<=12;y++){
-            int r=y<7?8:Math.max(1,14-y);
-            for(int u=-r;u<=r;u++)for(int v=-r;v<=r;v++){
-                double dist=Math.hypot(u,v);
-                if(y>=7&&dist<=r+.4)b(x+u,y,5+v,(Math.abs(u)>Math.abs(v)?u:v)%3==0?WHITE_WOOL:dye);
-                if(y<7&&dist>=7.1&&dist<8.1&&Math.abs(u)>3)b(x+u,y,5+v,y==2||y==3?CYAN_STAINED_GLASS:y==5?OCHRE_FROGLIGHT:STRIPPED_SPRUCE_LOG);
+    for(int x=81;x<=87;x++)box(x,-1,-3,x,-1,24,Math.abs(x-84)==3?DARK_PRISMARINE:SMOOTH_QUARTZ);
+    for(int i=1;i<=2;i++){
+        int x=gx(i);boolean cookie=i==1;
+        Material color=cookie?ORANGE_TERRACOTTA:CYAN_CONCRETE,post=cookie?STRIPPED_SPRUCE_LOG:QUARTZ_PILLAR;
+        box(x-9,0,0,x+9,15,19,AIR);
+        for(int u=-8;u<=8;u++)for(int v=-8;v<=8;v++){
+            double d=Math.hypot(u,v);
+            if(d<=8)b(x+u,-1,10+v,d>7?color:cookie?((u+v)%2==0?BIRCH_PLANKS:CHERRY_PLANKS):((u+v)%2==0?SNOW_BLOCK:LIGHT_BLUE_CONCRETE));
+        }
+        for(int sign:new int[]{-1,1}){
+            int a=x+sign*4;
+            box(a,0,12,a,5,12,post);b(a,4,12,SEA_LANTERN);b(a,6,12,color);
+            box(a,0,13,a,0,15,color);b(a,1,14,cookie?CAKE:AMETHYST_CLUSTER);
+            box(a,0,6,a,2,6,post);b(a,3,6,OCHRE_FROGLIGHT);
+            for(int k=0;k<3;k++){
+                int y=1+k*2;
+                box(x+sign*7,0,5+k*3,x+sign*7,y,5+k*3,cookie?BAMBOO_MOSAIC:PACKED_ICE);
+                b(x+sign*7,y+1,5+k*3,cookie?SHROOMLIGHT:SEA_LANTERN);
             }
         }
-        for(int u:new int[]{-3,3}){box(x+u,0,12,x+u,6,12,CHERRY_LOG);b(x+u,3,13,LANTERN);}
-        box(x-2,-1,-2,x+2,-1,18,dye);b(x,13,5,SEA_LANTERN);box(x,14,5,x,16,5,SPRUCE_FENCE);box(x+1,15,5,x+3,16,5,dye);
+        for(int u=-3;u<=3;u++)b(x+u,6,12,u%2==0?color:WHITE_WOOL);
+        if(cookie){
+            // Giant chocolate chip cookie on a lit plinth.
+            box(x-2,0,5,x+2,1,6,SMOOTH_QUARTZ);box(x-2,1,6,x+2,1,6,OCHRE_FROGLIGHT);
+            for(int u=-4;u<=4;u++)for(int v=-4;v<=4;v++)if(u*u+v*v<=18){
+                b(x+u,6+v,5,BROWN_TERRACOTTA);
+                b(x+u,6+v,6,(u*7+v*13)%5==0?BROWN_CONCRETE:u*u+v*v>12?ORANGE_TERRACOTTA:YELLOW_TERRACOTTA);
+            }
+        }else{
+            box(x,0,5,x,10,5,PACKED_ICE);
+            for(int u=-4;u<=4;u++)for(int v=-4;v<=4;v++)if(u==0||v==0||Math.abs(u)==Math.abs(v)||Math.abs(u)+Math.abs(v)==3)
+                b(x+u,6+v,6,(u+v)%3==0?SEA_LANTERN:BLUE_ICE);
+        }
+        for(int u=-2;u<=2;u++)box(x+u,-1,14,x+u,-1,24,Math.abs(u)==2?color:SMOOTH_QUARTZ);
     }
     for(int x:new int[]{48,72,96,120}){
-        for(int z:new int[]{17,31}){awning(x,z,x%7<4?PINK_WOOL:CYAN_WOOL);lamp(x+4,z+1);}
-        for(int z:new int[]{7}){disc(x,-1,z,4,PRISMARINE);disc(x,-1,z,3,WATER);box(x,0,z,x,2,z,PRISMARINE_BRICKS);b(x,3,z,SEA_LANTERN);}
         for(int z:new int[]{-24,38})tree(x,z);
+        for(int z:new int[]{6,14}){disc(x,-1,z,3,MOSS_BLOCK);b(x,0,z,FLOWERING_AZALEA);lamp(x+1,z);}
     }
     for(int x=48;x<=120;x++){
         int y=10-(int)(3*Math.abs(Math.sin(Math.PI*(x-48)/24)));
@@ -711,7 +732,17 @@ final class Landscape {
             for(int z=25;z<=29;z++)b(cx+x,10,s*z,(x/3)%2==0?WHITE_WOOL:x<0?RED_WOOL:BLUE_WOOL);
         }
         box(cx+33*s,-1,-22,cx+33*s,-1,22,SMOOTH_STONE);
+        for(int dx:new int[]{-27,-9,9,27}){
+            int x=cx+dx;
+            box(x,0,s*29,x,15,s*29,DARK_PRISMARINE);
+            for(int j=0;j<=6;j++)b(x,13+j/3,s*(29-j),OXIDIZED_COPPER);
+            box(x-2,14,s*22,x+2,16,s*22,SEA_LANTERN);
+            box(x-2,17,s*22,x+2,17,s*22,DEEPSLATE_TILES);
+            b(x,15,s*23,SEA_LANTERN);
+        }
     }
+    // Invisible, passable field lights prevent a dark centre under open sky.
+    for(int dx=-28;dx<=28;dx+=7)for(int z=-18;z<=18;z+=6)b(cx+dx,3,z,LIGHT);
  }
  void prepare(Wilds wild){
     plan=wild;
@@ -761,8 +792,8 @@ final class Landscape {
         box(x-4,-1,24,x+3,-1,24,SEA_LANTERN);
         for(int j=-3;j<=3;j++)b(x+4-Math.abs(j),-1,24+j,j==0?OCHRE_FROGLIGHT:ORANGE_CONCRETE);
     }
-    for(int i=0;i<3;i++)for(int j=15;j>=5;j-=5)for(int k=-2;k<=2;k++)b(gx(i)+k,-1,j+Math.abs(k),SEA_LANTERN);
-    for(int i=0;i<3;i++){
+    for(int i=1;i<3;i++)for(int j=21;j>=17;j-=4)for(int k=-2;k<=2;k++)b(gx(i)+k,-1,j+Math.abs(k),SEA_LANTERN);
+    for(int i=1;i<3;i++){
         int X=gx(i)+4;box(X,0,16,X,1,16,DARK_PRISMARINE);b(X,2,16,TARGET);
     }
     for(int y=105;y<125;y++)disc(0,y,0,Math.max(3,(y-108)/2),y%6==0?CHERRY_LEAVES:DARK_OAK_LOG);
@@ -775,7 +806,7 @@ final class Landscape {
  }
  void build(){
     h.sign(40,3,24,"§6✦ ARCADE ✦\n§fFollow the lights");
-    for(int i=0;i<3;i++)h.sign(gx(i)+4,3,16,"§dRight-click • fireworks");
+    for(int i=1;i<3;i++)h.sign(gx(i)+4,3,16,"§dRight-click • fireworks");
     h.sign(0,30,21,"§d◆ Plaza ↓");
     for(int d:new int[]{-6,6})h.sign(d,3,19,"§d↑ Canopy Terrace");
     h.sign(0,3,19,"§6HEARTWOOD • enter");h.sign(-15,3,25,"§aPawball • west");h.sign(18,4,25,"§6✦ ARCADE • east ✦");

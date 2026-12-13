@@ -1,4 +1,4 @@
-PETCRAFT 2.8.0 • HEARTWOOD PLAYTEST • Paper 1.21.4 • Java 21
+PETCRAFT 2.9.0 • HEARTWOOD PLAYTEST • Paper 1.21.4 • Java 21
 
 Existing servers: stop cleanly, back up your server folder, and use
 Start-PetCraft.bat as usual. Stay on your original server address.
@@ -12,13 +12,13 @@ unless offline.txt exists. Only enable it if you trust this repository.
 The checksum checks integrity. The launcher backs up replaced plugin
 JARs only. It retains the internal name HopAround and plugins/HopAround.
 
-Run version HopAround in the console to verify 2.8.0 after launching.
-This version opens a fresh 600 by 600 map named heartwood_sky3.
+Run version HopAround in the console to verify 2.9.0 after launching.
+This version opens a fresh 600 by 600 map named heartwood_sky4.
 Keep plugins/HopAround and the prior worlds. Animals, Acorns, outfit
 ownership and region unlocks stay on the same profiles. The old workshop
 stays on disk in heartwood_grove1. Its builds do not move into the loft.
-Keep heartwood_sky2 as a backup. No additional client mods.
-Accept the Grove-4 resource pack on join for outfit models and hand items.
+Keep heartwood_sky3 as a backup. No additional client mods.
+Accept the Grove-5 resource pack on join for outfit models and hand items.
 Use only on a dedicated PetCraft server. Do not run two copies of
 the plugin or install the separate alpha alongside this version.
 
@@ -51,14 +51,15 @@ Each Acorn earned in play grants 1 XP. Every 80 XP gains a level.
 Collection pieces unlock at levels 2 to 8. Some require a second click to
 buy a permanent unlock with Acorns. The level bar is for PetCraft only.
 
-Maple shows all 24 styles. Mimi shows your collection. Click a model
+Maple shows all 24 styles. Click Owned for your collection. Click a model
 to preview it. Select buys or equips it. Use All to return to the gallery.
 Use sneak and right-click to exit if Done is hard to reach.
 Use F5 to change the Minecraft camera. Use /pet view or the PetBook eye
 to hide or show your own model. Minecraft does not report F5 to the server.
-Your choice stays in effect until you toggle it again. The pack renders
-a custom animal with matching animation timing. Players without the pack
-see the standard animal. Check the fit on your client before public play.
+Your animal is hidden from you by default during play. The wardrobe and
+other players still show your original Minecraft animal. Grove-5 adds
+accessories and props. Type /pet view to enable your own animal for F5.
+Use the same command before returning to first person.
 Global chat keeps its normal delivery. Nearby recipients also see a
 short chat bubble for five seconds. Music uses the Music volume slider.
 Each guide shows cosmetic ownership and a different side activity.
@@ -85,7 +86,8 @@ several players traveling in different directions before public launch.
 Heartwood-layout.jpg depicts the older 2.1 village before the terrace.
 
 ARCADE
-Use an entrance with the feather or open Arcade in the book. Select the
+Click the referee at the western field or use the Cookie Chaos and
+Freeze Tag stations on either side of the wheel. You can also use PetBook. Select the
 same game to cancel. A party queues together. Solo explorers can play
 Cookie Chaos with up to four animals. Deliver three cookies in four and a half minutes.
 One cookie spawns at a time. The team faces one, two, then three vacuums.
@@ -126,7 +128,16 @@ cap on the next start. The server's own max-players must also allow 100.
 A full server asks players to reconnect later. There is no waiting queue.
 This is not a 100-player performance test.
 
+CASCADES
+Follow one of four rivers over the grassy island rim. Click the music block
+on each crossing for a private rainbow and 8 Acorns per bridge per UTC day.
+
 OPERATOR TESTING
+The verified snqpe account has access to /pet dev and /pet fly in online
+mode. Operators can also use these commands. Flight speed ranges from
+/pet fly 1 to /pet fly 5. Use /pet fly off to land. Entering a match,
+using a lift or teleporting ends inspection flight. No OP grant is needed
+for the verified account. Keep authentication enabled.
 Use /pet dev 10 outside a match or fitting room to preview level 10,
 all clothes and furniture. You can substitute levels 1 through 100.
 Use /pet dev off or reconnect to restore your real level and outfit.
@@ -138,7 +149,7 @@ Use /pet defend near the tree to test the defense event.
 LOCAL PLAYTEST
 Before publication, use Start-Local-Test.bat beside paper.jar with the
 server stopped. It installs the bundle with automatic retrieval disabled
-for this launch only. Copy Grove-4.zip to the client resourcepacks folder
+for this launch only. Copy Grove-5.zip to the client resourcepacks folder
 and enable it, then enter /pet pack in game on each login. The test launcher
 copies the pack to the default Windows Minecraft folder if it exists.
 For custom launchers, copy it to the instance's resourcepacks folder.

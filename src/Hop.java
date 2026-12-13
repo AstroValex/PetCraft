@@ -35,7 +35,7 @@ public class Hop extends JavaPlugin implements Listener {
     TextDisplay caption;boolean walking,clipped;boolean mirror,flat,resting;int ride=-1,boarded,tryOn=-1;int trail=-1;
     Location last,anchor;
     LivingEntity mob; Rig rig=new Rig(),decor=new Rig();int side,seatIndex;List<ItemDisplay> outfit=new ArrayList<>();
-    ItemDisplay left,right,held,skin;ItemStack[] frames=new ItemStack[4];int poseFrame;boolean grid,ownedOnly;Material hand; Inventory panel;
+    ItemDisplay left,right,held;boolean surveying;float oldSpeed;boolean allowed,airborne;boolean grid,ownedOnly;Material hand; Inventory panel;
     UUID home,invite,partyInvite,leader;
     int inviteUntil,partyUntil;
     Set<UUID> builders=new HashSet<>();
@@ -50,7 +50,7 @@ public class Hop extends JavaPlugin implements Listener {
  int tone(Player p,Run r){return r.preview>=0?r.preview:stat(p,"color");}
  boolean dirty;
  void removePet(Run r){
-    for(var d:r.outfit)d.remove();r.outfit.clear();r.left=r.right=r.held=r.skin=null;r.hand=null;
+    for(var d:r.outfit)d.remove();r.outfit.clear();r.left=r.right=r.held=null;r.hand=null;
     
     if(r.mob==null)return;
     if(models!=null)models.removeEntry(r.mob.getUniqueId().toString());
@@ -148,7 +148,7 @@ public class Hop extends JavaPlugin implements Listener {
         if(show)viewer.showEntity(this,owner);else viewer.hideEntity(this,owner);
     }
     if(r.mob==null)return;
-    if(show&&!dressed.contains(viewer.getUniqueId()))viewer.showEntity(this,r.mob);else viewer.hideEntity(this,r.mob);
+    if(show)viewer.showEntity(this,r.mob);else viewer.hideEntity(this,r.mob);
     for(BlockDisplay d:r.rig.parts)if(show)viewer.showEntity(this,d);else viewer.hideEntity(this,d);
     for(ItemDisplay d:r.outfit)if(show&&dressed.contains(viewer.getUniqueId()))viewer.showEntity(this,d);else viewer.hideEntity(this,d);
  }
@@ -193,7 +193,7 @@ public class Hop extends JavaPlugin implements Listener {
  double zoom(Player p,Run r){return r.mirror&&chosen(p)?1.13:1;}
  void attach(Player p,Run r){
     for(Display part:parts(r)){
-        part.setTeleportDuration(2);
+        part.setTeleportDuration(3);
         if(zoom(p,r)>1){
             var tr=part.getTransformation();
             tr.getScale().mul(1.13f);tr.getTranslation().mul(1.13f);part.setTransformation(tr);
@@ -206,14 +206,14 @@ public class Hop extends JavaPlugin implements Listener {
     for(var d:r.outfit)d.teleport(pose);
     for(var d:r.rig.parts)d.teleport(pose);
  }
- static final String PACK="05b9d7d11673309f25cd4c477d250786e71860d6";
+ static final String PACK="cd96a603848eed78396ac4fcd0fcd2986cbce292";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
  final Set<UUID> dressed=new HashSet<>();
  void welcomePack(Player p){
     if((Boolean.getBoolean("petcraft.manualPack")||getConfig().getBoolean("manual-pack",false))){
-        p.sendMessage("§eEnable Grove-4.zip in Resource Packs, then use /pet pack.");return;
+        p.sendMessage("§eEnable Grove-5.zip in Resource Packs, then use /pet pack.");return;
     }
-    p.setResourcePack(PACK_ID,"https://raw.githubusercontent.com/AstroValex/PetCraft/main/Grove-4.zip",HexFormat.of().parseHex(PACK),"PetCraft • animal accessories and controls",false);
+    p.setResourcePack(PACK_ID,"https://raw.githubusercontent.com/AstroValex/PetCraft/main/Grove-5.zip",HexFormat.of().parseHex(PACK),"PetCraft • animal accessories and controls",false);
  }
  @EventHandler public void status(PlayerResourcePackStatusEvent e){
     if(!PACK_ID.equals(e.getID()))return;
@@ -245,6 +245,10 @@ public class Hop extends JavaPlugin implements Listener {
     });
     r.outfit.add(d);
 
+    if(r.resting&&r.mob instanceof Sittable&&name.matches("(mage|coat|skipper|ranger|winter)_.*")){
+        var tr=d.getTransformation();tr.getLeftRotation().rotationX(r.mob instanceof Cat?-.68f:-.47f);
+        tr.getScale().z*=.86f;d.setTransformation(tr);
+    }
     if(name.endsWith("left")||name.endsWith("right"))d.setInterpolationDuration(3);
     if(name.endsWith("left"))r.left=d;
     if(name.endsWith("right"))r.right=d;
@@ -257,8 +261,6 @@ public class Hop extends JavaPlugin implements Listener {
     r.held.setItemStack(new ItemStack(type));
  }
  void flutter(Player p,Run r){
-    int frame=r.resting?3:r.walking&&r.ride<0?1+(t/4)%2:0;
-    if(r.skin!=null&&frame!=r.poseFrame){r.skin.setItemStack(r.frames[frame]);r.poseFrame=frame;}
     if(r.left==null||t%3!=0)return;
     boolean flying=r.seat==null&&(r.mirror||!p.isOnGround()||p.isSprinting()||r.walking);
     float lift=(float)(r.resting?.035+.012*Math.sin(t*.14):flying?.57+.51*Math.sin(t*(r.mirror?.16:.30)):.14+.08*Math.sin(t*.16));
@@ -305,17 +307,8 @@ public class Hop extends JavaPlugin implements Listener {
     Fit f=Fit.of(r.kind);
     r.resting=r.seat!=null;
     if(r.resting&&m instanceof Sittable sitter)sitter.setSitting(true);
-    int color=m instanceof Pig||m instanceof Chicken?0:i;
-    String suffix="_"+r.kind.toLowerCase(Locale.ROOT);
-    r.poseFrame=r.resting?3:0;
-    for(int j=0;j<4;j++)r.frames[j]=new ItemStack(PAPER);
-    for(int j=0;j<4;j++){
-        var meta=r.frames[j].getItemMeta();
-        meta.setItemModel(new NamespacedKey("petcraft","pet"+color+"f"+j+suffix));
-        r.frames[j].setItemMeta(meta);
-    }
-    piece(r,l,"pet"+color+"f"+r.poseFrame+suffix,0,0,0,1);
-    r.skin=r.outfit.get(0);
+    if(r.resting&&m instanceof Cat)f=new Fit(f.crown+.15,f.face-.05,f.eye+.15,f.back-.022,f.hat,f.headZ-.05,f.size);
+    if(r.resting&&m instanceof Wolf)f=new Fit(f.crown+.007,f.face-.012,f.eye+.007,f.back-.085,f.hat,f.headZ-.012,f.size);
     if(m instanceof Chicken||m instanceof Pig){
         Material cloth=new Material[]{PINK_CONCRETE,LIME_CONCRETE,YELLOW_CONCRETE,LIGHT_BLUE_CONCRETE,PURPLE_CONCRETE}[i];
         double width=m instanceof Chicken?.231:.358;
@@ -356,8 +349,8 @@ public class Hop extends JavaPlugin implements Listener {
             case 1 -> piece(r,l,m,0,f.eye-.007,f.face-(r.kind.equals("WOLF")?.087:.042),.97);
             case 2 -> piece(r,l,m,0,f.back,-.037,1);
             case 3 -> {
-                piece(r,l,m,-.036,f.back+.022,.06,f.size*(r.resting?.59:.75));
-                piece(r,l,m.replace("left","right"),.036,f.back+.022,.06,f.size*(r.resting?.59:.75));
+                piece(r,l,m,-.036,f.back+(r.resting?-.016:.022),r.resting?-.042:.06,f.size*(r.resting?.59:.75));
+                piece(r,l,m.replace("left","right"),.036,f.back+(r.resting?-.016:.022),r.resting?-.042:.06,f.size*(r.resting?.59:.75));
             }
             case 4 -> piece(r,l,m,f.hat*.32,f.crown-.045,f.headZ+.055,.23);
             case 5 -> r.trail=i;
@@ -474,7 +467,7 @@ public class Hop extends JavaPlugin implements Listener {
     if(chosen(p)&&r.home==null&&r.match==null)bag.setItem(3,item(p,FISHING_ROD,"§bFishing • cast into water","fishing_rod"));
  }
  void travel(Player p,Location dest){
-    Run state=users.get(p);adventure.clear(state);state.trip++;state.last=null;village.release(p,state);stand(state);p.setVelocity(new Vector());p.setFallDistance(0);p.teleport(dest);
+    Run state=users.get(p);landSurvey(p,state);adventure.clear(state);state.trip++;state.last=null;village.release(p,state);stand(state);p.setVelocity(new Vector());p.setFallDistance(0);p.teleport(dest);
  }
  void exit(Player p){
     Run r=users.get(p);plaza.close(r);p.closeInventory();r.mirror=false;r.grid=false;r.tryOn=-1;r.decor.clear();r.sample.clear();r.home=null;r.flat=false;
@@ -727,7 +720,7 @@ public class Hop extends JavaPlugin implements Listener {
     button(p,16,GOLD_NUGGET,"§6Acorn Market",()->shop(p));
     button(p,20,CHERRY_SAPLING,"§aGreat Tree",()->lobby(p));
     button(p,22,NAME_TAG,"§bFriends & invitations",()->social(p));
-    button(p,8,ENDER_EYE,stat(p,"hideSelf")==1?"§aShow my pet • F5":"§eHide my pet • first person",()->toggleView(p));
+    button(p,8,ENDER_EYE,stat(p,"showAnimal")==0?"§aShow my pet • F5":"§eHide my pet • first person",()->toggleView(p));
     button(p,24,LEATHER_CHESTPLATE,"§eWardrobe",()->wardrobe(p));open(p);
  }
  void games(Player p){
@@ -1043,7 +1036,7 @@ public class Hop extends JavaPlugin implements Listener {
             toast(p,Landscape.names[target]+" • "+(dir.getZ()<0?"north":"south")+(dir.getX()<0?"west":"east")+(target==next&&getConfig().getLong(k(p)+"carrying",-1)==window?" • "+(300-System.currentTimeMillis()/1000%300)+"s":""));
         }
     }else if(r.queued>=0)toast(p,"Queued • "+arcade.label(r.queued));
-    else if(l.getBlockZ()>=8&&l.getBlockZ()<14)for(int i=0;i<3;i++)if(Math.abs(l.getX()-land.gx(i))<4)toast(p,arcade.label(i)+" • Use");
+    else if(l.getBlockZ()>=12&&l.getBlockZ()<=17)for(int i=1;i<3;i++)if(Math.abs(l.getX()-land.gx(i))<4)toast(p,arcade.label(i)+" • Use");
     if(t%6000==0)toast(p,"Firefly sighted • "+Landscape.names[active]);
  }
  void power(Player p,Run r){
@@ -1097,7 +1090,7 @@ public class Hop extends JavaPlugin implements Listener {
         }
         if(Math.abs(x)<=2&&z<=-3&&z>=-7&&l.getY()<104){home(p,p);return;}
         if(l.getY()<104&&Math.abs(Math.abs(x)-6)<3&&z>=-4&&z<=3){if(x<0)shop(p);else wardrobe(p);return;}
-        for(int i=0;i<3;i++)if(Math.abs(x-land.gx(i))<=4&&z>=3&&z<=14&&l.getY()<104){arcade.queue(p,i);return;}
+        for(int i=1;i<3;i++)if(Math.abs(x-land.gx(i))<=3&&z>=12&&z<=17&&l.getY()<104){arcade.queue(p,i);return;}
     }
     if(r.match!=null&&(r.match.frozen.contains(p)||r.match.feast>0||t<r.match.begin||r.match.type==2))return;
     if(slot==0)power(p,r);
@@ -1140,6 +1133,30 @@ public class Hop extends JavaPlugin implements Listener {
         if(chosen(p)&&!r.mirror&&r.home==null&&r.match==null){
             if(b!=null&&Math.abs(b.getX())<=2&&b.getZ()==-7&&b.getY()<106){home(p,p);return;}
             if(b!=null&&b.getY()<105&&Math.abs(b.getX())==4&&b.getZ()==-6){lookout(p);return;}
+            if(b!=null&&b.getType()==NOTE_BLOCK&&Wilds.radial(b.getX(),b.getZ())==274&&Wilds.along(b.getX(),b.getZ())==43){
+                if(t<r.delay)return;r.delay=t+70;
+                int side=b.getX()==274?0:b.getZ()==274?1:b.getX()==-274?2:3;
+                String title=new String[]{"Dawn Cascade","Lotus Falls","Sunset Run","Starlight Veil"}[side];
+                Location origin=b.getLocation().add(.5,1,.5);
+                int day=adventure.day();String key="cascade."+side;
+                boolean fresh=stat(p,key)!=day;
+                if(fresh){put(p,key,day);earn(p,8);}
+                p.sendTitle("§b"+title,fresh?"§6+8 Acorns • daily discovery":"§fListen to the water",5,40,8);
+                for(int step=0;step<7;step++){
+                    int note=step;
+                    Bukkit.getScheduler().runTaskLater(this,()->{
+                        if(!p.isOnline()||p.getWorld()!=w||p.getLocation().distanceSquared(origin)>400)return;
+                        p.playSound(origin,Sound.BLOCK_NOTE_BLOCK_HARP,SoundCategory.MUSIC,.58f,(float)(.55*Math.pow(2,new int[]{0,4,7,9,7,4,0}[(note+side)%7]/12.)));
+                        for(int i=0;i<=42;i++){
+                            double a=Math.PI*i/42,radius=7+note*.24;
+                            double off=radius*Math.cos(a),up=radius*Math.sin(a);
+                            Location spark=origin.clone().add(side%2==0?(side==0?12:-12):off,up,side%2==0?off:(side==1?12:-12));
+                            p.spawnParticle(Particle.DUST,spark,2,.05,.05,.05,0,new Particle.DustOptions(Color.fromRGB(new int[]{0xff8888,0xffb966,0xffee83,0x85ebb7,0x7cdfff,0x92a2ff,0xe9a4ff}[note]),1.6f));
+                        }
+                    },step*5L);
+                }
+                return;
+            }
             if(b!=null&&b.getType()==TARGET&&t>=r.delay){
                 r.delay=t+45;
                 Location point=b.getLocation().add(.5,1,.5);
@@ -1229,9 +1246,32 @@ public class Hop extends JavaPlugin implements Listener {
  @EventHandler public void hunger(FoodLevelChangeEvent e){if(users.containsKey(e.getEntity()))e.setCancelled(true);}
  @EventHandler public void pickup(EntityPickupItemEvent e){if(users.containsKey(e.getEntity()))e.setCancelled(true);}
  void toggleView(Player p){
-    Run r=users.get(p);boolean hide=stat(p,"hideSelf")!=1;
-    put(p,"hideSelf",hide?1:0);r.clipped=hide;visibility(p,p);
+    Run r=users.get(p);boolean hide=stat(p,"showAnimal")!=0;
+    put(p,"showAnimal",hide?0:1);r.clipped=hide;visibility(p,p);
     toast(p,hide?"First person • /pet view to show your animal":"Animal visible • press F5 for third person");
+ }
+ static final UUID DESIGNER=UUID.fromString("e483e48d-2433-4e23-bdd8-c4b4b91430aa");
+ boolean designer(Player p){return p.isOp()||Bukkit.getOnlineMode()&&DESIGNER.equals(p.getUniqueId());}
+ void landSurvey(Player p,Run r){
+    if(!r.surveying)return;
+    r.surveying=false;p.setFlying(false);p.setFlySpeed(r.oldSpeed);p.setAllowFlight(r.allowed);
+    if(r.allowed&&r.airborne)p.setFlying(true);
+    p.setFallDistance(0);
+ }
+ void survey(Player p,Run r,String[] args){
+    if(!designer(p)){p.sendMessage("§cFlight is reserved for the verified designer and operators.");return;}
+    if(args.length>1&&args[1].equalsIgnoreCase("off")||args.length==1&&r.surveying){
+        landSurvey(p,r);toast(p,"Flight off");return;
+    }
+    if(r.match!=null||r.home!=null||r.ride>=0||r.seat!=null||r.mirror||p.getWorld()!=w||!chosen(p)){
+        toast(p,"Return to the island before flying");return;
+    }
+    int speed=2;
+    try{if(args.length>1)speed=Integer.parseInt(args[1]);}catch(NumberFormatException e){speed=0;}
+    if(speed<1||speed>5){p.sendMessage("/pet fly [1-5 | off]");return;}
+    if(!r.surveying){r.oldSpeed=p.getFlySpeed();r.allowed=p.getAllowFlight();r.airborne=p.isFlying();}
+    r.surveying=true;p.setAllowFlight(true);p.setFlying(true);p.setFlySpeed(speed*.10f);
+    toast(p,"Flight "+speed+"/5 • /pet fly off");
  }
  public boolean onCommand(CommandSender sender,Command c,String label,String[] args){
     if(args.length>0&&args[0].equalsIgnoreCase("season")&&sender.isOp()){
@@ -1246,8 +1286,9 @@ public class Hop extends JavaPlugin implements Listener {
             else welcomePack(p);
             return true;
         }
+        if(args[0].equalsIgnoreCase("fly")){survey(p,users.get(p),args);return true;}
         if(args[0].equalsIgnoreCase("view")){toggleView(p);return true;}
-        if(args[0].equalsIgnoreCase("dev")&&p.isOp()){
+        if(args[0].equalsIgnoreCase("dev")&&designer(p)){
             Run r=users.get(p);
             if(!chosen(p)||r.match!=null||r.mirror){p.sendMessage("Leave the match or wardrobe and choose your animal first.");return true;}
             if(args.length>1&&args[1].equalsIgnoreCase("off"))r.dev=0;
@@ -1275,9 +1316,10 @@ public class Hop extends JavaPlugin implements Listener {
         if(l.getWorld()!=w||l.getY()<55){
             lobby(p);continue;
         }
-        if(r.home==null&&r.match==null&&Math.max(Math.abs(l.getX()),Math.abs(l.getZ()))>Wilds.EDGE-24&&t%20==0)toast(p,"Sky edge • falling returns you to the tree");
-        if(r.dev>0&&!p.isOp()){r.dev=0;if(r.mirror)style(p,8);else pet(p,r);}
-        if(r.match==null&&l.getY()<109&&Math.abs(l.getX()+63.5)<31.5&&Math.abs(l.getZ()-.5)<21.5){
+        if(r.home==null&&r.match==null&&t%20==0&&Wilds.shore(l.getBlockX(),l.getBlockZ())<36)toast(p,Wilds.channel(l.getBlockX(),l.getBlockZ())<13?"Waterfall bridge • play the note block":"Sky edge • falling returns you to the tree");
+        if(r.surveying&&(!designer(p)||r.match!=null||r.flat||r.mirror||r.ride>=0||r.seat!=null))landSurvey(p,r);
+        if(r.dev>0&&!designer(p)){r.dev=0;if(r.mirror)style(p,8);else pet(p,r);}
+        if(!r.surveying&&r.match==null&&l.getY()<109&&Math.abs(l.getX()+63.5)<31.5&&Math.abs(l.getZ()-.5)<21.5){
             travel(p,at(-29,0,2));toast(p,"Spectator seats along the sidelines • right-click referee");continue;
         }
         if(r.home!=null){
@@ -1305,12 +1347,12 @@ public class Hop extends JavaPlugin implements Listener {
                 pet(p,r);break;
             }
         }
-        boolean clip=!r.mirror&&stat(p,"hideSelf")==1;
+        boolean clip=!r.mirror&&stat(p,"showAnimal")==0;
         if(clip!=r.clipped){r.clipped=clip;visibility(p,p);}
         Location pose=body(p),prev=r.mob.getLocation();
         if(r.seat==null&&!r.mirror&&r.mob instanceof Rabbit&&p.isOnGround()){
             if(r.last!=null&&l.distanceSquared(r.last)>.001&&t-r.hop>=10){r.hop=t;r.mob.playEffect(EntityEffect.RABBIT_JUMP);}
-            int age=t-r.hop;if(age<8)pose.add(0,.135*Math.sin(Math.PI*age/8),0);
+
         }
         r.walking=r.last!=null&&l.distanceSquared(r.last)>.0025;trail(p,r,l);r.last=l;
         float delta=(pose.getYaw()-prev.getYaw())%360;
@@ -1358,9 +1400,11 @@ public class Hop extends JavaPlugin implements Listener {
             put(p,"stored",false);p.kickPlayer("Inventory backup mismatch");return;
         }
     }
-    Run r=new Run();users.put(p,r);r.kind=getConfig().getString(k(p)+"species","RABBIT");
+    Run r=new Run();users.put(p,r);r.clipped=stat(p,"showAnimal")==0;r.kind=getConfig().getString(k(p)+"species","RABBIT");
     models.addEntry(p.getName());p.setInvisible(true);p.setCollidable(false);p.setFoodLevel(20);p.getAttribute(Attribute.SCALE).setBaseValue(.57);
     lobby(p);welcomePack(p);
+    p.sendMessage("§aFirst person hides your own animal by default. §fUse /pet view with F5 to toggle your animal.");
+    if(designer(p))p.sendMessage("§bIsland inspection • /pet fly [1–5] • /pet fly off • /pet dev 10");
     if(!chosen(p))Bukkit.getScheduler().runTaskLater(this,()->{if(users.get(p)==r&&!chosen(p)&&r.preview<0)choose(p);},40);
  }
  @EventHandler public void capacity(PlayerLoginEvent e){
@@ -1371,7 +1415,7 @@ public class Hop extends JavaPlugin implements Listener {
  @EventHandler public void join(PlayerJoinEvent e){login(e.getPlayer());}
  void leave(Player p){
     Run r=users.get(p);if(r==null)return;
-    plaza.close(r);plaza.silence(r);p.sendExperienceChange(p.getExp(),p.getLevel());
+    landSurvey(p,r);plaza.close(r);plaza.silence(r);p.sendExperienceChange(p.getExp(),p.getLevel());
     if(r.ride>=0)village.unload(p,r);
     adventure.clear(r);stand(r);arcade.cancel(p);if(r.match!=null)r.match.leave(p);
     for(Player viewer:users.keySet())if(viewer!=p){viewer.showEntity(this,p);p.showEntity(this,viewer);}
@@ -1395,7 +1439,7 @@ public class Hop extends JavaPlugin implements Listener {
     if(!getConfig().contains("player-limit")){getConfig().set("player-limit",0);saveConfig();}
     watch.until=getConfig().getLong("sillyUntil",0);
     Wilds wild=new Wilds();land.prepare(wild);
-    w=new WorldCreator("heartwood_sky3").generator(wild).biomeProvider(new SkyColors()).generateStructures(false).createWorld();
+    w=new WorldCreator("heartwood_sky4").generator(wild).biomeProvider(new SkyColors()).generateStructures(false).createWorld();
     w.setSpawnLocation(0,100,6);
     w.setGameRule(GameRule.DO_FIRE_TICK,false);
     w.setGameRule(GameRule.DO_MOB_LOOT,false);

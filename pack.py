@@ -106,59 +106,6 @@ for animal,(w,l,h,g,a,b,r,head) in {
             if design=='skipper':
                 for j in range(3):robe.append((X,-.05-j*.041,l*.27,.067,.019,l*.3,trim))
         model(design,robe)
-    # The visible animal and its clothes use the same item renderer and root.
-    top,eye,nose,headZ,back={
-      'cat':(.447,.355,.42,.349,.354),'chicken':(.681,.571,.265,.184,.432),
-      'fox':(.459,.363,.439,.325,.405),'rabbit':(.563,.466,.31,.212,.408),
-      'frog':(.564,.462,.293,.123,.443),'wolf':(.56,.452,.394,.339,.518),'pig':(.567,.421,.522,.384,.55)}[animal]
-    colors={'cat':['orange_terracotta','orange_concrete','mushroom_stem','gray_concrete','white_concrete','black_terracotta'],
-      'wolf':['light_gray_concrete','white_concrete','terracotta','gray_terracotta','light_gray_terracotta'],
-      'fox':['orange_concrete','white_concrete'],'rabbit':['brown_terracotta','white_concrete','black_terracotta','yellow_terracotta','light_gray_concrete'],
-      'frog':['orange_terracotta','white_terracotta','lime_terracotta'],'pig':['pink_terracotta'],'chicken':['white_concrete']}[animal]
-    for tone,fur in enumerate(colors):
-        white='white_concrete'
-        leg=max(.054,back-h*1.39)
-        low=eye-(top-eye)*1.09
-        front=nose-.016
-        rear=min(headZ-head*.46,l*.4-.045)
-        face=[(0,leg,-.037,w-.006,back-leg,l,fur),(0,low,(rear+front)/2,head,top-low,front-rear,fur),
-              (0,leg+.012,l*.42,w*.74,(back-leg)*.66,.057,white)]
-        for s in [-1,1]:
-            ex=s*g/2
-            face.extend([(ex,eye-.03,front,.038,.065,.014,ink),(ex-.006,eye+.008,front+.009,.018,.022,.008,white)])
-            if animal in ('cat','fox','wolf','rabbit'):
-                eh=.156 if animal=='rabbit' else .07
-                face.extend([(s*head*.36,top-.014,headZ,head*.25,eh,.056,fur),
-                    (s*head*.36,top-.003,headZ+.03,head*.115,eh*.69,.008,'pink_terracotta')])
-            if animal=='cat':
-                for j in range(2):face.append((s*w*.49,back-.064,-.12+.065*j,.013,.065,.023,'brown_terracotta'))
-        if animal=='chicken':
-            face.extend([(0,eye-.066,front+.024,.14,.055,.066,'yellow_concrete'),(0,top,headZ,.03,.054,.098,'red_concrete'),(0,low-.035,front,.051,.053,.045,'red_concrete')])
-        elif animal=='frog':
-            face.append((0,low+.04,front,.32,.014,.016,'brown_concrete'))
-            for s in [-1,1]:face.append((s*.22,leg-.02,-.11,.14,.109,.18,fur))
-        elif animal=='pig':
-            face.append((0,low+.023,front+.023,.153,.084,.056,'pink_concrete'))
-            for s in [-1,1]:face.append((s*.041,low+.047,front+.054,.025,.032,.011,'brown_concrete'))
-        else:
-            face.extend([(0,low+.008,front+.02,head*.52,.064,.079,white),(0,low+.041,front+.063,.05,.035,.022,ink if animal!='rabbit' else 'pink_terracotta')])
-        if animal!='frog':
-            tail=.14 if animal=='fox' else .068
-            for j in range(1 if animal in ('pig','rabbit','chicken') else 3):
-                face.append((0,back-.108+j*.049,-l*.5-.058-j*.063,tail,tail,.096,white if j==2 or animal=='rabbit' else fur))
-        for frame in range(4):
-            shape=list(face)
-            for s in [-1,1]:
-                for d in ([1] if animal=='chicken' else [-1,1]):
-                    shift=(1 if frame==1 else -1 if frame==2 else 0)*s*d
-                    lift=max(0,shift)*.044
-                    width=min(.107,w*.32)
-                    Z=(l*.31*d-.037 if animal!='chicken' else -.02)+shift*.044
-                    if frame==3 and d<0:Z+=.063
-                    shape.extend([(s*w*.29,lift,Z,width,leg-lift+.016,width,fur if animal!='chicken' else 'yellow_concrete'),
-                       (s*w*.29,lift,Z+.017,width+.014,.052,width+.043,white if animal not in ('frog','chicken') else fur)])
-                    if frame==3 and d<0:shape.append((s*w*.32,0,Z-.051,width*1.46,leg+.014,width*1.81,fur))
-            model('pet'+str(tone)+'f'+str(frame),shape)
     model('shades',frames)
 
 make('acorn',[(0,-6,0,6,2,6,'brown_terracotta'),(0,-4,0,9,7,9,'orange_terracotta'),(0,3,0,12,3,12,'dark_oak_planks'),(0,6,0,2,2,2,'spruce_planks'),(3,6,0,4,1,3,'lime_terracotta')])
@@ -218,7 +165,7 @@ for path,data in list(assets.items()):
     if name in ['football','vacuum','acorn']:continue
     scale=2.5 if name.startswith(('rose_','shades_','winter_','coat_','mage_','ranger_','skipper_')) else .78
     data['display']={'gui':{'rotation':[20,145,0],'translation':[0,0 if scale>1 else -2,0],'scale':[scale]*3}}
-with zipfile.ZipFile('Grove-4.zip','w',zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile('Grove-5.zip','w',zipfile.ZIP_DEFLATED) as z:
     for file,data in assets.items():
         z.writestr(zipfile.ZipInfo(file,(2026,1,1,0,0,0)),json.dumps(data,separators=(',',':')),compress_type=zipfile.ZIP_DEFLATED)
-print(hashlib.sha1(Path('Grove-4.zip').read_bytes()).hexdigest())
+print(hashlib.sha1(Path('Grove-5.zip').read_bytes()).hexdigest())

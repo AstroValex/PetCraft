@@ -40,6 +40,23 @@ final class Wilds extends ChunkGenerator {
  static double dist(int x,int z,int a,int b){double dx=x-a,dz=z-b;return Math.sqrt(dx*dx+dz*dz);}
  static int hub(int x,int z){return Math.max(Math.max(-103-x,x-138),Math.max(-72-z,z-96));}
  static double vent(int x,int z){return dist(x,z,-55,205);}
+ // Positive on land. Rounded corners and overlapping noise carve the coastline.
+ static double shore(int x,int z){
+    int a=Math.abs(x),b=Math.abs(z),outer=Math.max(a,b);
+    if(outer<235)return EDGE-outer;
+    return EDGE+2-outer-.64*Math.max(0,Math.min(a,b)-234)+11*noise(x+9,z,35)+4*noise(x,z-27,11);
+ }
+ static int along(int x,int z){return Math.abs(x)>Math.abs(z)?z:x;}
+ static int radial(int x,int z){return Math.max(Math.abs(x),Math.abs(z));}
+ static double channel(int x,int z){
+    return Math.abs(along(x,z)-43-2.6*Math.sin(radial(x,z)*.12));
+ }
+ static boolean falls(int x,int z){
+    return radial(x,z)>=259&&channel(x,z)<5+1.4*noise(x,z,6);
+ }
+ static int keel(int x,int z,double gap,int surfaceY){
+    return (int)Math.round(61+smooth((32-gap)/32)*(surfaceY-68)+noise(x,z,8)*3);
+ }
  static int height(int x,int z){
     int margin=hub(x,z);if(margin<=0)return 99;
     double h=103+noise(x,z,67)*10+noise(x,z,27)*4+noise(x,z,12)*1.4;
@@ -63,6 +80,16 @@ final class Wilds extends ChunkGenerator {
         if(radius>11&&radius<38&&Math.abs(x+55)>3)cone+=noise(x,z,8)*3;
         h=cone+(h-cone)*smooth((radius-41)/27.);
     }
+    if(radial(x,z)>235){
+        double gap=shore(x,z);
+        double edge=101+noise(x,z,19)*4+noise(x+31,z,7)*1.6;
+        h+= (edge-h)*smooth((39-gap)/35);
+        if(radial(x,z)>242&&channel(x,z)<31){
+            double mix=smooth((radial(x,z)-242)/17.)*smooth((31-channel(x,z))/15.);
+            h+=(104-h)*mix;
+        }
+        if(d<20&&exists(cx,cz))h=105+(h-105)*smooth((d-15)/5);
+    }
     return Math.max(80,(int)Math.round(h));
  }
  static int[] near(int x,int z,java.util.function.BiPredicate<Integer,Integer> seen){
@@ -78,7 +105,7 @@ final class Wilds extends ChunkGenerator {
  static boolean exists(int a,int b){
     if(Math.abs(a)>3||Math.abs(b)>3||a==0&&b==0)return false;
     int x=pointX(a,b),z=pointZ(a,b);
-    if(hub(x,z)<37||vent(x,z)<81)return false;
+    if(hub(x,z)<37||vent(x,z)<81||shore(x,z)<20)return false;
     for(int[] s:sites)if(dist(x,z,s[0],s[1])<73)return false;
     return true;
  }
@@ -94,7 +121,7 @@ final class Wilds extends ChunkGenerator {
  void draw(int x,int y,int z,Material m){
     drawings.computeIfAbsent(key(x>>4,z>>4),k->new ArrayList<>()).add(new Tile(x&15,100+y,z&15,m));
  }
- public int getBaseHeight(WorldInfo info,Random rnd,int x,int z,HeightMap type){return Math.max(SEA,height(x,z))+1;}
+ public int getBaseHeight(WorldInfo info,Random rnd,int x,int z,HeightMap type){double gap=shore(x,z);return gap< -8?0:falls(x,z)?104:gap<0?0:Math.max(SEA,height(x,z))+1;}
  public void generateNoise(WorldInfo info,Random random,int cx,int cz,ChunkData data){
     int x0=cx*16,z0=cz*16;
     if(x0< -7900){
@@ -113,23 +140,34 @@ final class Wilds extends ChunkGenerator {
 
     for(int i=0;i<16;i++)for(int j=0;j<16;j++){
         int x=x0+i,z=z0+j,y=height(x,z),k=area(x,z),n=hash(x,z);
-        int rim=Math.max(Math.abs(x),Math.abs(z));
-        if(rim>EDGE+5+noise(x,z,14)*4)continue;
-        int base=62+(int)(Math.max(0,rim-281)*.41);
-        data.setBlock(i,base,j,BEDROCK);
-        data.setRegion(i,base+1,j,i+1,75,j+1,rim>274?END_STONE:STONE);
+        double gap=shore(x,z);
+        if(gap<0){
+            if(gap>=-8&&falls(x,z)){
+                int foot=10+n%12;
+                data.setRegion(i,foot,j,i+1,104,j+1,WATER);
+                if(n%9==0)data.setBlock(i,foot-1,j,SEA_LANTERN);
+            }
+            continue;
+        }
+        int base=keel(x,z,gap,y);
+        data.setBlock(i,base,j,gap>24?BEDROCK:n%4==0?MOSSY_COBBLESTONE:TUFF);
+        if(falls(x,z)){
+            data.setRegion(i,base+1,j,i+1,101,j+1,PRISMARINE);
+            data.setBlock(i,100,j,n%11==0?SEA_LANTERN:PRISMARINE_BRICKS);
+            data.setRegion(i,101,j,i+1,104,j+1,WATER);
+            continue;
+        }
         boolean volcano=vent(x,z)<43;
         boolean path=!volcano&&hub(x,z)>0&&road(x,z);
-        data.setRegion(i,75,j,i+1,y-3,j+1,STONE);
+        data.setRegion(i,base+1,j,i+1,y-3,j+1,gap<24?(n%3==0?ANDESITE:TUFF):STONE);
         data.setRegion(i,y-3,j,i+1,y,j+1,k==3?DEEPSLATE:DIRT);
         int fringe=hub(x,z);
         int tint=area(x+n%19-9,z+(n/23)%19-9);
         boolean meadow=fringe< -11||fringe<12&&fringe<noise(x,z,12)*9+(n%9-4);
         Material surface=y<=SEA?SAND:meadow?GRASS_BLOCK:floor[tint];
-        if(rim>=EDGE-3+(int)(noise(x,z,13)*3)){
-            surface=n%8==0?SEA_LANTERN:END_STONE_BRICKS;
-            y=Math.max(y,99);data.setRegion(i,75,j,i+1,y,j+1,END_STONE);
-            path=false;
+        if(gap<26){
+            surface=n%4==0?MOSS_BLOCK:GRASS_BLOCK;path=false;
+            if(n%7==0)data.setBlock(i,y+1,j,n%2==0?FERN:OXEYE_DAISY);
         }
         if(volcano){
             double rad=vent(x,z);
@@ -144,7 +182,7 @@ final class Wilds extends ChunkGenerator {
         if(y<SEA)data.setRegion(i,y+1,j,i+1,SEA+1,j+1,WATER);
         if(path&&y>SEA&&n%73==0)data.setBlock(i,y,j,OCHRE_FROGLIGHT);
         if(y<SEA&&!path&&y>=SEA-3&&n%17==0)data.setBlock(i,SEA+1,j,LILY_PAD);
-        if(!volcano&&y>SEA&&!path&&hub(x,z)>1&&n%5==0&&dist(x,z,sites[k][0],sites[k][1])>35){
+        if(gap>=26&&!volcano&&y>SEA&&!path&&hub(x,z)>1&&n%5==0&&dist(x,z,sites[k][0],sites[k][1])>35){
             Material plant=switch(k){
                 case 2 -> n%2==0?RED_MUSHROOM:BROWN_MUSHROOM;
                 case 3 -> n%3==0?AMETHYST_CLUSTER:SMALL_AMETHYST_BUD;
@@ -162,7 +200,7 @@ final class Wilds extends ChunkGenerator {
     for(int a=Math.floorDiv(x0-6,10);a<=Math.floorDiv(x0+21,10);a++)
     for(int b=Math.floorDiv(z0-6,10);b<=Math.floorDiv(z0+21,10);b++){
         int n=hash(a,b),x=a*10+2+n%6,z=b*10+2+(n/9)%6;
-        if(Math.max(Math.abs(x),Math.abs(z))>290||vent(x,z)<47||n%5==0||Math.abs(x)<47&&z>=95&&z<131||hub(x,z)<6||road(x,z)||road(x-2,z)||road(x+2,z)||road(x,z-2)||road(x,z+2))continue;
+        if(shore(x,z)<12||radial(x,z)>240&&channel(x,z)<27||vent(x,z)<47||n%5==0||Math.abs(x)<47&&z>=95&&z<131||hub(x,z)<6||road(x,z)||road(x-2,z)||road(x+2,z)||road(x,z-2)||road(x,z+2))continue;
         int y=height(x,z);if(y<=SEA)continue;
         int k=area(x,z);if(dist(x,z,sites[k][0],sites[k][1])<44)continue;
         if(exists(cell(x),cell(z))&&dist(x,z,pointX(cell(x),cell(z)),pointZ(cell(x),cell(z)))<19)continue;
@@ -194,6 +232,26 @@ final class Wilds extends ChunkGenerator {
     }
     for(int a=cell(x0-18);a<=cell(x0+33);a++)for(int b=cell(z0-18);b<=cell(z0+33);b++)
         if(exists(a,b))p.relic(pointX(a,b),pointZ(a,b),hash(a,b)%5);
+    // Four river crossings with paired lookout arches and hanging lamps.
+    for(int side=0;side<4;side++){
+        int a=side%2==0?1:0,b=1-a,sign=side<2?1:-1;
+        if(Math.abs(x0+8-(a*sign*275+b*43))>36||Math.abs(z0+8-(b*sign*275+a*43))>36)continue;
+        for(int u=-11;u<=11;u++)for(int v=-2;v<=2;v++){
+            int x=a*sign*(272+v)+b*(43+u),z=b*sign*(272+v)+a*(43+u);
+            p.set(x,104,z,Math.abs(v)==2?STRIPPED_SPRUCE_LOG:CHERRY_PLANKS);
+            if(Math.abs(v)<2)p.box(x,105,z,x,108,z,AIR);
+            if(Math.abs(v)==2){
+                p.set(x,105,z,SPRUCE_FENCE);
+                if(Math.abs(u)==9){
+                    p.box(x,101,z,x,109,z,SPRUCE_LOG);p.set(x,110,z,OCHRE_FROGLIGHT);
+                }else if(u%5==0)p.set(x,106,z,LANTERN);
+            }
+            if(Math.abs(u)==9)p.set(x,109,z,DARK_PRISMARINE);
+            if(u==0&&v==2){
+                p.set(x,105,z,NOTE_BLOCK);p.set(x,106,z,AIR);
+            }
+        }
+    }
     var detail=drawings.get(key(cx,cz));
     if(detail!=null)for(Tile q:detail)data.setBlock(q.x,q.y,q.z,q.m);
  }

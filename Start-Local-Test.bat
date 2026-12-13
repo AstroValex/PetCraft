@@ -1,12 +1,12 @@
 @echo off
 cd /d "%~dp0"
 if not exist paper.jar goto missing
-if not exist Grove-4.zip goto missing
+if not exist Grove-5.zip goto missing
 if not exist PetCraft.jar goto missing
 if exist "%APPDATA%\.minecraft\resourcepacks\" (
-  if not exist "%APPDATA%\.minecraft\resourcepacks\Grove-4.zip" copy /b Grove-4.zip "%APPDATA%\.minecraft\resourcepacks\Grove-4.zip"
+  if not exist "%APPDATA%\.minecraft\resourcepacks\Grove-5.zip" copy /b Grove-5.zip "%APPDATA%\.minecraft\resourcepacks\Grove-5.zip"
 )
-echo Enable Grove-4 in Minecraft Resource Packs and use /pet pack after joining.
+echo Enable Grove-5 in Minecraft Resource Packs and use /pet pack after joining.
 java -Dpetcraft.local=true -cp . PetCraftUpdate
 if errorlevel 1 goto failed
 java -Dpetcraft.manualPack=true -Xms1G -Xmx3G -jar paper.jar --nogui

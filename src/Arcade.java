@@ -27,7 +27,7 @@ final class Arcade {
  final ItemDisplay[] trophies=new ItemDisplay[3];
  boolean joinHost(Player p,Entity target){
     if(target==referee){queue(p,0);return true;}
-    for(int i=0;i<3;i++)if(target==hosts[i]){queue(p,i);return true;}
+    for(int i=1;i<3;i++)if(target==hosts[i]){queue(p,i);return true;}
     return false;
  }
  void setup(){
@@ -39,11 +39,13 @@ final class Arcade {
     referee.setCustomName("§eCoach Sunny • join Pawball");referee.setCustomNameVisible(true);h.props.add(referee);
     pitchBoard=h.w.spawn(h.at(-29,3,0),TextDisplay.class);pitchBoard.setBillboard(Display.Billboard.CENTER);pitchBoard.setPersistent(false);h.props.add(pitchBoard);
     var scale=pitchBoard.getTransformation();scale.getScale().set(1.7f);pitchBoard.setTransformation(scale);
-    for(int i=0;i<3;i++){
+    for(int i=1;i<3;i++){
         int x=h.land.gx(i);
-        ArmorStand host=hosts[i]=h.actor(h.at(x-2,0,14),ArmorStand.class,1.26);
+        ArmorStand host=hosts[i]=h.actor(h.at(x,0,14),ArmorStand.class,1.26);
         h.props.add(host);host.setArms(true);host.setBasePlate(false);
-        host.getEquipment().setHelmet(new ItemStack(new Material[]{CREEPER_HEAD,PIGLIN_HEAD,SNOW_BLOCK}[i]));
+        host.getEquipment().setHelmet(new ItemStack(i==1?PIGLIN_HEAD:CARVED_PUMPKIN));
+        host.getEquipment().setItemInMainHand(new ItemStack(i==1?COOKIE:SNOWBALL));
+        host.setCustomName(i==1?"§6Chef Crumble":"§bCoach Flurry");host.setCustomNameVisible(true);
         for(Material m:new Material[]{LEATHER_CHESTPLATE,LEATHER_LEGGINGS,LEATHER_BOOTS}){
             var it=new ItemStack(m);var meta=(org.bukkit.inventory.meta.LeatherArmorMeta)it.getItemMeta();
             meta.setColor(m==LEATHER_LEGGINGS?Color.WHITE:new Color[]{Color.LIME,Color.ORANGE,Color.AQUA}[i]);
@@ -55,7 +57,7 @@ final class Arcade {
         prize.setItemStack(token);prize.setPersistent(false);prize.setTeleportDuration(2);h.props.add(prize);
         boards[i]=h.w.spawn(h.at(x,4,14),TextDisplay.class);
         boards[i].setPersistent(false);boards[i].setBillboard(Display.Billboard.CENTER);h.props.add(boards[i]);
-        var tr=boards[i].getTransformation();tr.getScale().set(2.85f);boards[i].setTransformation(tr);
+        boards[i].setBackgroundColor(Color.fromARGB(235,19,32,47));boards[i].setBrightness(new Display.Brightness(15,15));var tr=boards[i].getTransformation();tr.getScale().set(1.65f);boards[i].setTransformation(tr);
     }
  }
  boolean occupied(){return live.stream().anyMatch(m->m.cx==-64);}
@@ -100,12 +102,14 @@ final class Arcade {
     schedulePitch();
     if(h.t%10==0)pitchBoard.setText("§a§l"+label(0)+"\n§fRight-click referee • join / leave");
     for(int i=0;i<3;i++){
+        if(i>0){
         if(h.t%10==0)boards[i].setText("§6§l"+label(i)+"\n§fRight-click the host");
         if(h.users.keySet().stream().anyMatch(p->p.getWorld()==h.w&&p.getLocation().distanceSquared(h.at(84,0,14))<3600)){
             double phase=h.t*.105+i;Location l=h.at(h.land.gx(i)-1,.48+Math.abs(Math.sin(phase))*1.33,15);
             l.setYaw(h.t*4%360);trophies[i].teleport(l);
             hosts[i].setRightArmPose(new org.bukkit.util.EulerAngle(-2.45,0,.55*Math.sin(phase)));
             if(h.t%8==0)h.w.spawnParticle(i==2?Particle.SNOWFLAKE:Particle.WAX_ON,l,4,.3,.24,.3,.01);
+        }
         }
         if(start[i]==0||h.t<start[i])continue;
         int slot=0;Set<Integer> taken=new HashSet<>();for(Match m:live)taken.add(m.slot);

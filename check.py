@@ -2,20 +2,16 @@
 import hashlib, json, re, subprocess, zipfile, tempfile
 from pathlib import Path
 h=Path("src/Hop.java").read_text()
-assert hashlib.sha1(Path("Grove-4.zip").read_bytes()).hexdigest() in h
-with zipfile.ZipFile("Grove-4.zip") as z:
+assert hashlib.sha1(Path("Grove-5.zip").read_bytes()).hexdigest() in h
+with zipfile.ZipFile("Grove-5.zip") as z:
     for p in z.namelist():json.loads(z.read(p))
     for name in ("acorn","cookie","football","flower","vacuum","left","right","nightcap","royal","crystal","cap","halo","lotus","sprout","bee_left","frost_right","orchid_left","book","feather","bundle"):
         assert 'assets/petcraft/items/'+name+'.json' in z.namelist()
     for species in 'rabbit cat fox chicken wolf pig frog'.split():
-        for item in ('coat','shades','rose','winter','mage','ranger','skipper','pet0f0','pet0f3'):
+        for item in ('coat','shades','rose','winter','mage','ranger','skipper'):
             name='assets/petcraft/models/item/'+item+'_'+species+'.json'
             assert json.loads(z.read(name))['elements']
-    for species,tones in dict(rabbit=5,cat=6,fox=2,chicken=1,wolf=5,pig=1,frog=3).items():
-        for tone in range(tones):
-            for frame in range(4):
-                path=f"assets/petcraft/models/item/pet{tone}f{frame}_{species}.json"
-                assert len(json.loads(z.read(path))['elements'])>=10
+    assert not any(re.search(r'/pet[0-9]+f[0-9]+_',path) or '/textures/entity/' in path for path in z.namelist())
     print('Pack references, geometry, metadata and SHA-1 passed')
 # Standalone test of both production geometry methods. Substitute a bounded numeric
 # ChunkData so a running Minecraft server is not required to exercise the generator.
@@ -98,7 +94,10 @@ s+='''
         if(col[99]==0||col[99]==WATER||col[100]!=AIR||col[101]!=AIR)throw new AssertionError("field "+x+","+z);
     }
     if(grid[96][73][101]!=CHISELED_COPPER)throw new AssertionError("home lift");
-    System.out.println("Two shops, lifts, referee, four arcade crossings and public pitch passed");
+    for(int dx=-28;dx<=28;dx+=7)for(int z=-18;z<=18;z+=6)
+        if(grid[32+dx][80+z][103]!=LIGHT)throw new AssertionError("missing pitch light");
+    for(int station:new int[]{60,108})if(!seen[96+station][95])throw new AssertionError("station inaccessible");
+    System.out.println("Maple, lifts, referee, open stations and 63 field lights passed");
     System.out.println("Hub routes, 3 piers and 7 landmarks passed");
     // Walk the ring in both directions, checking the landing, seats and all four views.
     seen=new boolean[240][192];q.add(96105);
@@ -179,18 +178,40 @@ s+='''
         for(int y=171;y<=196;y++)if(col[y]==AIR)throw new AssertionError("loft chain gap "+y);
     }
     System.out.println("Sky edge, library aisles and loft chain anchors passed");
-    int tested=0;
-    for(int a=-19;a<19;a++)for(int b=-19;b<19;b++){
+    int tested=0,voidTiles=0,green=0;int[] waterfalls=new int[4];
+    for(int a=-21;a<21;a++)for(int b=-21;b<21;b++){
         Arrays.fill(d.blocks,0);w.generateNoise(null,null,a,b,d);
         for(int i=0;i<256;i++){
             int x=a*16+i/16,z=b*16+i%16,dist=Math.max(Math.abs(x),Math.abs(z));
-            if(dist>EDGE)continue;
-            int base=62+(int)(Math.max(0,dist-281)*.41);
-            for(int y=base;y<=75;y++)if(d.blocks[i*256+y]==AIR)throw new AssertionError("missing foundation "+x+","+z);
-            if(d.blocks[i*256+base]!=BEDROCK)throw new AssertionError("missing bedrock");
+            double gap=shore(x,z);
+            if(gap<0){
+                voidTiles++;
+                if(gap>=-8&&falls(x,z)){
+                    for(int y=24;y<=103;y++)if(d.blocks[i*256+y]!=WATER)throw new AssertionError("broken waterfall");
+                    waterfalls[Math.abs(x)>Math.abs(z)?x<0?0:1:z<0?2:3]++;
+                }else if(d.blocks[i*256+99]!=AIR)throw new AssertionError("island overhang "+x+","+z);
+                continue;
+            }
+            int base=keel(x,z,gap,height(x,z));
+            if(d.blocks[i*256+base]==AIR||gap>24&&d.blocks[i*256+base]!=BEDROCK)throw new AssertionError("foundation");
+            for(int y=base;y<=Math.min(height(x,z)-4,96);y++)if(d.blocks[i*256+y]==AIR)throw new AssertionError("missing foundation "+x+","+z);
+            if(gap<6&&(d.blocks[i*256+height(x,z)]==GRASS_BLOCK||d.blocks[i*256+height(x,z)]==MOSS_BLOCK))green++;
         }
         tested++;
     }
+    for(int column:waterfalls)if(column<25)throw new AssertionError("missing cascade "+column);
+    if(green<6000||voidTiles<50000)throw new AssertionError("coastline");
+    for(int s=0;s<4;s++){
+        int x=s%2==0?(s<2?274:-274):43,z=s%2==1?(s<2?274:-274):43;
+        Arrays.fill(d.blocks,0);w.generateNoise(null,null,x>>4,z>>4,d);
+        if(d.blocks[(x&15)*4096+(z&15)*256+105]!=NOTE_BLOCK)throw new AssertionError("cascade music");
+    }
+    for(int s=0;s<4;s++)for(int u=-11;u<=11;u++){
+        int x=s%2==0?(s<2?272:-272):43+u,z=s%2==1?(s<2?272:-272):43+u;
+        Arrays.fill(d.blocks,0);w.generateNoise(null,null,x>>4,z>>4,d);int id=(x&15)*4096+(z&15)*256;
+        if(d.blocks[id+104]!=CHERRY_PLANKS||d.blocks[id+105]!=AIR||d.blocks[id+106]!=AIR)throw new AssertionError("bridge "+s+" "+u);
+    }
+    System.out.println("Waterfalls "+Arrays.toString(waterfalls)+", four bridges, "+green+" green rim blocks");
     for(int k=0;k<7;k++){
         int[][][] targets={{{-12,9,AIR}},{{-29,-9,BEE_NEST},{26,-16,BEE_NEST},{11,31,BEE_NEST}},
         {{-29,-9,NOTE_BLOCK},{26,-16,NOTE_BLOCK},{11,31,NOTE_BLOCK}},{{3,-16,BARREL}},

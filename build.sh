@@ -9,6 +9,6 @@ cp plugin.yml "$out"
 (cd "$out" && zip -qr - hop plugin.yml)>PetCraft.jar
 python3 check.py
 python3 test_rounds.py
-zip -q -j PetCraft-Repair.zip PetCraft.jar PetCraftUpdate.class
-zip -q -j PetCraft-Windows.zip PetCraft.jar PetCraftUpdate.class Start-PetCraft.bat Start-Local-Test.bat Grove-4.zip READ-ME.txt
+zip -FS -q -j PetCraft-Repair.zip PetCraft.jar PetCraftUpdate.class
+zip -FS -q -j PetCraft-Windows.zip PetCraft.jar PetCraftUpdate.class Start-PetCraft.bat Start-Local-Test.bat Grove-5.zip READ-ME.txt
 sha256sum PetCraft.jar > PetCraft.jar.sha256

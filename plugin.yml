@@ -1,6 +1,6 @@
 name: HopAround
 main: hop.Hop
-version: 2.8.0
+version: 2.9.0
 api-version: '1.21.4'
 commands:
   petbook:

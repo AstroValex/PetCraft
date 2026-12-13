@@ -32,11 +32,12 @@ final class Plaza implements Listener {
  void start(){
     theme(Math.max(0,seasons.indexOf(h.getConfig().getString("festival","blossom"))));
     for(int s:new int[]{-1,1}){
-        LivingEntity host=s<0?h.actor(h.at(-6,0,0),Fox.class,1.42):h.actor(h.at(6,0,0),Cat.class,1.68);
-        hosts.put(host,s<0);h.props.add(host);
-        host.setCustomName(s<0?"§6Maple • All styles":"§dMimi • My outfits");host.setCustomNameVisible(true);
-        host.setRotation(0,0);
-        h.sign(6*s,2,-2,s<0?"§6ACORN MARKET":"§dWARDROBE");
+        if(s<0){
+            Fox host=h.actor(h.at(-6,0,0),Fox.class,1.42);
+            hosts.put(host,true);h.props.add(host);
+            host.setCustomName("§6Maple • shop & outfits");host.setCustomNameVisible(true);host.setRotation(0,0);
+        }
+        h.sign(6*s,2,-2,s<0?"§6MAPLE’S MARKET":"§dMY OUTFITS • click a mannequin");
         for(int j=-1;j<=1;j++){
             ArmorStand a=h.actor(h.at(6*s+j,1,-4),ArmorStand.class,.86);a.setBasePlate(false);a.setArms(true);
             a.getEquipment().setHelmet(new org.bukkit.inventory.ItemStack(j==0?GOLDEN_HELMET:j<0?LEATHER_HELMET:DIAMOND_HELMET));
