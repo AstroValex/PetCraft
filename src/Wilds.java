@@ -8,8 +8,8 @@ import static org.bukkit.Material.*;
 
 /** Pure, deterministic terrain. Generation never reads a live chunk or touches another chunk. */
 final class Wilds extends ChunkGenerator {
- static final int EDGE=2560, SEA=98;
- static final int[][] sites={{-624,-340},{-1664,1152},{-1840,-1480},{-260,-1232},{624,-2112},{1860,-1152},{1200,1472}};
+ static final int EDGE=300, SEA=98;
+ static final int[][] sites={{-205,-32},{-174,178},{-158,-190},{12,-225},{195,-163},{224,61},{67,221}};
  static final String[] names={"Whispering Woods","Honeyveil","Mushroom Glen","Crystal Depths","Frostpeak","Moonfall","Lilywater"};
  static final Material[] floor={MOSS_BLOCK,GRASS_BLOCK,PODZOL,TUFF,SNOW_BLOCK,MOSS_BLOCK,GRASS_BLOCK};
  static final Material[] bark={DARK_OAK_LOG,OAK_LOG,MUSHROOM_STEM,DEEPSLATE_BRICKS,SPRUCE_LOG,WARPED_STEM,MANGROVE_LOG};
@@ -26,7 +26,7 @@ final class Wilds extends ChunkGenerator {
     return (((1-u)*hash(a,b)+u*hash(a+1,b))*(1-v)+((1-u)*hash(a,b+1)+u*hash(a+1,b+1))*v)/1073741824.-1;
  }
  static int area(int x,int z){
-    double a=x+noise(x,z,217)*110,b=z+noise(z,x,211)*110;
+    double a=x+noise(x,z,65)*23,b=z+noise(z,x,63)*23;
     double best=Double.MAX_VALUE;int k=0;
     for(int i=0;i<sites.length;i++){
         double dx=a-sites[i][0],dz=b-sites[i][1],d=dx*dx+dz*dz;
@@ -37,52 +37,41 @@ final class Wilds extends ChunkGenerator {
  static int hub(int x,int z){return Math.max(Math.max(-80-x,x-138),Math.max(-72-z,z-96));}
  static int height(int x,int z){
     int margin=hub(x,z);if(margin<=0)return 99;
-    double h=112+noise(x,z,240)*28+noise(x,z,94)*11+noise(x,z,38)*4+noise(x,z,14)*1.8;
-    double ridge=1-Math.abs(noise(x+90,z,164));
-    h+=smooth((-z-600)/1000.)*ridge*ridge*55;
-    double stream=Math.abs(noise(x-291,z+114,380)+noise(x,z,90)*.09);
-    h=93+(h-93)*smooth((stream-.016)/.17);
-    // Maintain walkable grades on the winding road network, even through mountain country.
-    double gap=roadGap(x,z);
-    if(gap<88){
-        double grade=101+6*noise(x,z,178)+smooth((-z-650)/1200.)*23;
-        h=grade+(h-grade)*smooth((gap-5)/83.);
-    }
-    h=99+(h-99)*smooth(margin/95.);
+    double h=103+noise(x,z,67)*10+noise(x,z,27)*4+noise(x,z,12)*1.4;
+    h+=smooth((-z-70)/175.)*(1-Math.abs(noise(x,z,79)))*18;
+    double stream=Math.abs(noise(x-31,z+21,92)+noise(x,z,31)*.12);
+    h=94+(h-94)*smooth((stream-.025)/.24);
+    h=99+(h-99)*smooth(margin/42.);
     int cx=cell(x),cz=cell(z);
     double d=dist(x,z,pointX(cx,cz),pointZ(cx,cz));
-    if(d<62&&exists(cx,cz))h=105+(h-105)*smooth((d-17)/45);
-    for(int i=0;i<7;i++){
-        int dx=x-sites[i][0],dz=z-sites[i][1];
-        if(Math.abs(dx)<170&&Math.abs(dz)<170)h=99+(h-99)*smooth((Math.sqrt(dx*dx+dz*dz)-39)/130);
+    if(d<37&&exists(cx,cz))h=105+(h-105)*smooth((d-16)/21);
+    for(int[] s:sites){
+        double gap=dist(x,z,s[0],s[1]);
+        if(gap<68)h=99+(h-99)*smooth((gap-38)/30);
     }
     return Math.max(80,(int)Math.round(h));
  }
  static int[] near(int x,int z,java.util.function.BiPredicate<Integer,Integer> seen){
     double best=Double.MAX_VALUE;int[] result=null;
-    for(int i=-7;i<=7;i++)for(int j=-7;j<=7;j++)if(exists(i,j)){
+    for(int i=-3;i<=3;i++)for(int j=-3;j<=3;j++)if(exists(i,j)){
         double d=dist(x,z,pointX(i,j),pointZ(i,j));if(d<best&&!seen.test(i,j)){best=d;result=new int[]{i,j};}
     }
     return result;
  }
- static int cell(int n){return Math.floorDiv(n+160,320);}
- static int pointX(int a,int b){return a*320+hash(a+11,b)%93-46;}
- static int pointZ(int a,int b){return b*320+hash(a,b-12)%93-46;}
+ static int cell(int n){return Math.floorDiv(n+43,86);}
+ static int pointX(int a,int b){return a*86+hash(a+11,b)%13-6;}
+ static int pointZ(int a,int b){return b*86+hash(a,b-12)%13-6;}
  static boolean exists(int a,int b){
-    if(Math.abs(a)>7||Math.abs(b)>7||a==0&&b==0)return false;
+    if(Math.abs(a)>3||Math.abs(b)>3||a==0&&b==0)return false;
     int x=pointX(a,b),z=pointZ(a,b);
-    for(int[] s:sites)if(dist(x,z,s[0],s[1])<210)return false;
+    if(hub(x,z)<37)return false;
+    for(int[] s:sites)if(dist(x,z,s[0],s[1])<88)return false;
     return true;
- }
- static boolean oldCrossing(int x,int z,Material block){
-    if(block!=SPRUCE_PLANKS&&block!=OCHRE_FROGLIGHT)return false;
-    return hub(x,z)>0&&road(x,z)&&height(x,z)<=SEA&&
-        block==(hash(x,z)%73==0?OCHRE_FROGLIGHT:SPRUCE_PLANKS);
  }
  static boolean road(int x,int z){return roadGap(x,z)<2.5;}
  static double roadGap(int x,int z){
     double u=x+32*noise(z,0,143),v=z+28*noise(x,1,127);
-    return Math.min(Math.abs(Math.IEEEremainder(u,320)),Math.abs(Math.IEEEremainder(v,320)));
+    return Math.min(Math.abs(Math.IEEEremainder(u,86)),Math.abs(Math.IEEEremainder(v,86)));
  }
  // A sparse overlay for the Great Tree and seven authored landmarks. Frozen before world creation.
  record Tile(int x,int y,int z,Material m){}
@@ -107,12 +96,14 @@ final class Wilds extends ChunkGenerator {
         if(y<SEA)data.setRegion(i,y+1,j,i+1,SEA+1,j+1,WATER);
         if(path&&y>SEA&&n%73==0)data.setBlock(i,y,j,OCHRE_FROGLIGHT);
         if(y<SEA&&!path&&y>=SEA-3&&n%17==0)data.setBlock(i,SEA+1,j,LILY_PAD);
-        if(y>SEA&&!path&&hub(x,z)>1&&n%11==0){
+        if(y>SEA&&!path&&hub(x,z)>1&&n%5==0){
             Material plant=switch(k){
                 case 2 -> n%2==0?RED_MUSHROOM:BROWN_MUSHROOM;
                 case 3 -> AMETHYST_CLUSTER;
-                case 4 -> SNOW;
+                case 4 -> n%3==0?BLUE_ORCHID:SNOW;
                 case 5 -> n%3==0?WARPED_FUNGUS:ALLIUM;
+                case 1 -> n%2==0?DANDELION:ORANGE_TULIP;
+                case 6 -> n%2==0?PINK_TULIP:AZURE_BLUET;
                 default -> n%3==0?FERN:n%2==0?OXEYE_DAISY:CORNFLOWER;
             };
             data.setBlock(i,y+1,j,plant);

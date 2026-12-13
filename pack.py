@@ -73,12 +73,53 @@ make('acorn',[(0,-6,0,6,2,6,'brown_terracotta'),(0,-4,0,9,7,9,'orange_terracotta
 make('flower',[(0,-1,0,3,3,2,gold)]+[(x,y-1,-.25,2.4,2.4,1.2,'white_concrete') for x,y in [(0,3),(0,-3),(3,0),(-3,0),(2,2),(-2,2),(2,-2),(-2,-2)]])
 make('vacuum',[(0,-4,0,15,4,12,ink),(0,-4,0,12,4,15,ink),(0,0,0,14,2,12,'white_concrete'),(0,0,0,12,2,14,'white_concrete'),(0,2,0,5,1,5,'cyan_concrete')]+[(s*3,-3,d*7.5,1.5,1.5,.3,sky) for s in [-1,1] for d in [-1,1]])
 make('football',[(0,-6,0,12,12,12,'white_concrete'),(0,-3,0,6,6,12.3,ink),(0,-3,0,12.3,6,6,ink),(0,-6.15,0,6,12.3,6,ink)])
-for name in ['feather','book','bundle','compass']:
-    model='minecraft:item/'+('compass_16' if name=='compass' else 'chest' if name=='bundle' else name)
+for name in ['feather','book','bundle','compass','fishing_rod','clock','leather_chestplate','lime_dye']:
+    model='minecraft:item/'+('compass_16' if name=='compass' else 'clock_00' if name=='clock' else 'iron_chestplate' if name=='leather_chestplate' else name)
     assets['assets/petcraft/items/'+name+'.json']=dict(model={'type':'minecraft:select','property':'minecraft:display_context',
         'cases':[{'when':['thirdperson_righthand','thirdperson_lefthand'],'model':{'type':'minecraft:empty'}}],
         'fallback':{'type':'minecraft:model','model':model}})
-with zipfile.ZipFile('Heartwood-1.zip','w',zipfile.ZIP_DEFLATED) as z:
+# Keep the normal inventory and first-person model. The server renders a miniature on the animal.
+for block in 'oak_planks cherry_planks glass bookshelf shroomlight pink_wool bricks spruce_stairs calcite blue_carpet azalea_leaves stripped_spruce_wood sea_lantern red_wool cherry_leaves amethyst_block quartz_block dark_prismarine blue_ice cherry_stairs moss_block end_rod pink_stained_glass stone_bricks cherry_slab'.split():
+    assets['assets/petcraft/items/build_'+block+'.json']=dict(model={'type':'minecraft:select','property':'minecraft:display_context',
+        'cases':[{'when':['thirdperson_righthand','thirdperson_lefthand'],'model':{'type':'minecraft:empty'}}],
+        'fallback':{'type':'minecraft:model','model':'minecraft:block/'+block}})
+assets['assets/petcraft/items/fishing_rod.json']['model']['fallback']={
+    'type':'minecraft:condition','property':'minecraft:fishing_rod/cast',
+    'on_true':{'type':'minecraft:model','model':'minecraft:item/fishing_rod_cast'},
+    'on_false':{'type':'minecraft:model','model':'minecraft:item/fishing_rod'}}
+# Tiny silhouettes with GUI transforms so fitted pieces remain legible in the catalogue.
+def clone(src,dst,replacements):
+    import copy
+    data=copy.deepcopy(assets['assets/petcraft/models/item/'+src+'.json'])
+    for key,tex in data['textures'].items():
+        data['textures'][key]='minecraft:block/'+replacements.get(tex.split('/')[-1],tex.split('/')[-1])
+    assets['assets/petcraft/models/item/'+dst+'.json']=data
+    assets['assets/petcraft/items/'+dst+'.json']=dict(model=dict(type='minecraft:model',model='petcraft:item/'+dst))
+for a in ('cat','chicken','fox','rabbit','frog','wolf','pig'):
+    clone('shades_'+a,'rose_'+a,{ink:'magenta_concrete',gold:'pink_concrete'})
+    clone('coat_'+a,'winter_'+a,{'red_terracotta':'light_blue_concrete','red_concrete':'blue_concrete',gold:'diamond_block'})
+for side in ('left','right'):
+    clone(side,'frost_'+side,{navy:'blue_ice','cyan_concrete':'white_concrete',gold:'packed_ice'})
+    clone(side,'bee_'+side,{navy:'yellow_concrete',sky:ink,'cyan_concrete':'honeycomb_block',gold:ink})
+    clone(side,'orchid_'+side,{navy:'purple_concrete',sky:'pink_concrete','cyan_concrete':'magenta_concrete'})
+for name,trim,stone in [('royal',gold,'emerald_block'),('crystal','amethyst_block','diamond_block')]:
+    p=[]
+    for s in (-1,1):
+        p.extend([(s*5,0,0,1,1.6,10,trim),(0,0,s*5,11,1.6,1,trim)])
+        for x in (-4,0,4):
+            p.extend([(x,1.5,s*5,1.6,2 if x else 3,1,trim),(x,3.5 if x else 4.5,s*5,1.5,1.5,1.5,stone)])
+    make(name,p)
+make('sprout',[(0,0,0,.9,4,.9,'green_concrete'),(-2,3.5,0,4,1,2,'lime_concrete'),(-3,4.5,0,2,1,1.5,'lime_concrete'),(1.8,2,0,3.5,1,2,'green_concrete'),(3,3,0,2,1,1.5,'green_concrete')])
+make('halo',[(0,3,s*5,8,.55,.8,gold) for s in [-1,1]]+[(s*5,3,0,.8,.55,8,gold) for s in [-1,1]]+[(s*4.4,3,t*4.4,1.4,.55,1.4,gold) for s in [-1,1] for t in [-1,1]])
+make('cap',[(0,0,0,10,1,10,'white_concrete'),(0,1,0,14,2,11,'red_concrete'),(0,1,0,11,2,14,'red_concrete'),(0,3,0,10,2,10,'red_concrete'),(0,5,0,6,1,6,'red_concrete')]+[(s*3,3.2,t*5,2,1.5,.5,'white_concrete') for s in [-1,1] for t in [-1,1]])
+make('lotus',[(0,0,0,13,.65,9,'green_concrete'),(0,0,0,9,.65,13,'lime_concrete'),(0,.7,0,3,2,3,gold)]+[(s*2,.75,t*2,2,2.5,2,pink) for s in [-1,1] for t in [-1,1]])
+for path,data in list(assets.items()):
+    if '/models/item/' not in path:continue
+    name=path.split('/')[-1].split('.')[0]
+    if name in ['football','vacuum','acorn']:continue
+    scale=2.5 if name.startswith(('rose_','shades_','winter_','coat_')) else .78
+    data['display']={'gui':{'rotation':[20,145,0],'translation':[0,0 if scale>1 else -2,0],'scale':[scale]*3}}
+with zipfile.ZipFile('Grove-1.zip','w',zipfile.ZIP_DEFLATED) as z:
     for file,data in assets.items():
         z.writestr(zipfile.ZipInfo(file,(2026,1,1,0,0,0)),json.dumps(data,separators=(',',':')),compress_type=zipfile.ZIP_DEFLATED)
-print(hashlib.sha1(Path('Heartwood-1.zip').read_bytes()).hexdigest())
+print(hashlib.sha1(Path('Grove-1.zip').read_bytes()).hexdigest())

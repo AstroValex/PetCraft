@@ -2,13 +2,13 @@
 import hashlib, json, re, subprocess, zipfile, tempfile
 from pathlib import Path
 h=Path("src/Hop.java").read_text()
-assert hashlib.sha1(Path("Heartwood-1.zip").read_bytes()).hexdigest() in h
-with zipfile.ZipFile("Heartwood-1.zip") as z:
+assert hashlib.sha1(Path("Grove-1.zip").read_bytes()).hexdigest() in h
+with zipfile.ZipFile("Grove-1.zip") as z:
     for p in z.namelist():json.loads(z.read(p))
-    for name in ("acorn","football","flower","vacuum","left","right","nightcap","book","feather","bundle"):
+    for name in ("acorn","football","flower","vacuum","left","right","nightcap","royal","crystal","cap","halo","lotus","sprout","bee_left","frost_right","orchid_left","book","feather","bundle"):
         assert 'assets/petcraft/items/'+name+'.json' in z.namelist()
     for species in 'rabbit cat fox chicken wolf pig frog'.split():
-        for item in ('coat','shades'):
+        for item in ('coat','shades','rose','winter'):
             name='assets/petcraft/models/item/'+item+'_'+species+'.json'
             assert json.loads(z.read(name))['elements']
     print('Pack references, geometry, metadata and SHA-1 passed')
@@ -81,32 +81,39 @@ s+='''
     for(int[] a:new int[][]{{0,19},{-25,15},{25,15},{60,10},{84,10},{108,10},{0,39},{-18,52},{18,52},{0,52}})
         if(!seen[96+a[0]][80+a[1]])throw new AssertionError("blocked "+Arrays.toString(a));
     System.out.println("Hub routes, 3 piers and 7 landmarks passed");
-    if(System.getenv("PC_FULL")!=null){
-        int tested=0,removed=0,lights=0;
-        if(oldCrossing(0,52,SPRUCE_PLANKS))throw new AssertionError("dock affected");
-        for(int a=-160;a<160;a++)for(int b=-160;b<160;b++){
-            Arrays.fill(d.blocks,0);w.generateNoise(null,null,a,b,d);
-            for(int i=0;i<256;i++)if(d.blocks[i*256+62]!=BEDROCK)throw new AssertionError("missing terrain");
-            int ox=a*16,oz=b*16;
-            for(int i=0;i<256;i++){
-                int x=ox+i/16,z=oz+i%16;
-                if(hub(x,z)<=0||!road(x,z)||height(x,z)>SEA)continue;
-                int old=hash(x,z)%73==0?OCHRE_FROGLIGHT:SPRUCE_PLANKS;
-                if(roadGap(ox+8,oz+8)>20||!oldCrossing(x,z,old)||oldCrossing(x,z,STONE))
-                    throw new AssertionError("migration mismatch "+x+","+z);
-                if(d.blocks[i*256+SEA+1]!=AIR)throw new AssertionError("obstruction "+x+","+z);
-                removed++;if(old==OCHRE_FROGLIGHT)lights++;
-            }
-            tested++;
-        }
-        System.out.println("Crossing migration matched "+removed+" blocks including "+lights+" lights");
-        System.out.println("Bounds and foundation passed on "+tested+" chunks");
+    // Walk the ring in both directions, checking the landing, seats and all four views.
+    seen=new boolean[240][192];q.add(96105);
+    while(!q.isEmpty()){
+        int n=q.remove(),x=n/1000,z=n%1000;
+        if(x<1||z<1||x>=239||z>=191||seen[x][z])continue;
+        int[] col=grid[x][z];
+        if(col[126]==0||col[127]!=0||col[128]!=0)continue;
+        seen[x][z]=true;
+        for(int j:new int[]{1,-1,1000,-1000})q.add(n+j);
     }
+    for(int[] a:new int[][]{{0,25},{0,22},{24,0},{0,-24},{-24,0},{-8,23},{8,23}})
+        if(!seen[96+a[0]][80+a[1]])throw new AssertionError("balcony blocked "+Arrays.toString(a));
+    System.out.println("Terrace circuit, seating approaches and return route passed");
+    int tested=0;
+    for(int a=-19;a<19;a++)for(int b=-19;b<19;b++){
+        Arrays.fill(d.blocks,0);w.generateNoise(null,null,a,b,d);
+        for(int i=0;i<256;i++)if(d.blocks[i*256+62]!=BEDROCK)throw new AssertionError("missing terrain");
+        tested++;
+    }
+    for(int k=0;k<7;k++)for(int[] off:new int[][]{{-15,13},{15,4},{-9,-17},{3,3},{12,13}}){
+        int x=sites[k][0]+off[0],z=sites[k][1]+off[1];
+        Arrays.fill(d.blocks,0);w.generateNoise(null,null,x>>4,z>>4,d);
+        int n=(x&15)*4096+(z&15)*256;
+        if(d.blocks[n+100]!=AIR||d.blocks[n+101]!=AIR||area(x,z)!=k||
+           (off[0]==12?d.blocks[n+99]!=WATER:off[0]!=3&&d.blocks[n+99]!=GOLD_BLOCK))
+           throw new AssertionError("quest target "+k+" "+x+","+z);
+    }
+    System.out.println(tested+" chunks, 21 runes, seven guide positions and seven ponds passed");
     Random r=new Random(42);
-    for(int i=0;i<1000;i++)w.generateNoise(null,null,r.nextInt(320)-160,r.nextInt(320)-160,d);
+    for(int i=0;i<1000;i++)w.generateNoise(null,null,r.nextInt(38)-19,r.nextInt(38)-19,d);
     long start=System.nanoTime();int check=0;
     for(int i=0;i<5000;i++){
-        Arrays.fill(d.blocks,0);int a=r.nextInt(320)-160,b=r.nextInt(320)-160;
+        Arrays.fill(d.blocks,0);int a=r.nextInt(38)-19,b=r.nextInt(38)-19;
         w.generateNoise(null,null,a,b,d);check^=Arrays.hashCode(d.blocks);
         if(i%50==0){int before=Arrays.hashCode(d.blocks);Arrays.fill(d.blocks,0);
             w.generateNoise(null,null,a,b,d);if(before!=Arrays.hashCode(d.blocks))throw new AssertionError("nondeterministic");}

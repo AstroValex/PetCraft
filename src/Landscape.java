@@ -277,21 +277,106 @@ final class Landscape {
             if(j%5==1&&x%7==0)b(x,top-j+2,z,FLOWERING_AZALEA);
         }
     }
-    for(int x=-4;x<=4;x++){
-        box(x,-5,76,x,18,76,PRISMARINE);box(x,-1,75,x,18,75,WATER);
-        b(x,19,76,SEA_LANTERN);
+    // Three separate spring mouths, staggered drops and moss-fringed plunge pools.
+    for(int i=0;i<3;i++){
+        int x=new int[]{-12,1,13}[i],z=76+i%2*4,top=new int[]{12,21,15}[i],r=i==1?3:1;
+        for(int dx=-r-4;dx<=r+4;dx++){
+            int y=top+2-Math.max(0,Math.abs(dx)-r)+Wilds.hash(x+dx,z)%3;
+            for(int j=0;j<5;j++){
+                int peak=y+j/2;
+                box(x+dx,-4,z+j,x+dx,peak,z+j,j==0?MOSSY_COBBLESTONE:ANDESITE);
+                b(x+dx,peak+1,z+j,MOSS_BLOCK);
+                b(x+dx,peak+2,z+j,(j+dx)%3==0?PINK_TULIP:FLOWERING_AZALEA);
+            }
+            if(Math.abs(dx)<=r){
+                box(x+dx,0,z-1,x+dx,top,z-1,AIR);
+                box(x+dx,-2,z-1,x+dx,top,z-1,WATER);
+                b(x+dx,top,z,SEA_LANTERN);
+                b(x+dx,-2,z-3,SEA_LANTERN);
+            }else{
+                int depth=1+Wilds.hash(x+dx,z)%3;
+                box(x+dx,-4,z-depth,x+dx,y-3,z-1,MOSSY_STONE_BRICKS);
+                b(x+dx,y-2,z-depth,FLOWERING_AZALEA_LEAVES);
+                box(x+dx,y-6,z-depth-1,x+dx,y-3,z-depth-1,AZALEA_LEAVES);
+                if(dx%2==0)b(x+dx,y-7,z-depth-1,VERDANT_FROGLIGHT);
+            }
+        }
+        for(int dx=-r-1;dx<=r+1;dx++)for(int j=2;j<=5;j++)
+            box(x+dx,-1,z-j,x+dx,0,z-j,WATER);
     }
-    for(int s:new int[]{-1,1})box(5*s,-2,75,5*s,19,76,MOSSY_COBBLESTONE);
+ }
+ void grove(int i,int x,int z){
+    Material bloom=new Material[]{AZURE_BLUET,DANDELION,RED_MUSHROOM,ALLIUM,BLUE_ORCHID,CORNFLOWER,PINK_TULIP}[i];
+    Material jewel=new Material[]{EMERALD_BLOCK,HONEY_BLOCK,SHROOMLIGHT,AMETHYST_BLOCK,BLUE_ICE,PEARLESCENT_FROGLIGHT,PRISMARINE}[i];
+    for(int a=-32;a<=32;a++)for(int c=-32;c<=32;c++){
+        int d=a*a+c*c,n=Wilds.hash(x+a,z+c);
+        if(d>975||d<35||Math.abs(a)<3||Math.abs(c)<3||Math.abs(a)<19&&c<0||n%4!=0)continue;
+        b(x+a,0,z+c,n%7==0?FLOWERING_AZALEA:bloom);
+    }
+    // Region fishing pool with a lit bed, a reading nook and three rune gardens.
+    disc(x+12,-1,z+13,7,MOSS_BLOCK);
+    for(int j=-5;j<=2;j++)disc(x+12,j,z+13,5,j<0?WATER:AIR);
+    disc(x+12,-6,z+13,5,PRISMARINE);disc(x+12,-6,z+13,2,SEA_LANTERN);
+    for(int j=0;j<3;j++){
+        int a=x+new int[]{-15,15,-9}[j],c=z+new int[]{13,4,-17}[j];
+        disc(a,-1,c,3,MOSSY_STONE_BRICKS);
+        for(int d:new int[]{-2,2}){
+            box(a+d,0,c-1,a+d,3,c-1,jewel);b(a+d,4,c-1,SEA_LANTERN);
+            b(a+d,0,c+1,bloom);
+        }
+        box(a-1,0,c-1,a+1,3,c+1,AIR);b(a,-1,c,GOLD_BLOCK);
+    }
+    box(x+2,0,z+2,x+4,3,z+4,AIR);disc(x+3,-1,z+3,1,jewel);
+ }
+ // Shared, open-air ring around the trunk. Low glass rails keep the view clear at pet height.
+ void lookout(){
+    for(int x=-30;x<=30;x++)for(int z=-30;z<=30;z++){
+        double r=Math.hypot(x,z);
+        if(r<19||r>29)continue;
+        box(x,27,z,x,32,z,AIR);
+        b(x,26,z,r<20.5||r>27.5?DARK_OAK_PLANKS:(x+z)%5==0?STRIPPED_SPRUCE_LOG:OAK_PLANKS);
+        if(r<20.3||r>27.8)b(x,27,z,GLASS);
+        if(r>27.8)b(x,25,z,SPRUCE_SLAB);
+        if(r>20&&r<21&&Math.floorMod(x-z,6)==0)b(x,27,z,FLOWERING_AZALEA);
+    }
+    for(int j=0;j<16;j++){
+        double theta=j*Math.PI/8;
+        int x=(int)Math.round(28*Math.cos(theta)),z=(int)Math.round(28*Math.sin(theta));
+        for(int k=0;k<12;k++){
+            int a=(int)Math.round((27-k)*Math.cos(theta)),c=(int)Math.round((27-k)*Math.sin(theta));
+            box(a-1,24-k/2,c-1,a+1,25-k/2,c+1,DARK_OAK_LOG);
+        }
+        box(x,26,z,x,27,z,STRIPPED_SPRUCE_LOG);b(x,28,z,LANTERN);
+        int u=(int)Math.round(20*Math.cos(theta)),v=(int)Math.round(20*Math.sin(theta));
+        box(u,27,v,u,31,v,SPRUCE_LOG);b(u,32,v,FLOWERING_AZALEA_LEAVES);
+        b(u,30,v,OCHRE_FROGLIGHT);
+    }
+    for(int x:new int[]{-8,8}){
+        box(x-2,27,21,x+2,27,21,STRIPPED_SPRUCE_LOG);
+        box(x-1,27,22,x+1,27,22,CHERRY_STAIRS);
+        for(int d:new int[]{-2,2}){b(x+d,27,22,CHERRY_SLAB);b(x+d,28,21,POTTED_CORNFLOWER);}
+    }
+    for(int x:new int[]{-6,6}){
+        b(x,1,18,AMETHYST_BLOCK);b(x,2,18,SEA_LANTERN);
+    }
+    box(-1,27,20,1,29,20,WARPED_PLANKS);b(0,28,21,AMETHYST_BLOCK);
+    b(0,29,20,OCHRE_FROGLIGHT);
+    for(int x=-10;x<=10;x++){
+        int y=33-Math.round(2*(float)Math.cos(x*.31));
+        b(x,y,23,CHAIN);if(x%4==0)b(x,y-1,23,OCHRE_FROGLIGHT);
+    }
+    for(int x:new int[]{-10,10})box(x,27,23,x,35,23,SPRUCE_LOG);
  }
  void prepare(Wilds wild){
     plan=wild;
-    garden();heart();carnival();trim();harbor();
+    garden();heart();carnival();trim();harbor();lookout();
     for(int i=0;i<sites.length;i++){
         region(i);int x=sites[i][0],z=sites[i][1];
         for(int d:new int[]{-1,1}){
             cabin(x+13*d,0,z-9,i%2==0?DARK_PRISMARINE:MANGROVE_PLANKS);
             bench(x+6*d,z+7);lamp(x+5*d,z+3);
         }
+        grove(i,x,z);
         for(int j=-34;j<=34;j++){
             box(x-1,0,z+j,x+1,3,z+j,AIR);box(x+j,0,z-1,x+j,3,z+1,AIR);
             if(Math.abs(j)>4){box(x-1,-1,z+j,x+1,-1,z+j,COARSE_DIRT);box(x+j,-1,z-1,x+j,-1,z+1,COARSE_DIRT);}
@@ -300,31 +385,32 @@ final class Landscape {
     plan=null;
  }
  void build(){
+    h.sign(0,30,21,"§d◆ Plaza ↓");
+    for(int d:new int[]{-6,6})h.sign(d,3,19,"§d↑ Canopy Terrace");
     h.sign(0,4,19,"§6◆ HOME ◆");h.sign(-15,3,25,"§a← Wilds");h.sign(18,3,25,"§6Arcade →");
     h.sign(-25,3,15,"§6Acorn Market");h.sign(25,3,15,"§bWardrobe");
     h.sign(0,3,38,"§bMillpond • fishing\n§fUse your rod • sit on cherry benches");
  }
  int center(Player p){return 8000+h.stat(p,"door")*96;}
  void room(Player p){
-    if(h.stat(p,"valleyRoom")==1)return;
+    if(h.stat(p,"groveRoom")==1)return;
     int x=center(p);
-    if(h.stat(p,"room")==1&&h.previousMap!=null){
-        for(int dx=-14;dx<=14;dx++)for(int z=-14;z<=14;z++)for(int y=98;y<=111;y++){
-            var source=h.previousMap.getBlockAt(x-6000+dx,y,z);
-            if(!source.isEmpty())h.w.getBlockAt(x+dx,y,z).setBlockData(source.getBlockData(),false);
-        }
-        if(h.w.getBlockAt(x,99,10).getType()!=AIR){
-            h.put(p,"valleyRoom",1);h.saveConfig();return;
+    box(x-20,-2,-20,x+20,-1,20,SPRUCE_PLANKS);
+    for(int d:new int[]{-20,20}){
+        box(x+d,0,-20,x+d,14,20,STRIPPED_OAK_WOOD);box(x-20,0,d,x+20,14,d,BIRCH_PLANKS);
+        for(int j=-20;j<=20;j+=5){box(x+d,0,j,x+d,13,j,DARK_OAK_LOG);box(x+j,0,d,x+j,13,d,DARK_OAK_LOG);}
+    }
+    box(x-20,14,-20,x+20,14,20,SPRUCE_PLANKS);
+    for(int j=-18;j<=18;j+=6)for(int k=-18;k<=18;k+=6)b(x+j,13,k,OCHRE_FROGLIGHT);
+    boolean valley=h.stat(p,"valleyRoom")==1;
+    org.bukkit.World old=valley?h.valley:h.previousMap;
+    if((valley||h.stat(p,"room")==1)&&old!=null){
+        for(int dx=-12;dx<=12;dx++)for(int z=-12;z<=12;z++)for(int y=100;y<110;y++){
+            var src=old.getBlockAt(x+dx-(valley?0:6000),y,z);
+            if(!src.isEmpty())h.w.getBlockAt(x+dx,y,z).setBlockData(src.getBlockData(),false);
         }
     }
-    box(x-14,-2,-14,x+14,-1,14,SPRUCE_PLANKS);
-    for(int d:new int[]{-14,14}){
-        box(x+d,0,-14,x+d,11,14,STRIPPED_OAK_WOOD);box(x-14,0,d,x+14,11,d,BIRCH_PLANKS);
-        for(int j=-12;j<=12;j+=4){box(x+d,0,j,x+d,10,j,DARK_OAK_LOG);box(x+j,0,d,x+j,10,d,DARK_OAK_LOG);}
-    }
-    box(x-14,11,-14,x+14,11,14,SPRUCE_PLANKS);
-    for(int j=-10;j<=10;j+=5)for(int k=-10;k<=10;k+=5)b(x+j,10,k,OCHRE_FROGLIGHT);
-    box(x-2,0,14,x+2,4,14,WARPED_PLANKS);b(x,1,13,GOLD_BLOCK);
-    h.put(p,"valleyRoom",1);h.saveConfig();
+    box(x-2,0,20,x+2,4,20,WARPED_PLANKS);b(x,1,19,GOLD_BLOCK);
+    h.put(p,"groveRoom",1);h.saveConfig();
  }
 }
