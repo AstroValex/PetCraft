@@ -2,15 +2,20 @@
 import hashlib, json, re, subprocess, zipfile, tempfile
 from pathlib import Path
 h=Path("src/Hop.java").read_text()
-assert hashlib.sha1(Path("Grove-3.zip").read_bytes()).hexdigest() in h
-with zipfile.ZipFile("Grove-3.zip") as z:
+assert hashlib.sha1(Path("Grove-4.zip").read_bytes()).hexdigest() in h
+with zipfile.ZipFile("Grove-4.zip") as z:
     for p in z.namelist():json.loads(z.read(p))
     for name in ("acorn","cookie","football","flower","vacuum","left","right","nightcap","royal","crystal","cap","halo","lotus","sprout","bee_left","frost_right","orchid_left","book","feather","bundle"):
         assert 'assets/petcraft/items/'+name+'.json' in z.namelist()
     for species in 'rabbit cat fox chicken wolf pig frog'.split():
-        for item in ('coat','shades','rose','winter'):
+        for item in ('coat','shades','rose','winter','mage','ranger','skipper','pet0f0','pet0f3'):
             name='assets/petcraft/models/item/'+item+'_'+species+'.json'
             assert json.loads(z.read(name))['elements']
+    for species,tones in dict(rabbit=5,cat=6,fox=2,chicken=1,wolf=5,pig=1,frog=3).items():
+        for tone in range(tones):
+            for frame in range(4):
+                path=f"assets/petcraft/models/item/pet{tone}f{frame}_{species}.json"
+                assert len(json.loads(z.read(path))['elements'])>=10
     print('Pack references, geometry, metadata and SHA-1 passed')
 # Standalone test of both production geometry methods. Substitute a bounded numeric
 # ChunkData so a running Minecraft server is not required to exercise the generator.
@@ -92,7 +97,7 @@ s+='''
         int[] col=grid[32+x][80+z];
         if(col[99]==0||col[99]==WATER||col[100]!=AIR||col[101]!=AIR)throw new AssertionError("field "+x+","+z);
     }
-    if(grid[96][73][101]!=WARPED_PLANKS)throw new AssertionError("home lift");
+    if(grid[96][73][101]!=CHISELED_COPPER)throw new AssertionError("home lift");
     System.out.println("Two shops, lifts, referee, four arcade crossings and public pitch passed");
     System.out.println("Hub routes, 3 piers and 7 landmarks passed");
     // Walk the ring in both directions, checking the landing, seats and all four views.
@@ -119,6 +124,19 @@ s+='''
         }
         for(int[] a:new int[][]{{-4,25},{0,25},{4,25},{0,39},{-6,36},{6,36}})if(!seen[96+a[0]][80+a[1]])throw new AssertionError("suite blocked "+Arrays.toString(a));
     }
+    for(int side=0;side<4;side++){
+        for(int u=3;u<=6;u++)for(int y=167;y<=169;y++)
+            if(grid[96+rx(side,u,24)][80+rz(side,u,24)][y]==AIR)throw new AssertionError("missing furniture sample");
+        for(int u:new int[]{-8,8})for(int v=25;v<=33;v++)
+            if(grid[96+rx(side,u,v)][80+rz(side,u,v)][168]==GLASS)throw new AssertionError("glass instead of gallery wall");
+    }
+    for(int x=1;x<239;x++)for(int z=1;z<191;z++)for(int y=102;y<199;y++){
+        int m=grid[x][z][y];
+        if(m!=SPRUCE_PLANKS&&m!=DARK_OAK_PLANKS&&m!=CHERRY_PLANKS&&m!=OAK_PLANKS&&m!=DARK_OAK_SLAB)continue;
+        if(grid[x-1][z][y]+grid[x+1][z][y]+grid[x][z-1][y]+grid[x][z+1][y]+grid[x][z][y-1]+grid[x][z][y+1]==0)
+            throw new AssertionError("isolated timber "+(x-96)+","+y+","+(z-80));
+    }
+    System.out.println("Four loft galleries and isolated timber scan passed");
     for(int j=0;j<800;j++){
         double angle=2*Math.PI*j/800-Math.PI/2;
         int x=(int)Math.round(84+16.9*Math.cos(angle)),y=(int)Math.round(120+16.9*Math.sin(angle));

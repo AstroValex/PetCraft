@@ -28,7 +28,11 @@ class Scenario {
 """+v[v.index(" static final int PERIOD"):v.index(" Location cabin(int i)")]+"""
 """+a[a.index("    static double lift"):a.index("    void soccer()")]+root[root.index(" static boolean wave"):root.index(" void tick()")]+"""
 """+ad[ad.index(" static int bell("):ad.index(" String verse(")]+pl[pl.index(" static int level("):pl.index(" void xp(")]+"""
+"""+a[a.index("    static boolean won("):a.index("    String tally(")]+h[h.index(" static int growth("):h.index(" int nowSeconds(")]+"""
     static void physics(){
+        assert !won(2,2)&&won(3,2)&&won(0,3)&&resumeAt(70)==170;
+        assert growth(1000,0)==0&&growth(1299,1000)==0&&growth(1300,1000)==1&&growth(1600,1000)==2;
+        System.out.println("First to three, 60+40 tick restart and garden milestones passed");
         for(int i=0;i<7;i++)for(int d=20000;d<20365;d++){
             Set<Integer> order=new HashSet<>();for(int j=0;j<4;j++)assert order.add(bell(d,i,j));
             assert bell(d,i,0)!=bell(d+1,i,0);

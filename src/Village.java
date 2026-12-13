@@ -17,7 +17,7 @@ final class Village implements Listener {
  void start(){
     for(int i=3;i<=6;i++)h.w.addPluginChunkTicket(i,-1,h);
     for(int i=-3;i<=2;i++)for(int j=-3;j<=2;j++)if(Math.min(Math.abs(i),Math.abs(j))<=1)h.w.addPluginChunkTicket(i,j,h);
-    if(!h.getConfig().getBoolean("boughFair4")){
+    if(!h.getConfig().getBoolean("boughFair5")){
         fair();
         for(int side:new int[]{-1,1})for(int x:new int[]{20,21,22,46,47,48})for(int z=49;z<=51;z++){
             int y=Math.min(x-19,49-x)-1;
@@ -25,11 +25,11 @@ final class Village implements Listener {
             stair.setFacing((x<30?side:-side)>0?org.bukkit.block.BlockFace.EAST:org.bukkit.block.BlockFace.WEST);
             h.w.getBlockAt(x*side,100+y,z).setBlockData(stair,false);
         }
-        h.getConfig().set("boughFair4",true);h.saveConfig();
+        h.getConfig().set("boughFair5",true);h.saveConfig();
     }
     for(int s=0;s<4;s++){
-        for(int u:new int[]{-4,0,4})h.sign(Wilds.rx(s,u,25),69,Wilds.rz(s,u,25),
-            u==0?"§dPlaza • right-click arch":u<0?"§aFriends • jukebox":"§bDecorate • crafting table");
+        for(int u:new int[]{-4,0,4})h.sign(Wilds.rx(s,u,25),70,Wilds.rz(s,u,25),
+            u==0?"§dPlaza • right-click arch":u<0?"§aFriends • click the music desk":"§bClick a sample to decorate");
         h.sign(Wilds.rx(s,0,39),68,Wilds.rz(s,0,39),"§eRight-click the floor light • sky sparks");
     }
     h.sign(84,5,-4,"§6Skywheel • 2 per cart\n§fCatch a passing cart • right-click");

@@ -43,7 +43,7 @@ class PetCraftUpdate {
   Files.createDirectories(live.getParent());
   if(Files.exists(Path.of("plugins","PetCraft.jar")))throw new Exception("Remove duplicate plugins/PetCraft.jar first.");
   Path bundle=Path.of("PetCraft.jar");
-  boolean offline=Files.exists(Path.of("offline.txt"));
+  boolean offline=Boolean.getBoolean("petcraft.local")||Files.exists(Path.of("offline.txt"));
   if(Files.isRegularFile(bundle))install(Files.readAllBytes(bundle));
   if(!offline)try{
    String sha=new String(fetch("PetCraft.jar.sha256"),StandardCharsets.US_ASCII).trim().split("\\s+")[0];

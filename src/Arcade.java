@@ -32,8 +32,11 @@ final class Arcade {
  }
  void setup(){
     referee=h.actor(h.at(-29,0,0),ArmorStand.class,1.16);referee.setRotation(-90,0);referee.setArms(true);referee.setBasePlate(false);
-    referee.getEquipment().setHelmet(new ItemStack(CREEPER_HEAD));referee.getEquipment().setChestplate(new ItemStack(CHAINMAIL_CHESTPLATE));
-    referee.getEquipment().setItemInMainHand(new ItemStack(SLIME_BALL));h.props.add(referee);
+    var eq=referee.getEquipment();
+    eq.setHelmet(new ItemStack(PLAYER_HEAD));eq.setChestplate(kit(LEATHER_CHESTPLATE,Color.fromRGB(255,190,38)));
+    eq.setLeggings(kit(LEATHER_LEGGINGS,Color.fromRGB(26,37,65)));eq.setBoots(kit(LEATHER_BOOTS,Color.WHITE));
+    eq.setItemInMainHand(new ItemStack(YELLOW_BANNER));eq.setItemInOffHand(new ItemStack(GOAT_HORN));
+    referee.setCustomName("§eCoach Sunny • join Pawball");referee.setCustomNameVisible(true);h.props.add(referee);
     pitchBoard=h.w.spawn(h.at(-29,3,0),TextDisplay.class);pitchBoard.setBillboard(Display.Billboard.CENTER);pitchBoard.setPersistent(false);h.props.add(pitchBoard);
     var scale=pitchBoard.getTransformation();scale.getScale().set(1.7f);pitchBoard.setTransformation(scale);
     for(int i=0;i<3;i++){
@@ -85,7 +88,15 @@ final class Arcade {
     if(i==0){schedulePitch();return;}
     if(start[i]==0&&queues.get(i).size()>=min[i])start[i]=h.t+(i==1?200:100);
  }
+ ItemStack kit(Material m,Color c){
+    ItemStack it=new ItemStack(m);
+    var meta=(org.bukkit.inventory.meta.LeatherArmorMeta)it.getItemMeta();meta.setColor(c);it.setItemMeta(meta);return it;
+ }
  void tick(){
+    if(h.t%4==0){
+        referee.setRightArmPose(new org.bukkit.util.EulerAngle(-1.9,.1,.63*Math.sin(h.t*.14)));
+        referee.setHeadPose(new org.bukkit.util.EulerAngle(.12*Math.sin(h.t*.09),.48*Math.sin(h.t*.05),0));
+    }
     schedulePitch();
     if(h.t%10==0)pitchBoard.setText("§a§l"+label(0)+"\n§fRight-click referee • join / leave");
     for(int i=0;i<3;i++){
@@ -126,7 +137,15 @@ final class Arcade {
     final List<ItemDisplay> food=new ArrayList<>();
     final Set<Player> frozen=new HashSet<>();
     final TextDisplay[] clocks=new TextDisplay[2];
-    int begin,end,score,other;
+    int begin,end,score,other,celebrateUntil;
+    static boolean won(int a,int b){return a>=3||b>=3;}
+    static int resumeAt(int goalTick){return goalTick+60+40;}
+    String tally(){return "§c§lRED "+score+"   §f–   §b§l"+other+" BLUE";}
+    void scoreboard(){
+        String phase=celebrateUntil>0?(won(score,other)?"WINNER • "+(score>other?"RED":"BLUE"):"GOAL!") :
+            h.t<begin?"Kickoff in "+((begin-h.t+19)/20):"First to 3";
+        for(var board:clocks)board.setText(tally()+"\n§f§l"+phase);
+    }
     Player hunter;
     ItemDisplay ball;Vector velocity=new Vector();List<ItemDisplay> bots=new ArrayList<>();
     boolean done;final boolean training;
@@ -138,7 +157,11 @@ final class Arcade {
             int z=(type==1?37:20)*(side==0?-1:1);
             TextDisplay board=clocks[side]=h.w.spawn(h.at(cx, type==1?9:6,z),TextDisplay.class);
             board.setPersistent(false);board.setBillboard(Display.Billboard.CENTER);board.setLineWidth(250);
-            var tr=board.getTransformation();tr.getScale().set(5f);board.setTransformation(tr);parts.add(board);
+            var tr=board.getTransformation();if(type==0){
+                board.setSeeThrough(false);board.setDefaultBackground(false);board.setBackgroundColor(Color.fromARGB(255,14,25,48));
+                board.setShadowed(true);board.setBrightness(new Display.Brightness(15,15));
+            }
+            tr.getScale().set(type==0?7f:5f);board.setTransformation(tr);parts.add(board);
         }
         if(type==0)ball=show(0,.6,0,SLIME_BALL,1.6f,"football");
         if(type==1)wave();
@@ -146,7 +169,7 @@ final class Arcade {
         begin=h.t+80;end=begin+new int[]{3600,5400,2400}[i];
         for(int n=0;n<team.size();n++){
             Player p=team.get(n);side.put(p,n%2);Hop.Run r=h.users.get(p);
-            p.closeInventory();r.queued=-1;r.match=this;r.decor.clear();r.sample.clear();r.home=null;r.flat=false;r.mirror=false;r.tryOn=-1;
+            p.closeInventory();r.queued=-1;r.match=this;r.decor.clear();r.sample.clear();r.home=null;r.flat=false;h.plaza.close(r);r.grid=false;r.mirror=false;r.tryOn=-1;
             p.removePotionEffect(org.bukkit.potion.PotionEffectType.SPEED);
             p.removePotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING);
             h.travel(p,spawn(p));h.bar(p);p.getInventory().setHeldItemSlot(0);h.pet(p,r);r.ready=begin;
@@ -198,7 +221,8 @@ final class Arcade {
                 h.w.spawnParticle(Particle.DUST,flare,125,1.65,1.45,1.65,0,new Particle.DustOptions(x>0?Color.RED:Color.BLUE,2.3f));
                 h.w.playSound(flare,Sound.ENTITY_FIREWORK_ROCKET_BLAST,1,1.2f);
             }
-            for(Player p:team){p.sendTitle("§6GOAL!",score+" – "+other,1,25,4);h.travel(p,spawn(p));}
+            celebrateUntil=h.t+60;begin=resumeAt(h.t);scoreboard();
+            for(Player p:team)p.sendTitle(won(score,other)?"§6"+(score>other?"RED WINS":"BLUE WINS"):x>0?"§cRED GOAL!":"§bBLUE GOAL!",tally(),2,50,6);
             velocity.zero();l=h.at(cx,.6,0);
         }else{
             if(Math.abs(x)>=29.6){velocity.setX(-velocity.getX());l.setX(cx+.5+Math.copySign(29.4,x));}
@@ -400,7 +424,21 @@ final class Arcade {
     void tick(){
         if(done)return;
         if(team.isEmpty()||!training&&(type==2&&(team.size()<2||!team.contains(hunter))||type==0&&side.values().stream().distinct().count()<2)){finish(false);return;}
-        if(h.t%10==0){
+        if(type==0){
+            if(celebrateUntil>0){
+                if(h.t<celebrateUntil){
+                    if((celebrateUntil-h.t)%20==0)h.plaza.burst(h.at(cx,8,(celebrateUntil-h.t==40)?-9:9));
+                    return;
+                }
+                if(won(score,other)){finish(true);return;}
+                celebrateUntil=0;
+                for(Player p:team)h.travel(p,spawn(p));
+                for(int j=0;j<helpers.size();j++)helpers.get(j).teleport(botHome(j));
+                scoreboard();
+            }
+            if(h.t%10==0||h.t==begin)scoreboard();
+            if(begin-h.t==40||begin-h.t==20)for(Player p:team)p.sendTitle("§e"+((begin-h.t)/20),tally(),0,16,3);
+        }else if(h.t%10==0){
             int seconds=Math.max(0,(end-Math.max(h.t,begin)+19)/20);
             String line=type==0?"§cRED "+score+"    §9BLUE "+other:type==1?"§6"+score+" / 3 cookies":"§b"+(training?score:frozen.size())+" frozen";
             for(var board:clocks)board.setText("§f§l"+String.format("%d:%02d",seconds/60,seconds%60)+"\n"+line);
@@ -418,7 +456,7 @@ final class Arcade {
         }
         if(type==0)soccer();else if(type==1)cookies();else tag();
         if(feast==0&&type!=0&&h.t%20==0)for(Player p:team)h.toast(p,type==1?cookieHint(p):p==hunter?"Touch runners":"Stand beside ice for 2s");
-        if(feast==0&&(h.t>=end||type==2&&frozen.size()==team.size()-1))finish(true);
+        if(type!=0&&feast==0&&(h.t>=end||type==2&&frozen.size()==team.size()-1))finish(true);
     }
     void leave(Player p){team.remove(p);side.remove(p);frozen.remove(p);dropCookie(p);h.users.get(p).match=null;}
     void finish(boolean reward){
@@ -426,8 +464,8 @@ final class Arcade {
         for(Player p:team){
             boolean win=type==0?(side.get(p)==0?score>other:other>score):type==1?score>=goal():(p==hunter)==(frozen.size()==team.size()-1);
             h.users.get(p).match=null;h.exit(p);Location back=type==0?h.at(-29,0,1):h.at(h.land.gx(type),0,17);back.setYaw(180);h.travel(p,back);h.bar(p);p.getInventory().setHeldItemSlot(0);h.pet(p,h.users.get(p));
-            if(training){p.sendTitle("§6Practice complete",type==2?score+" / 3 frozen":type==0?score+" – "+other:score+" / 3 delivered",3,45,5);continue;}
-            if(reward){int earned=win?25:10;h.earn(p,earned);p.sendTitle(win?"§6Victory":"§bRound over","+"+earned+" Acorns",3,45,5);}
+            if(training){p.sendTitle("§6Practice complete",type==2?score+" / 3 frozen":type==0?tally():score+" / 3 delivered",3,45,5);continue;}
+            if(reward){int earned=win?25:10;h.earn(p,earned);p.sendTitle(win?"§6Victory":"§bRound over",(type==0?tally()+" §f• ":"")+"+"+earned+" Acorns",3,45,5);}
             else h.toast(p,"Match ended • too few players");
         }
     }

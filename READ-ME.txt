@@ -1,4 +1,4 @@
-PETCRAFT 2.7.0 • HEARTWOOD PLAYTEST • Paper 1.21.4 • Java 21
+PETCRAFT 2.8.0 • HEARTWOOD PLAYTEST • Paper 1.21.4 • Java 21
 
 Existing servers: stop cleanly, back up your server folder, and use
 Start-PetCraft.bat as usual. Stay on your original server address.
@@ -12,13 +12,13 @@ unless offline.txt exists. Only enable it if you trust this repository.
 The checksum checks integrity. The launcher backs up replaced plugin
 JARs only. It retains the internal name HopAround and plugins/HopAround.
 
-Run version HopAround in the console to verify 2.7.0 after launching.
-This version opens a fresh 600 by 600 map named heartwood_sky2.
+Run version HopAround in the console to verify 2.8.0 after launching.
+This version opens a fresh 600 by 600 map named heartwood_sky3.
 Keep plugins/HopAround and the prior worlds. Animals, Acorns, outfit
 ownership and region unlocks stay on the same profiles. The old workshop
 stays on disk in heartwood_grove1. Its builds do not move into the loft.
-Keep heartwood_sky1 as a backup. No additional client mods.
-Accept the Grove resource pack on join for outfit models and hand items.
+Keep heartwood_sky2 as a backup. No additional client mods.
+Accept the Grove-4 resource pack on join for outfit models and hand items.
 Use only on a dedicated PetCraft server. Do not run two copies of
 the plugin or install the separate alpha alongside this version.
 
@@ -28,17 +28,21 @@ you. Use the PetBook to confirm, or change your choice. Species and coat
 are permanent in this alpha. Pig/chicken use scarf colors. New pets receive a daisy and 25 Acorns.
 
 1 Animal power. 2 PetBook. 3 Backpack. 4 Fishing rod outdoors.
-Face the home lift inside the Great Tree and right-click its teal panel.
-The amethyst lifts lead to the terrace. All three share the island clock and weather.
+Face the home lift inside the Great Tree and right-click the central copper panel.
+The side lifts lead to the terrace. All three share the island clock and weather.
 A fall into the void takes you back to the Great Tree.
 Your side of the tree is randomly assigned once. Invite friends from
 PetBook. Everyone in your household sees the same decorations. The
 balcony overlooks live players. Try the glowing floor light for sparks.
-Use slots 4 through 9 to preview furniture. The backpack swaps between
-two sets of six. Right-click a floor space to place. Sneak and right-click
-with a furniture slot selected to remove the top piece. Stack up to three
-pieces per square within four blocks of height. The limit is 36 pieces.
-Slot 1 uses furniture. Sneak and use slot 1 to rotate it 90 degrees.
+Click a sample above the crafting table to select it. Aim at the floor
+to preview it. Right-click to place it or stack it on an existing piece.
+Click a solid side wall to hang the material as a framed swatch.
+Sneak and right-click in edit mode to remove the top piece or wall art.
+Press Swap Hands (F by default) to finish. Press it again for help.
+Outside edit mode, right-click a piece to use it or sneak and right-click
+to turn it. Water a Tiny Garden once. It grows leaves in five minutes and
+flowers in ten, including time offline. The music desk opens invitations.
+A home holds 36 pieces with up to three per stack and four blocks of height.
 Try sitting on the sofa or playing a chord on the piano. Guests need
 build permission to edit. Walking into furniture is blocked by movement
 checks. Display pieces do not provide a solid vanilla floor to stand on.
@@ -47,13 +51,14 @@ Each Acorn earned in play grants 1 XP. Every 80 XP gains a level.
 Collection pieces unlock at levels 2 to 8. Some require a second click to
 buy a permanent unlock with Acorns. The level bar is for PetCraft only.
 
-Right-click Maple or Mimi at the market or wardrobe. Use the floating
-controls to browse outfits, turn, select and leave. The preview is private.
-Use sneak and right-click to exit if the Done control is hard to reach.
-Look ahead in F5 to see your animal. Looking down hides it locally.
-Vanilla does not report camera mode, so the cutoff affects both views.
-Rapid turns may still show interpolation. The five wardrobe categories
-have separate browsing controls and a price readout above the preview.
+Maple shows all 24 styles. Mimi shows your collection. Click a model
+to preview it. Select buys or equips it. Use All to return to the gallery.
+Use sneak and right-click to exit if Done is hard to reach.
+Use F5 to change the Minecraft camera. Use /pet view or the PetBook eye
+to hide or show your own model. Minecraft does not report F5 to the server.
+Your choice stays in effect until you toggle it again. The pack renders
+a custom animal with matching animation timing. Players without the pack
+see the standard animal. Check the fit on your client before public play.
 Global chat keeps its normal delivery. Nearby recipients also see a
 short chat bubble for five seconds. Music uses the Music volume slider.
 Each guide shows cosmetic ownership and a different side activity.
@@ -94,7 +99,9 @@ PetBook > Arcade has a separate Practice row. Practice bots fill out the
 Pawball sides, support cookie runs or flee and thaw allies in Freeze Tag.
 Practice is solo, has no currency payouts and does not use public queues.
 Freeze Tag needs four players. Stand by a frozen friend for two seconds.
-Pawball needs eight. Follow the west exit and right-click the referee.
+Matches have Leap and Leave Game in slots 1 and 9. Pawball plays to
+three goals with no time limit. A goal gets three seconds of fireworks
+and the next kickoff has a two-second countdown. Pawball needs eight. Follow the west exit and right-click the referee.
 Watch from the stands. Entry is first come first served, eight at a time.
 Parties may split across rounds at the cutoff. A free pitch can host practice.
  Attack toward a goal, sprint for more power and aim up to chip the ball.
@@ -118,3 +125,21 @@ the normal server limit in effect. Setting it to 100 adds an admission
 cap on the next start. The server's own max-players must also allow 100.
 A full server asks players to reconnect later. There is no waiting queue.
 This is not a 100-player performance test.
+
+OPERATOR TESTING
+Use /pet dev 10 outside a match or fitting room to preview level 10,
+all clothes and furniture. You can substitute levels 1 through 100.
+Use /pet dev off or reconnect to restore your real level and outfit.
+Room edits and regular gameplay rewards still save while testing.
+Use /pet season blossom, /pet season harvest or /pet season frost to change
+market trim, plaza lights, entry pennants and stadium awnings without a restart.
+Use /pet defend near the tree to test the defense event.
+
+LOCAL PLAYTEST
+Before publication, use Start-Local-Test.bat beside paper.jar with the
+server stopped. It installs the bundle with automatic retrieval disabled
+for this launch only. Copy Grove-4.zip to the client resourcepacks folder
+and enable it, then enter /pet pack in game on each login. The test launcher
+copies the pack to the default Windows Minecraft folder if it exists.
+For custom launchers, copy it to the instance's resourcepacks folder.
+After publication use Start-PetCraft.bat as usual.
