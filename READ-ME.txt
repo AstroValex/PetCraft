@@ -3,7 +3,10 @@ PETCRAFT 2.1.0 • HEARTWOOD PLAYTEST • Paper 1.21.4 • Java 21
 Existing servers: stop cleanly, back up your server folder, and use
 Start-PetCraft.bat as usual. Stay on your original server address.
 For first installation extract this archive beside paper.jar and use
-Start-PetCraft.bat. Keep the updater beside the bundled PetCraft.jar.
+Start-PetCraft.bat. Keep PetCraft.jar beside paper.jar for offline setup.
+If the bundled JAR is missing, this updater can use the installed plugin
+or fetch a verified copy online. For older launchers, extract both files
+from PetCraft-Repair.zip beside paper.jar with the server stopped.
 It downloads executable plugin updates from AstroValex/PetCraft main
 unless offline.txt exists. Only enable it if you trust this repository.
 The checksum checks integrity. The launcher backs up replaced plugin

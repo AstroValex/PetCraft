@@ -42,17 +42,20 @@ class PetCraftUpdate {
  public static void main(String[] args)throws Exception{
   Files.createDirectories(live.getParent());
   if(Files.exists(Path.of("plugins","PetCraft.jar")))throw new Exception("Remove duplicate plugins/PetCraft.jar first.");
-  install(Files.readAllBytes(Path.of("PetCraft.jar")));
-  if(Files.exists(Path.of("offline.txt")))return;
-  try{
+  Path bundle=Path.of("PetCraft.jar");
+  boolean offline=Files.exists(Path.of("offline.txt"));
+  if(Files.isRegularFile(bundle))install(Files.readAllBytes(bundle));
+  if(!offline)try{
    String sha=new String(fetch("PetCraft.jar.sha256"),StandardCharsets.US_ASCII).trim().split("\\s+")[0];
    if(!sha.matches("[a-fA-F0-9]{64}"))throw new Exception("Bad checksum file");
-   if(!sha.equalsIgnoreCase(hash(Files.readAllBytes(live)))){
+   if(!Files.isRegularFile(live)||!sha.equalsIgnoreCase(hash(Files.readAllBytes(live)))){
     byte[] b=fetch("PetCraft.jar");
     if(!sha.equalsIgnoreCase(hash(b)))throw new Exception("Checksum mismatch");
     install(b);
    }
-  }catch(Exception e){System.out.println("No verified update ("+e.toString()+"). Keeping installed plugin.");}
-  version(live);
+  }catch(Exception e){System.out.println("No verified update ("+e.toString()+").");}
+  if(!Files.isRegularFile(live))throw new Exception("Place PetCraft.jar beside paper.jar and restart."+(offline?" Automatic download disabled by offline.txt.":""));
+  long v=version(live);
+  System.out.println("PetCraft ready "+(v/100000000)+"."+(v/10000%10000)+"."+(v%10000));
  }
 }
