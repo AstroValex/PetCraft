@@ -31,6 +31,9 @@ s=world[:-2]+"""
 """+land+"""
  }
 """
+arena=Path("src/Arenas.java").read_text().split("final class Arenas")[1]
+s+=(" static final class Arenas"+arena)
+s=s.replace("col[y]!=null&&","").replace("blocks[i][1]==null||","")
 tokens=sorted(set(re.findall(r'\b[A-Z][A-Z_]+\b',s))-set(['EDGE','SEA','PI','MAX_VALUE','AIR']))
 s='import java.util.*;import java.io.*;\n'+s.replace('Material','int').replace('final class Wilds {','final class Wilds {\n static final int AIR=0,'+','.join(f'{k}={i+1}' for i,k in enumerate(tokens))+';')
 s+='''
@@ -111,9 +114,26 @@ s+='''
     for(int j=0;j<800;j++){
         double angle=2*Math.PI*j/800-Math.PI/2;
         int x=(int)Math.round(84+16.9*Math.cos(angle)),y=(int)Math.round(120+16.9*Math.sin(angle));
-        for(int i=-1;i<=1;i++)for(int k=-1;k<=2;k++)if(grid[x+96+i][72][y+k]!=AIR)throw new AssertionError("wheel blocked "+x+","+y);
+        for(int i=-2;i<=2;i++)for(int k=-1;k<=3;k++)for(int z=71;z<=73;z++)if(grid[x+96+i][z][y+k]!=AIR)throw new AssertionError("wheel blocked "+x+","+y);
     }
     System.out.println("Apartment access, balcony, 800 wheel positions passed");
+    for(int side=0;side<4;side++)for(int u:new int[]{-6,6}){
+        int[] col=grid[96+rx(side,u,35)][80+rz(side,u,35)];
+        if(col[166]!=CHERRY_SLAB||col[167]!=AIR)throw new AssertionError("seat clearance");
+    }
+    if(height(-55,165)!=99||height(-55,205)!=125)throw new AssertionError("volcano landing");
+    for(int z=166;z<=197;z++)if(Math.abs(height(-55,z)-height(-55,z-1))>1)throw new AssertionError("volcano access");
+    for(int slot=0;slot<24;slot++){
+        int center=-8000-192*slot;
+        Arrays.fill(d.blocks,0);w.generateNoise(null,null,center>>4,0,d);
+        if(d.blocks[99]==AIR||d.blocks[100]!=AIR)throw new AssertionError("arena "+slot);
+    }
+    int[] costs=Arenas.rooms[1].distances(Arenas.cell(0,-32));
+    for(int[] pos:new int[][]{{-47,-10},{-41,-29},{-19,-13},{46,-25},{20,-7},{47,-6},{-42,33},{-10,26},{-39,11},{45,33},{26,24},{9,34}}){
+        int idx=Arenas.cell(pos[0],pos[1]);
+        if(costs[idx]<36||!Arenas.rooms[1].open(idx))throw new AssertionError("unreachable cookie "+Arrays.toString(pos));
+    }
+    System.out.println("24 arena origins and all 12 basket routes passed");
     int tested=0;
     for(int a=-19;a<19;a++)for(int b=-19;b<19;b++){
         Arrays.fill(d.blocks,0);w.generateNoise(null,null,a,b,d);
@@ -121,8 +141,8 @@ s+='''
         tested++;
     }
     for(int k=0;k<7;k++){
-        int[][][] targets={{{-12,9,AIR}},{{-9,-8,BEE_NEST},{0,-8,BEE_NEST},{9,-8,BEE_NEST}},
-        {{-9,-8,NOTE_BLOCK},{0,-8,NOTE_BLOCK},{9,-8,NOTE_BLOCK}},{{3,-16,BARREL}},
+        int[][][] targets={{{-12,9,AIR}},{{-29,-9,BEE_NEST},{26,-16,BEE_NEST},{11,31,BEE_NEST}},
+        {{-29,-9,NOTE_BLOCK},{26,-16,NOTE_BLOCK},{11,31,NOTE_BLOCK}},{{3,-16,BARREL}},
         {{-10,8,AIR},{-10,-10,AIR},{10,-10,AIR},{10,2,AIR}},
         {{-10,-10,LODESTONE},{10,-10,LODESTONE},{-10,10,LODESTONE}},{{0,-12,CAULDRON}}};
         List<int[]> checks=new ArrayList<>(Arrays.asList(targets[k]));
@@ -131,7 +151,7 @@ s+='''
             int x=sites[k][0]+off[0],z=sites[k][1]+off[1];
             Arrays.fill(d.blocks,0);w.generateNoise(null,null,x>>4,z>>4,d);
             int n=(x&15)*4096+(z&15)*256;
-            if(d.blocks[n+100+((k==1||k==2)&&off[1]==-8?1:0)]!=off[2]||area(x,z)!=k||off[0]==12&&d.blocks[n+99]!=WATER)
+            if(d.blocks[n+100+(off[2]==BEE_NEST||off[2]==NOTE_BLOCK?1:0)]!=off[2]||area(x,z)!=k||off[0]==12&&d.blocks[n+99]!=WATER)
                throw new AssertionError("quest target "+k+" "+x+","+z+" got "+d.blocks[n+100]);
         }
     }

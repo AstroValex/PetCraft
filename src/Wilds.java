@@ -11,6 +11,7 @@ final class Wilds extends ChunkGenerator {
  static int rx(int s,int u,int v){return switch(s){case 1->-v;case 2->-u;case 3->v;default->u;};}
  static int rz(int s,int u,int v){return switch(s){case 1->u;case 2->-v;case 3->-u;default->v;};}
  static final int[] gateX={-10,-10,10,10},gateZ={8,-10,-10,2},starX={-10,10,-10},starZ={-10,-10,10};
+ static final int[] nestX={-29,26,11},nestZ={-9,-16,31};
  static final int EDGE=300, SEA=98;
  static final int[][] sites={{-205,-32},{-174,178},{-158,-190},{12,-225},{195,-163},{224,61},{67,221}};
  static final String[] names={"Whispering Woods","Honeyveil","Mushroom Glen","Crystal Depths","Frostpeak","Moonfall","Lilywater"};
@@ -38,10 +39,14 @@ final class Wilds extends ChunkGenerator {
  }
  static double dist(int x,int z,int a,int b){double dx=x-a,dz=z-b;return Math.sqrt(dx*dx+dz*dz);}
  static int hub(int x,int z){return Math.max(Math.max(-80-x,x-138),Math.max(-72-z,z-96));}
+ static double vent(int x,int z){return dist(x,z,-55,205);}
  static int height(int x,int z){
     int margin=hub(x,z);if(margin<=0)return 99;
     double h=103+noise(x,z,67)*10+noise(x,z,27)*4+noise(x,z,12)*1.4;
     h+=smooth((-z-70)/175.)*(1-Math.abs(noise(x,z,79)))*18;
+    // A ring of high ridges broken by river passes, open around the central tree.
+    double ridge=smooth((Math.hypot(x,z)-123)/149.);
+    h+=ridge*(12+42*Math.pow(1-Math.abs(noise(x+82,z,62)),2));
     double stream=Math.abs(noise(x-31,z+21,92)+noise(x,z,31)*.12);
     h=94+(h-94)*smooth((stream-.025)/.24);
     h=99+(h-99)*smooth(margin/42.);
@@ -51,6 +56,12 @@ final class Wilds extends ChunkGenerator {
     for(int[] s:sites){
         double gap=dist(x,z,s[0],s[1]);
         if(gap<68)h=99+(h-99)*smooth((gap-38)/30);
+    }
+    double radius=vent(x,z);
+    if(radius<68){
+        double cone=radius<8?125:99+Math.max(0,39-radius)*.93;
+        if(radius>11&&radius<38&&Math.abs(x+55)>3)cone+=noise(x,z,8)*3;
+        h=cone+(h-cone)*smooth((radius-41)/27.);
     }
     return Math.max(80,(int)Math.round(h));
  }
@@ -67,7 +78,7 @@ final class Wilds extends ChunkGenerator {
  static boolean exists(int a,int b){
     if(Math.abs(a)>3||Math.abs(b)>3||a==0&&b==0)return false;
     int x=pointX(a,b),z=pointZ(a,b);
-    if(hub(x,z)<37)return false;
+    if(hub(x,z)<37||vent(x,z)<81)return false;
     for(int[] s:sites)if(dist(x,z,s[0],s[1])<88)return false;
     return true;
  }
@@ -86,20 +97,42 @@ final class Wilds extends ChunkGenerator {
  public int getBaseHeight(WorldInfo info,Random rnd,int x,int z,HeightMap type){return Math.max(SEA,height(x,z))+1;}
  public void generateNoise(WorldInfo info,Random random,int cx,int cz,ChunkData data){
     int x0=cx*16,z0=cz*16;
+    if(x0< -7900){
+        int index=Math.floorDiv(-x0-8000+96,192);
+        if(index<0||index>=24||z0< -55||z0>40)return;
+        Arenas room=Arenas.rooms[index%3];
+        for(int i=0;i<16;i++)for(int j=0;j<16;j++){
+            int x=x0+i+8000+192*index,z=z0+j;
+            if(Math.abs(x)>54||Math.abs(z)>40)continue;
+            Material[] col=room.blocks[Arenas.cell(x,z)];
+            for(int y=0;y<col.length;y++)if(col[y]!=null&&col[y]!=AIR)data.setBlock(i,99+y,j,col[y]);
+        }
+        return;
+    }
     if(x0< -EDGE-96||x0>=EDGE+96||z0< -EDGE-96||z0>=EDGE+96)return;
     data.setRegion(0,62,0,16,63,16,BEDROCK);
     data.setRegion(0,63,0,16,75,16,STONE);
     for(int i=0;i<16;i++)for(int j=0;j<16;j++){
         int x=x0+i,z=z0+j,y=height(x,z),k=area(x,z),n=hash(x,z);
-        boolean path=hub(x,z)>0&&road(x,z);
+        boolean volcano=vent(x,z)<43;
+        boolean path=!volcano&&hub(x,z)>0&&road(x,z);
         data.setRegion(i,75,j,i+1,y-3,j+1,STONE);
         data.setRegion(i,y-3,j,i+1,y,j+1,k==3?DEEPSLATE:DIRT);
         Material surface=hub(x,z)<=0?GRASS_BLOCK:y<=SEA?SAND:y>145?SNOW_BLOCK:floor[k];
+        if(volcano){
+            double rad=vent(x,z);
+            surface=rad<8?(n%4==0?SHROOMLIGHT:MAGMA_BLOCK):rad<11?OBSIDIAN:n%5==0?BASALT:BLACKSTONE;
+            if(rad>9&&rad<35&&Math.abs(x+55)>4&&Math.sin(Math.atan2(z-205,x+55)*7+rad*.11)>.958)surface=SHROOMLIGHT;
+            if(rad>12&&n%53==0&&Math.abs(x+55)>4){
+                int spike=1+n%6;data.setRegion(i,y+1,j,i+1,y+1+spike,j+1,POLISHED_BASALT);
+                data.setBlock(i,y+1+spike,j,n%2==0?GILDED_BLACKSTONE:SHROOMLIGHT);
+            }
+        }
         data.setBlock(i,y,j,path&&y>SEA?((n&3)==0?ROOTED_DIRT:COARSE_DIRT):surface);
         if(y<SEA)data.setRegion(i,y+1,j,i+1,SEA+1,j+1,WATER);
         if(path&&y>SEA&&n%73==0)data.setBlock(i,y,j,OCHRE_FROGLIGHT);
         if(y<SEA&&!path&&y>=SEA-3&&n%17==0)data.setBlock(i,SEA+1,j,LILY_PAD);
-        if(y>SEA&&!path&&hub(x,z)>1&&n%5==0){
+        if(!volcano&&y>SEA&&!path&&hub(x,z)>1&&n%5==0&&dist(x,z,sites[k][0],sites[k][1])>35){
             Material plant=switch(k){
                 case 2 -> n%2==0?RED_MUSHROOM:BROWN_MUSHROOM;
                 case 3 -> AMETHYST_CLUSTER;
@@ -117,7 +150,7 @@ final class Wilds extends ChunkGenerator {
     for(int a=Math.floorDiv(x0-6,10);a<=Math.floorDiv(x0+21,10);a++)
     for(int b=Math.floorDiv(z0-6,10);b<=Math.floorDiv(z0+21,10);b++){
         int n=hash(a,b),x=a*10+2+n%6,z=b*10+2+(n/9)%6;
-        if(n%5==0||Math.abs(x)<31&&z>=95&&z<124||hub(x,z)<6||road(x,z)||road(x-2,z)||road(x+2,z)||road(x,z-2)||road(x,z+2))continue;
+        if(vent(x,z)<47||n%5==0||Math.abs(x)<47&&z>=95&&z<131||hub(x,z)<6||road(x,z)||road(x-2,z)||road(x+2,z)||road(x,z-2)||road(x,z+2))continue;
         int y=height(x,z);if(y<=SEA)continue;
         int k=area(x,z);if(dist(x,z,sites[k][0],sites[k][1])<44)continue;
         if(exists(cell(x),cell(z))&&dist(x,z,pointX(cell(x),cell(z)),pointZ(cell(x),cell(z)))<19)continue;
@@ -160,7 +193,7 @@ final class Wilds extends ChunkGenerator {
             set(x+dx,106+h,z+dz,SEA_LANTERN);
         }
         switch(type){
-            case 0 -> {for(int i=0;i<4;i++)disc(x,119+i,z,8-i,DARK_PRISMARINE);box(x,106,z-5,x,118,z-5,AMETHYST_BLOCK);}
+            case 0 -> {for(int i=0;i<4;i++)disc(x,119+i,z,8-i,DARK_PRISMARINE);box(x+3,106,z-5,x+3,118,z-5,AMETHYST_BLOCK);}
             case 1 -> {
                 for(int k=0;k<32;k++){
                     int u=(int)Math.round(Math.cos(k*Math.PI/16)*8),v=(int)Math.round(Math.sin(k*Math.PI/16)*8);
@@ -173,7 +206,7 @@ final class Wilds extends ChunkGenerator {
                 for(int d:new int[]{-4,4})for(int v:new int[]{-3,3}){
                     box(x+d,106,z+v,x+d,107,z+v,BOOKSHELF);set(x+d,108,z+v,LANTERN);
                 }
-                set(x,106,z-2,LECTERN);set(x,107,z-5,PEARLESCENT_FROGLIGHT);
+                set(x,106,z-2,LECTERN);box(x,108,z-5,x,114,z-5,CHAIN);set(x,107,z-5,PEARLESCENT_FROGLIGHT);
             }
             case 2 -> {for(int j=0;j<6;j++)disc(x,111+j,z,7-j,RED_MUSHROOM_BLOCK);disc(x,110,z,3,SHROOMLIGHT);}
             case 3 -> {for(int j=0;j<28;j++){double a=j*Math.PI/14;set(x+(int)Math.round(5*Math.cos(a)),111+(int)Math.round(5*Math.sin(a)),z-4,j%4==0?SEA_LANTERN:AMETHYST_BLOCK);}}
@@ -181,7 +214,7 @@ final class Wilds extends ChunkGenerator {
         }
         // A small rest stop with a bench, cooking fire and stacked luggage.
         box(x+8,105,z+6,x+13,105,z+11,COARSE_DIRT);
-        box(x+9,106,z+7,x+11,106,z+7,CHERRY_STAIRS);
+        box(x+9,106,z+7,x+11,106,z+7,CHERRY_SLAB);
         set(x+10,106,z+10,CAMPFIRE);set(x+13,106,z+7,HAY_BLOCK);
         set(x+13,107,z+7,LANTERN);
         disc(x,105,z,1,PRISMARINE);set(x,105,z,OCHRE_FROGLIGHT);

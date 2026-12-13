@@ -1,4 +1,4 @@
-PETCRAFT 2.4.0 • HEARTWOOD PLAYTEST • Paper 1.21.4 • Java 21
+PETCRAFT 2.5.0 • HEARTWOOD PLAYTEST • Paper 1.21.4 • Java 21
 
 Existing servers: stop cleanly, back up your server folder, and use
 Start-PetCraft.bat as usual. Stay on your original server address.
@@ -12,8 +12,8 @@ unless offline.txt exists. Only enable it if you trust this repository.
 The checksum checks integrity. The launcher backs up replaced plugin
 JARs only. It retains the internal name HopAround and plugins/HopAround.
 
-Run version HopAround in the console to verify 2.4.0 after launching.
-This version opens a fresh 600 by 600 map named heartwood_bough1.
+Run version HopAround in the console to verify 2.5.0 after launching.
+This version opens a fresh 600 by 600 map named heartwood_bough2.
 Keep plugins/HopAround and the prior worlds. Animals, Acorns, outfit
 ownership and region unlocks stay on the same profiles. The old workshop
 stays on disk in heartwood_grove1. Its builds do not move into the loft.
@@ -33,27 +33,28 @@ Your side of the tree is randomly assigned once. Invite friends from
 PetBook. Everyone in your household sees the same decorations. The
 balcony overlooks live players. Try the glowing floor light for sparks.
 Use Backpack to choose decor. Right-click a clear floor tile to place
-and left-click the same tile with a decor slot selected to remove.
+and sneak + right-click with a decor slot selected to remove.
 Up to 36 non-solid display decorations per loft. Use Friends to permit
 editing for this session. The amethyst arch takes you back to the plaza.
 
 Wardrobe and Acorn Market show an in-world outfit preview. Use slot 5
-to buy or find a quest, 7 to rotate, 9 to finish. Looking down no longer
-hides your avatar. The local camera can still see the model at steep angles.
+to buy or find a quest, 7 to rotate, 9 to finish. Your own avatar hides when you look down past 45 degrees and returns
+below 37 degrees. This applies to both camera modes. Rapid turns can still
+show client interpolation between the mob and its display passengers.
 The seven daily adventures involve Clover, pollen, mushroom music, a pirate
 riddle, a glacier race, stargazing and a frog potion. Return to the guide
 for the first cosmetic and 25 Acorns. Daily replays pay 10. Field Notes
 tracks unread library riddles for 15 each. Daily resets follow UTC.
 A firefly changes regions every five minutes. Open Discoveries for clues,
-follow a marker to unlock travel, and carry the active light to a second region for bonus Acorns.
+use a compass bearing to unlock travel, and carry the active light to a second region for bonus Acorns.
 
 THE VALLEY
 Turn around at spawn to find the Millpond. Use slot 4 to cast into water.
 Reel in on the bite cue. The pond and seven regions each have a journal
 entry. Your first catch of each kind earns 12 Acorns, repeats earn 2.
 Right-click a cherry bench to sit and sneak to stand.
-Outside home, use slot 3 to open Field notes. Track a landmark, follow
-the sparks and stand on the lit center. Each of the 15 locations earns
+Outside home, use slot 3 to open Field notes. Track a landmark, read
+the bearing and stand on the lit center. Each of the 13 locations earns
 10 Acorns once per player. Five designs repeat across the valley.
 The 600 by 600 valley generates on demand. Go past the edge and
 you return to the tree. Disk usage grows as players explore. Test with
@@ -63,21 +64,31 @@ Heartwood-layout.jpg depicts the older 2.1 village before the terrace.
 ARCADE
 Use an entrance with the feather or open Arcade in the book. Select the
 same game to cancel. A party queues together. Solo explorers can play
-Cookie Chaos with up to four animals. Deliver three cookies in two minutes.
+Cookie Chaos with up to four animals. Deliver three cookies in four and a half minutes.
 One cookie spawns at a time. The team faces one, two, then three vacuums.
-Touch the cookie and return to the yellow counter. Attack near a vacuum
+Touch the cookie and return to the woven basket in the entrance hall. Attack near a vacuum
 to stun it. If caught or disconnected the carrier loses the cookie and
 it returns to its original spot.
 Walk through the center arch and step onto the wheel platform.
-Right-click a stopped cabin. Two friends can ride together. Each stop
-lasts four seconds and each loop about 72 seconds. Sneak to leave.
+Right-click a passing cabin. Two friends can ride together. A continuous
+loop takes 60 seconds. Sneak to leave.
 PetBook > Arcade has a separate Practice row. Practice bots fill out the
 Pawball sides, support cookie runs or flee and thaw allies in Freeze Tag.
 Practice is solo, has no currency payouts and does not use public queues.
 Freeze Tag needs four players. Stand by a frozen friend for two seconds.
-Pawball needs eight. Attack toward a goal, sprint for more power.
+Pawball needs eight. Attack toward a goal, sprint for more power and aim up to chip the ball.
 The private alpha uses local YAML profiles and generated structures.
 It needs real client and multiplayer playtesting before a public launch.
+
+HEARTWOOD DEFENSE
+After 30 minutes the event starts when a player is near the plaza.
+Operators can use /petbook defend to test it near the tree. Aim and
+left-click the slimes. If everyone leaves the plaza the round cancels.
+A win gives active defenders 20 Acorns. At zero health, some wildlife
+turns upside down for an hour. Homes, profiles and chat stay intact.
+Explore beyond the falls for Ember Crown. The crater returns you to
+the foot of the mountain. Try the archery targets outside the arcade
+for fireworks. Use the lobby hosts to join a public game.
 
 OPTIONAL CAP
 player-limit in plugins/HopAround/config.yml defaults to 0, leaving

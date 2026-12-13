@@ -17,15 +17,15 @@ final class Village implements Listener {
  void start(){
     for(int i=3;i<=6;i++)h.w.addPluginChunkTicket(i,-1,h);
     for(int i=-3;i<=2;i++)for(int j=-3;j<=2;j++)if(Math.min(Math.abs(i),Math.abs(j))<=1)h.w.addPluginChunkTicket(i,j,h);
-    if(!h.getConfig().getBoolean("boughFair")){
-        fair();h.getConfig().set("boughFair",true);h.saveConfig();
+    if(!h.getConfig().getBoolean("boughFair2")){
+        fair();h.getConfig().set("boughFair2",true);h.saveConfig();
     }
     for(int s=0;s<4;s++){
         for(int u:new int[]{-4,0,4})h.sign(Wilds.rx(s,u,25),69,Wilds.rz(s,u,25),
             u==0?"§dPlaza • right-click arch":u<0?"§aFriends • jukebox":"§bDecorate • crafting table");
         h.sign(Wilds.rx(s,0,39),68,Wilds.rz(s,0,39),"§eRight-click the floor light • sky sparks");
     }
-    h.sign(84,5,-4,"§6Skywheel • 2 per cart\n§fRight-click a stopped cart");
+    h.sign(84,5,-4,"§6Skywheel • 2 per cart\n§fCatch a passing cart • right-click");
     h.sign(84,3,2,"§d↑ Skywheel");
     h.sign(-25,3,7,"§6Acorn Market • use feather");
     makeWheel();
@@ -39,7 +39,7 @@ final class Village implements Listener {
  }
  void fair(){
     // Retire the fixed wheel and solid backboards in already generated chunks.
-    box(64,0,-12,104,39,-8,AIR);
+    box(64,0,-12,104,40,-6,AIR);
     box(64,-1,-8,104,-1,-2,CHERRY_PLANKS);
     box(81,-1,-3,87,-1,2,SMOOTH_SANDSTONE);
     for(int d:new int[]{-1,1}){
@@ -71,11 +71,8 @@ final class Village implements Listener {
  final List<Beam> beams=new ArrayList<>();
  final List<Hop.Rig> cabins=new ArrayList<>();
  int clock;
- static final int STOP=80,STEP=180,PERIOD=8*STEP;
- static double phase(int frame){
-    double x=Math.max(0,(frame%STEP-STOP)/(double)(STEP-STOP));
-    return (frame/STEP+x*x*(3-2*x))/8.;
- }
+ static final int PERIOD=1200;
+ static double phase(int frame){return frame/(double)PERIOD;}
  static double angle(int frame,int cabin){return 2*Math.PI*(phase(frame)+cabin/8.)-Math.PI/2;}
  Location cabin(int i){
     double a=angle(clock,i);
@@ -95,9 +92,16 @@ final class Village implements Listener {
         Material paint=new Material[]{RED_CONCRETE,LIGHT_BLUE_CONCRETE,YELLOW_CONCRETE,PINK_CONCRETE}[i%4];
         rig.add(l,paint,0,-.68,0,3.3,.6,2.6);
         for(int s:new int[]{-1,1})rig.add(l,paint,s*1.46,-.1,0,.3,.96,2.6);
-        rig.add(l,CHERRY_PLANKS,0,.04,-1.18,3,.46,.23);
+        rig.add(l,CHERRY_PLANKS,0,.04,-.97,3,.83,.23);
+        for(int s:new int[]{-1,1}){
+            rig.add(l,DARK_PRISMARINE,s*1.45,.72,-.98,.15,1.39,.15);
+            rig.add(l,RED_WOOL,s*.64,.15,-.12,1.23,.08,1.12);
+        }
+        rig.add(l,paint,0,2.08,0,3.55,.18,2.82);
+        rig.add(l,WHITE_WOOL,0,2.26,0,2.85,.17,2.25);
+        rig.add(l,OCHRE_FROGLIGHT,0,2.43,0,1.25,.14,1.25);
         rig.add(l,OCHRE_FROGLIGHT,0,-.52,1.31,.72,.34,.08);
-        rig.add(l,SPRUCE_PLANKS,0,-.16,-.28,2.56,.39,1.05);
+        rig.add(l,SPRUCE_PLANKS,0,-.16,-.12,2.56,.31,1.15);
         taps[i]=h.w.spawn(l.clone().add(0,-.56,.58),Interaction.class,e->{
             e.setInteractionWidth(3.25f);e.setInteractionHeight(1.7f);e.setPersistent(false);e.setResponsive(true);
         });h.props.add(taps[i]);
@@ -115,7 +119,7 @@ final class Village implements Listener {
         part.d.setInterpolationDelay(0);part.d.setTransformation(tr);
     }
  }
- int dock(){return (8-clock/STEP)%8;}
+ boolean boarding(int i){return Math.sin(angle(clock,i))<-.95;}
  final Interaction[] taps=new Interaction[8];
  final Player[][] riders=new Player[8][2];
  Location rider(Hop.Run r){return cabin(r.ride).add(r.seatIndex==0?-.64:.64,.63,0);}
@@ -128,8 +132,8 @@ final class Village implements Listener {
     if(i==8)return false;
     Hop.Run r=h.users.get(p);
     if(r==null||!h.chosen(p)||r.mirror||r.home!=null||r.match!=null||r.ride>=0)return true;
-    if(clock%STEP>=STOP||i!=dock()||p.getLocation().distanceSquared(cabin(i))>36){
-        h.toast(p,"Wait for a cart to stop at the platform");return true;
+    if(!boarding(i)||p.getLocation().distanceSquared(cabin(i))>36){
+        h.toast(p,"Catch a passing cart from the platform");return true;
     }
     int n=riders[i][0]==null?0:1;
     if(riders[i][n]!=null){h.toast(p,"Both seats taken • next cart soon");return true;}
@@ -151,25 +155,25 @@ final class Village implements Listener {
     if(h.t%40==0)wildlife();
     if(h.users.keySet().stream().noneMatch(p->p.getWorld()==h.w&&p.getLocation().distanceSquared(h.at(84,15,-10))<126*126))return;
     clock=(clock+1)%PERIOD;
-    if(clock%STEP>=STOP||clock%STEP==0){
+    {
         spin();
         for(int j=0;j<8;j++){
             Location point=cabin(j);cabins.get(j).follow(point,false,clock);
             taps[j].teleport(point.clone().add(0,-.56,.58));
         }
     }
-    if(clock%STEP==0||clock%STEP==STOP||h.t%10==0)for(int j=0;j<8;j++){
-        boolean open=j==dock()&&clock%STEP<STOP;
+    if(h.t%10==0)for(int j=0;j<8;j++){
+        boolean open=boarding(j);
         taps[j].setCustomNameVisible(open);
         if(open)taps[j].setCustomName("§eRight-click • "+((riders[j][0]==null?1:0)+(riders[j][1]==null?1:0))+" seats free");
     }
     for(var entry:h.users.entrySet()){
         Player p=entry.getKey();Hop.Run r=entry.getValue();
         if(r.ride<0)continue;
-        if(r.seat==null||!r.seat.equals(p.getVehicle())||h.t-r.boarded>PERIOD-STEP&&clock%STEP==0&&r.ride==dock()){
+        if(r.seat==null||!r.seat.equals(p.getVehicle())||h.t-r.boarded>=PERIOD){
             unload(p,r);continue;
         }
-        if(clock%STEP>=STOP||clock%STEP==0)try{
+        try{
             if(!Boolean.TRUE.equals(h.carry.invoke(r.seat,rider(r),h.flags))){unload(p,r);continue;}
         }catch(Exception ex){unload(p,r);continue;}
         if(h.t%40==0)h.toast(p,"Skywheel • sneak to disembark");
@@ -187,7 +191,11 @@ final class Village implements Listener {
         habitats.add(new Habitat(42,24,Cat.class));habitats.add(new Habitat(66,18,Rabbit.class));
         for(int[] a:Wilds.sites){
             habitats.add(new Habitat(a[0]+12,a[1]+11,Frog.class));
-            habitats.add(new Habitat(a[0]-5,a[1]+3,Rabbit.class));
+            Class<? extends Mob> kind=switch(Wilds.area(a[0],a[1])){
+                case 0->Fox.class;case 1->Bee.class;case 2->MushroomCow.class;
+                case 3->Bat.class;case 4->Rabbit.class;case 5->Allay.class;default->Turtle.class;
+            };
+            habitats.add(new Habitat(a[0]-5,a[1]+3,kind));
         }
     }
     int births=0;

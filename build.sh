@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")"
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
-java -jar "${ECJ:-/tmp/ecj.jar}" -21 -nowarn -cp "${SPIGOT_API:-/tmp/api.jar}" -d "$out" src/Hop.java src/Landscape.java src/Arcade.java src/Fit.java src/Wilds.java src/CookieRoute.java src/Village.java src/Adventure.java
+java -jar "${ECJ:-/tmp/ecj.jar}" -21 -nowarn -cp "${SPIGOT_API:-/tmp/api.jar}" -d "$out" src/Hop.java src/Landscape.java src/Arcade.java src/Fit.java src/Wilds.java src/CookieRoute.java src/Village.java src/Adventure.java src/Arenas.java src/RootWatch.java
 java -jar "${ECJ:-/tmp/ecj.jar}" -21 -nowarn -d . PetCraftUpdate.java
 cp plugin.yml "$out"
 (cd "$out" && zip -qr - hop plugin.yml)>PetCraft.jar

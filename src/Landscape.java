@@ -144,7 +144,7 @@ final class Landscape {
             }
             for(int y=72;y<=88;y++)panel(u,34,y,CHAIN);
             for(int y=66;y<=69;y++)panel(u,24,y,BOOKSHELF);
-            for(int f=-1;f<=1;f++)panel(u+f,35,66,CHERRY_STAIRS);
+            for(int f=-1;f<=1;f++){panel(u+f,35,66,CHERRY_SLAB);if(f!=0)panel(u+f,34,66,CHERRY_PLANKS);}
             panel(u,37,65,SEA_LANTERN);
         }
         for(int u=-2;u<=2;u++)for(int y=66;y<=70;y++)panel(u,24,y,Math.abs(u)==2||y==70?AMETHYST_BLOCK:WARPED_PLANKS);
@@ -178,7 +178,7 @@ final class Landscape {
         box(x-2,-1,-2,x+2,-1,18,dye);b(x,13,5,SEA_LANTERN);box(x,14,5,x,16,5,SPRUCE_FENCE);box(x+1,15,5,x+3,16,5,dye);
     }
     for(int x:new int[]{48,72,96,120}){
-        for(int z:new int[]{-4,17,31}){awning(x,z,x%7<4?PINK_WOOL:CYAN_WOOL);lamp(x+4,z+1);}
+        for(int z:new int[]{17,31}){awning(x,z,x%7<4?PINK_WOOL:CYAN_WOOL);lamp(x+4,z+1);}
         for(int z:new int[]{7,25}){disc(x,-1,z,4,PRISMARINE);disc(x,-1,z,3,WATER);box(x,0,z,x,2,z,PRISMARINE_BRICKS);b(x,3,z,SEA_LANTERN);}
         for(int z:new int[]{-24,38})tree(x,z);
     }
@@ -198,10 +198,40 @@ final class Landscape {
  void region(int i){
     int x=sites[i][0],z=sites[i][1];
     Random rnd=new Random(555+i);
-    disc(x,-1,z,30,new Material[]{PODZOL,HONEYCOMB_BLOCK,MOSS_BLOCK,DEEPSLATE_TILES,SNOW_BLOCK,MYCELIUM,MOSS_BLOCK}[i]);
+    Material ground=new Material[]{PODZOL,HONEYCOMB_BLOCK,MOSS_BLOCK,DEEPSLATE_TILES,SNOW_BLOCK,MYCELIUM,MOSS_BLOCK}[i];
+    Material fleck=new Material[]{MOSS_BLOCK,HAY_BLOCK,PODZOL,TUFF,PACKED_ICE,PURPLE_TERRACOTTA,CLAY}[i];
+    for(int u=-36;u<=36;u++)for(int v=-36;v<=36;v++){
+        double dist=Math.hypot(u,v);if(dist>36)continue;
+        double band=dist+Wilds.noise(x+u,z+v,9)*5;
+        if(band<28+Wilds.hash(x+u,z+v)%7)b(x+u,-1,z+v,Wilds.noise(x+u,z+v,5)>.23?fleck:ground);
+    }
+    // Silhouettes on the outer rim frame the quest, with gaps at all four paths.
+    for(int j=0;j<24;j++){
+        double a=j*Math.PI/12;
+        int dx=(int)Math.round(34*Math.cos(a)),dz=(int)Math.round(34*Math.sin(a));
+        if(Math.min(Math.abs(dx),Math.abs(dz))<7)continue;
+        boolean near=false;
+        for(int k=0;k<3;k++)if(Math.hypot(dx-Wilds.nestX[k],dz-Wilds.nestZ[k])<8)near=true;
+        if(near)continue;
+        int u=x+dx,v=z+dz,height=13+Wilds.hash(u,v)%13;
+        if(i==3||i==4){
+            for(int y=0;y<height;y++)disc(u,y,v,(height-y)/6,y>height-6?Wilds.crown[i]:i==4?PACKED_ICE:TUFF);
+        }else{
+            box(u-1,0,v-1,u+1,height,v+1,Wilds.bark[i]);
+            for(int y=-3;y<=3;y++)disc(u,height+y,v,6-Math.abs(y),i==5?PURPLE_STAINED_GLASS:i==1&&y==0?HONEYCOMB_BLOCK:Wilds.crown[i]);
+            box(u+2,height-7,v,u+2,height-3,v,CHAIN);
+            b(u+2,height-8,v,i==1||i==2?SHROOMLIGHT:i==5?PEARLESCENT_FROGLIGHT:VERDANT_FROGLIGHT);
+        }
+    }
     for(int k=0;k<18;k++){
         double a=k*Math.PI/9;
         int u=x+(int)(Math.cos(a)*23),v=z+(int)(Math.sin(a)*23),height=6+rnd.nextInt(10);
+        if(Math.abs(u-x)<5||Math.abs(v-z)<5||Math.hypot(u-x-12,v-z-13)<9||i==3&&v<z&&Math.abs(u-x)<=14)continue;
+        if(i==1||i==2){
+            boolean near=false;
+            for(int j=0;j<3;j++)if(Math.hypot(u-x-Wilds.nestX[j],v-z-Wilds.nestZ[j])<8)near=true;
+            if(near)continue;
+        }
         if(i==0)tree(u,v);
         if(i==1){box(u,0,v,u,height,v,OAK_LOG);for(int n=-4;n<=4;n++)disc(u,height+n,v,5-Math.abs(n)/2,n==0?HONEY_BLOCK:HONEYCOMB_BLOCK);}
         if(i==2){box(u,0,v,u,height,v,MUSHROOM_STEM);for(int j=0;j<4;j++)disc(u,height+j,v,6-j,j==3?SHROOMLIGHT:RED_MUSHROOM_BLOCK);}
@@ -213,7 +243,7 @@ final class Landscape {
  }
  void tree(int x,int z){
     int seed=Wilds.hash(x,z),height=9+seed%7;
-    box(x-1,0,z-1,x+1,height,z+1,SPRUCE_LOG);
+    box(x-1,-1,z-1,x+1,height,z+1,SPRUCE_LOG);
     for(int i=0;i<6;i++){
         int a=x+(int)Math.round(4*Math.cos(i*1.047)),c=z+(int)Math.round(4*Math.sin(i*1.047));
         int y=height+i%3;
@@ -223,7 +253,7 @@ final class Landscape {
  }
  void bench(int x,int z){
     box(x-2,0,z-1,x+2,0,z-1,STRIPPED_SPRUCE_LOG);
-    for(int a=-1;a<=1;a++)b(x+a,0,z,CHERRY_STAIRS);
+    for(int a=-1;a<=1;a++)b(x+a,0,z,CHERRY_SLAB);
     for(int d:new int[]{-2,2}){b(x+d,0,z,DARK_OAK_SLAB);b(x+d,1,z-1,FLOWERING_AZALEA);}
  }
  void awning(int x,int z,Material cloth){
@@ -240,13 +270,13 @@ final class Landscape {
         double radius=Math.hypot(x,z);
         if(radius<19||x>=-22&&x<=-17||z>18&&z<33&&x>=-14&&x<100||x>40&&z>-23&&z<=30||Math.abs(x)<6&&z>18||Math.abs(x)<40&&z>35)continue;
         if(rng.nextInt(9)==0)b(x,0,z,flowers[rng.nextInt(flowers.length)]);
-        if(radius>42&&rng.nextInt(190)==0)tree(x,z);
+        if(radius>42&&(z<27||Math.abs(x)>58)&&rng.nextInt(190)==0)tree(x,z);
     }
     for(int d:new int[]{-1,1}){
         for(int j=0;j<4;j++)tree(d*(37+j*4),-32+j*16);
         for(int j=0;j<4;j++){
             int x=d*(20+j*8),z=31+j%2*4;
-            tree(x,z);disc(x,-1,z,4,MOSS_BLOCK);
+            if(z<33)tree(x,z);disc(x,-1,z,4,MOSS_BLOCK);
             for(int a=-3;a<=3;a++)b(x+a,0,z-3,flowers[rng.nextInt(6)]);
         }
     }
@@ -347,22 +377,33 @@ final class Landscape {
     }
     b(-39,4,52,GOLD_BLOCK);
     for(int i=0;i<4;i++)tree(33+i*6,84);
-    // A lit cascade carved into the far cliff.
-    for(int x=-27;x<=27;x++)for(int z=76;z<=94;z++){
-        int height=(int)(23-0.52*Math.abs(x)-.84*(94-z)+3*Math.sin(x*.31));
-        if(height<1)continue;
-        box(x,-5,z,x,height,z,Wilds.hash(x,z)%3==0?ANDESITE:STONE);
-        b(x,height+1,z,MOSS_BLOCK);
-        if(z==91&&x%8==0)box(x,height+2,z,x,height+5,z,SPRUCE_LEAVES);
+    // A broken fishing smack under the millpond. The mast barely clears the surface.
+    for(int j=-9;j<=9;j++){
+        int r=3-Math.abs(j)/3;
+        if(j==2||j==3)continue;
+        box(j,-6,62-r,j,-6,62+r,DARK_OAK_PLANKS);
+        for(int s:new int[]{-1,1})box(j,-5,62+s*r,j,-4+(j<2?1:0),62+s*r,SPRUCE_PLANKS);
     }
-    for(int x=-27;x<=27;x++){
-        int top=(int)(23-.52*Math.abs(x)+3*Math.sin(x*.31));
-        for(int j=0;j<top;j++){
-            int z=95+j;
-            box(x,-1,z,x,top-j,z,Wilds.hash(x,j)%2==0?STONE:ANDESITE);
-            b(x,top-j+1,z,MOSS_BLOCK);
-            if(j%5==1&&x%7==0)b(x,top-j+2,z,FLOWERING_AZALEA);
+    box(-3,-6,62,-3,2,62,DARK_OAK_LOG);box(-6,-2,62,-2,-2,62,SPRUCE_LOG);
+    box(-6,-4,62,-5,-3,62,WHITE_WOOL);b(-3,3,62,LANTERN);b(-1,-5,62,SEA_LANTERN);
+    // Two stone footbridges to the banks, leaving the fishing lanes open.
+    for(int s:new int[]{-1,1})for(int j=19;j<=49;j++){
+        int rise=Math.min(3,Math.min(j-19,49-j));
+        box(j*s,rise-2,49,j*s,rise-1,51,MOSSY_STONE_BRICKS);
+        for(int z:new int[]{48,52}){
+            b(j*s,rise-1,z,DARK_PRISMARINE);
+            if(j%6==0){box(j*s,-6,z,j*s,rise,z,STONE_BRICKS);b(j*s,rise+1,z,LANTERN);}
         }
+    }
+    // Rounded watershed with overlapping shoulders, feathered into the terrain.
+    for(int x=-47;x<=47;x++)for(int z=73;z<=130;z++){
+        double d=Math.hypot(x*.78,(z-95)*(z<95?1.48:1.0));
+        double shoulder=18-Math.hypot((Math.abs(x)-16)*.83,(z-89)*1.14);
+        int height=(int)Math.round(Math.max(shoulder,29-d)+Wilds.noise(x,z,8)*2.6);
+        if(height<1||height<Wilds.height(x,z)-99)continue;
+        box(x,-5,z,x,height-2,z,Wilds.hash(x,z)%3==0?ANDESITE:STONE);
+        b(x,height-1,z,MOSS_BLOCK);b(x,height,z,MOSS_BLOCK);
+        if(Wilds.hash(x,z)%9==0)b(x,height+1,z,x%3==0?ALLIUM:FLOWERING_AZALEA);
     }
     // Three separate spring mouths, staggered drops and moss-fringed plunge pools.
     for(int i=0;i<3;i++){
@@ -376,7 +417,7 @@ final class Landscape {
                 b(x+dx,peak+2,z+j,(j+dx)%3==0?PINK_TULIP:FLOWERING_AZALEA);
             }
             if(Math.abs(dx)<=r){
-                box(x+dx,0,z-1,x+dx,top,z-1,AIR);
+                box(x+dx,0,z-1,x+dx,top+2,z-1,AIR);
                 box(x+dx,-2,z-1,x+dx,top,z-1,WATER);
                 b(x+dx,top,z,SEA_LANTERN);
                 b(x+dx,-2,z-3,SEA_LANTERN);
@@ -404,7 +445,8 @@ final class Landscape {
     for(int n=0;n<14;n++){
         double a=n*Math.PI/7;
         int u=x+(int)Math.round(17*Math.cos(a)),v=z+(int)Math.round(17*Math.sin(a));
-        if(Math.abs(u-x)<3||Math.abs(v-z)<3)continue;
+        if(Math.abs(u-x)<3||Math.abs(v-z)<3||Math.hypot(u-x-12,v-z-13)<9)continue;
+        if(i==3&&v<z||i==4&&v<z+10||i==5&&v<z+11||i==0&&u<x&&v>z)continue;
         int r=3+n%4;
         switch(i){
             case 0 -> {
@@ -452,7 +494,7 @@ final class Landscape {
         b(x-12,-1,z+9,MOSS_BLOCK);
     }
     if(i==1||i==2)for(int j=0;j<3;j++){
-        int u=x-9+j*9,v=z-10;
+        int u=x+Wilds.nestX[j],v=z+Wilds.nestZ[j]-2;
         box(u-3,0,v-2,u+3,6,v+3,AIR);
         for(int y=0;y<3;y++)disc(u,y,v,1,i==1?BAMBOO_BLOCK:MUSHROOM_STEM);
         disc(u,3,v,3,new Material[]{RED_WOOL,YELLOW_WOOL,LIGHT_BLUE_WOOL}[j]);
@@ -531,7 +573,7 @@ final class Landscape {
     }
     for(int x:new int[]{-8,8}){
         box(x-2,27,21,x+2,27,21,STRIPPED_SPRUCE_LOG);
-        box(x-1,27,22,x+1,27,22,CHERRY_STAIRS);
+        box(x-1,27,22,x+1,27,22,CHERRY_SLAB);
         for(int d:new int[]{-2,2}){b(x+d,27,22,CHERRY_SLAB);b(x+d,28,21,POTTED_CORNFLOWER);}
     }
     for(int x:new int[]{-6,6}){
@@ -552,7 +594,7 @@ final class Landscape {
         region(i);int x=sites[i][0],z=sites[i][1];
         for(int d:new int[]{-1,1}){
 
-            bench(x+6*d,z+7);lamp(x+5*d,z+3);
+            bench(x+14*d,z-25);lamp(x+18*d,z-24);
         }
 
         for(int j=-34;j<=34;j++){
@@ -561,12 +603,23 @@ final class Landscape {
         }
         grove(i,x,z);
     }
+    // Inlaid arrows keep pointing east from every camera angle.
+    for(int x=17;x<=54;x+=12){
+        box(x-4,-1,24,x+3,-1,24,SEA_LANTERN);
+        for(int j=-3;j<=3;j++)b(x+4-Math.abs(j),-1,24+j,j==0?OCHRE_FROGLIGHT:ORANGE_CONCRETE);
+    }
+    for(int i=0;i<3;i++)for(int j=15;j>=5;j-=5)for(int k=-2;k<=2;k++)b(gx(i)+k,-1,j+Math.abs(k),SEA_LANTERN);
+    for(int i=0;i<3;i++){
+        int X=gx(i)+4;box(X,0,16,X,1,16,DARK_PRISMARINE);b(X,2,16,TARGET);
+    }
     plan=null;
  }
  void build(){
+    h.sign(40,3,24,"§6✦ ARCADE ✦\n§fFollow the lights");
+    for(int i=0;i<3;i++)h.sign(gx(i)+4,3,16,"§dRight-click • fireworks");
     h.sign(0,30,21,"§d◆ Plaza ↓");
     for(int d:new int[]{-6,6})h.sign(d,3,19,"§d↑ Canopy Terrace");
-    h.sign(0,4,19,"§d✦ Enter your home • right-click");h.sign(-15,3,25,"§a← Wilds");h.sign(18,3,25,"§6Arcade →");
+    h.sign(0,4,19,"§d✦ Enter your home • right-click");h.sign(-15,3,25,"§a← Wilds");h.sign(18,4,25,"§6✦ ARCADE • east ✦");
     h.sign(-25,3,15,"§6Acorn Market");h.sign(25,3,15,"§bWardrobe");
     h.sign(0,3,38,"§bMillpond • fishing\n§fUse your rod • sit on cherry benches");
  }

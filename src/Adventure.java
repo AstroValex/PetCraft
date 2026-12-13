@@ -9,7 +9,7 @@ final class Adventure {
  final Hop h;
  Adventure(Hop h){this.h=h;}
  static final String[] titles={"The runaway kit","Pollen express","The singing caps","The captain’s last word","Glacier relay","A fallen constellation","A potion for Moss"};
- static final String[] hints={"Find the kit behind the fallen oak. Lead it to Pip.","Visit the red, blue and yellow hives in order.","Play blue, red, yellow, blue on the mushroom drums.","Enter the north cave. Open the captain’s barrel.","Skate through four gates in 25 seconds.","Look up at each star from beside its pedestal.","Catch a local fish. Bring it to the cauldron."};
+ static final String[] hints={"Find the kit behind the fallen oak. Lead it to Pip.","Read the pollen clues. Find three nests beyond the honey trees.","Find three distant drums. Play the melody hidden in the verse.","Enter the north cave. Open the captain’s barrel.","Skate through four gates in 21 seconds.","Look up at each star from beside its pedestal.","Catch a local fish. Bring it to the cauldron."};
  static final int[][] songs={{0,2,1},{2,0,1,2}};
  static final int[] totals={2,3,4,1,4,3,2};
  static final String[] colors={"Red","Yellow","Blue"};
@@ -35,7 +35,7 @@ final class Adventure {
         if(!available(p))return;
         clear(r);h.put(p,"storyTrack",i+1);r.mode=0;r.goal=null;
         if(i==4)h.put(p,"story.4",0);
-        p.sendTitle("§6"+titles[i],"§fFollow the sparks",3,35,5);
+        p.sendTitle("§6"+titles[i],"§fRead the clues • search the landscape",3,35,5);
     },"§f"+hints[i],"§aStart or resume");h.open(p);
  }
  int day(){return (int)Math.floorDiv(System.currentTimeMillis(),86400000);}
@@ -51,7 +51,7 @@ final class Adventure {
     }
     if(i<0||i>=7||r.goal!=null||r.mode>0)return;
     int[] a=Wilds.sites[i];int x=a[0],z=a[1],n=progress(p,i);
-    if(n>=totals[i]){h.guide(p,l,x+3,z+3,"Return to "+Hop.hosts[i]);return;}
+    if(n>=totals[i]){h.toast(p,"Return to "+Hop.hosts[i]+" in "+Wilds.names[i]);return;}
     int u=0,v=0;String msg=hints[i];
     switch(i){
         case 0 -> {
@@ -71,34 +71,31 @@ final class Adventure {
                     }
                     u=3;v=3;msg="Lead Clover • stay close";
                     if(k.distanceSquared(h.at(x+u,0,z+v))<9){clear(r);step(p,i,2);return;}
-                }else msg="Find Clover";
+                }else msg="Find Clover behind the fallen oak • southwest";
             }
         }
         case 1,2 -> {
-            int c=songs[i-1][n];u=i==1?9*c-9:0;v=-8;
-            msg=i==1?"Right-click "+colors[c]+" hive":"Play blue • red • yellow • blue ("+n+"/4)";
-            if(i==2&&l.distanceSquared(h.at(x,0,z-8))<225){h.toast(p,msg);return;}
+            msg=i==1?new String[]{"Where the sun sets, seek a poppy roof","Cross the grove to the southern sky","Last, seek sunrise gold north of the path"}[n]
+                :"Sky, berry, honey, sky • note "+(n+1)+"/4";
         }
-        case 3 -> {u=3;v=-16;msg="Captain’s barrel • inside the cave";}
+        case 3 -> {u=3;v=-16;msg="Where crystals shelter the wreck, search the dry shore";}
         case 4 -> {
             if(n>0&&(r.race<=h.t||r.race==0)){step(p,4,0);r.race=0;h.toast(p,"Time up • start at the first gate");return;}
             u=Wilds.gateX[n];v=Wilds.gateZ[n];
             if(l.distanceSquared(h.at(x+u,0,z+v))<4){
-                if(n==0)r.race=h.t+500;step(p,4,n+1);return;
+                if(n==0)r.race=h.t+420;step(p,4,n+1);return;
             }
-            msg="Gate "+(n+1)+"/4"+(n==0?"":" • "+((r.race-h.t+19)/20)+"s");
+            msg=new String[]{"First gate • southwest","Second • northwest","Third • northeast","Final • east"}[n]+(n==0?"":" • "+((r.race-h.t+19)/20)+"s");
         }
         case 5 -> {
-            u=Wilds.starX[n];v=Wilds.starZ[n];msg="Star "+(n+1)+" • look straight up";
+            u=Wilds.starX[n];v=Wilds.starZ[n];msg=new String[]{"Dusk and midnight","Dawn and midnight","Dusk and noon"}[n]+" • look up from stone";
             if(l.distanceSquared(h.at(x+u,1,z+v))<6&&l.getPitch()<=-65){
-                if(++r.gaze>=3){r.gaze=0;step(p,i,n+1);return;}
+                if(++r.gaze>=5){r.gaze=0;step(p,i,n+1);return;}
             }else r.gaze=0;
         }
         case 6 -> {u=n==0?12:0;v=n==0?13:-12;msg=n==0?"Catch a fish in Lilywater":"Right-click the cauldron";}
     }
-    Location target=h.at(x+u,1,z+v);
-    if(l.distanceSquared(target)<625)p.spawnParticle(Particle.END_ROD,target,4,.25,.35,.25,.01);
-    if(l.distanceSquared(target)<5)h.toast(p,msg);else h.guide(p,l,x+u,z+v,msg);
+    h.toast(p,msg);
  }
  boolean click(Player p,Block b){
     if(!available(p))return false;
@@ -116,8 +113,10 @@ final class Adventure {
     if(i==6&&v==-12&&u==0&&b.getType()==CAULDRON){
         if(n==1)step(p,6,2);else h.toast(p,"Catch a fish first");return true;
     }
-    if((i==1||i==2)&&v==-8&&Math.abs(u)<=9&&u%9==0&&(b.getType()==NOTE_BLOCK||b.getType()==BEE_NEST)){
-        int k=1+u/9;
+    if((i==1&&b.getType()==BEE_NEST)||(i==2&&b.getType()==NOTE_BLOCK)){
+        int k=0;
+        while(k<3&&(u!=Wilds.nestX[k]||v!=Wilds.nestZ[k]))k++;
+        if(k==3)return false;
         p.playSound(b.getLocation(),Sound.BLOCK_NOTE_BLOCK_HARP,1,.7f+k*.35f);
         if(songs[i-1][n]==k)step(p,i,n+1);else{step(p,i,0);h.toast(p,"Start again • "+hints[i]);}
         return true;
@@ -125,9 +124,9 @@ final class Adventure {
     return false;
  }
  void puzzle(Player p,Block b,int i,String key,int idx){
-    String[] clues={"I have a spine but no bones.","I copy your voice in a cave.","I have hands but cannot clap.","I point north aboard a ship."};
+    String[] clues={"I hold leaves through winter and wear my title on my spine.","I answer every call, but never speak first.","My hands meet eleven times in half a day. I never clap.","Iron can deceive me. My rose has no thorns. I guide a ship in fog."};
     String[][] answers={{"A book","A feather","A cloud"},{"A compass","An echo","A flame"},{"An owl","A leaf","A clock"},{"An anchor","A compass","A sail"}};
-    h.begin(p,idx==3?"Captain’s last word":"Lost Library • daily cipher");h.back(p);
+    h.begin(p,i==3?"Captain’s last word":"Lost Library • daily cipher");h.back(p);
     h.button(p,4,WRITABLE_BOOK,"§6"+clues[idx],()->puzzle(p,b,i,key,idx),"§fChoose an answer below");
     int offset=new Random().nextInt(3);
     for(int j=0;j<3;j++){
@@ -135,8 +134,16 @@ final class Adventure {
         h.button(p,11+j*2,PAPER,"§f"+answers[idx][n],()->{
             if(!available(p)||p.getLocation().distanceSquared(b.getLocation())>49)return;
             if(n!=new int[]{0,1,2,1}[idx]){h.toast(p,"Try a different answer");return;}
-            if(i==3&&h.stat(p,"storyTrack")==4&&progress(p,i)==0)step(p,3,1);
-            if(i<0&&h.stat(p,key)!=day()){h.put(p,key,day());h.earn(p,15);p.sendTitle("§6Volume restored","+15 Acorns • new page tomorrow",4,40,6);}
+            if(i==3&&h.stat(p,"storyTrack")==4&&progress(p,i)==0){
+                if(idx==3){puzzle(p,b,i,key,1);return;}
+                step(p,3,1);
+            }
+            if(i<0&&h.stat(p,key)!=day()){
+                if(!key.endsWith(".final")){
+                    puzzle(p,b,i,key+".final",(idx+1)%3);return;
+                }
+                String volume=key.substring(0,key.length()-6);
+                if(h.stat(p,volume)==day())return;h.put(p,volume,day());h.earn(p,15);p.sendTitle("§6Volume restored","+15 Acorns • new page tomorrow",4,40,6);}
         });
     }h.open(p);
  }
