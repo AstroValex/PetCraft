@@ -68,7 +68,16 @@ for animal,(w,l,h,g,a,b,r,head) in {
                        (side*(head+g)/4,.003,0,abs(head-g)/2+.009,.011,.009,gold)])
     model('coat',coat)
     model('shades',frames)
-with zipfile.ZipFile('Moonlit-10.zip','w',zipfile.ZIP_DEFLATED) as z:
+# Keep the controls in GUI slots without a second floating hand on the avatar.
+for name in ['feather','compass','paper','amethyst_shard','spyglass','leather_chestplate','elytra','shears','red_dye','lime_dye','clock','oak_door']:
+    icon='minecraft:item/'+name
+    if name=='compass':icon+='_'+str(16)
+    if name=='clock':icon+='_00'
+    assets['assets/petcraft/items/control_'+name+'.json']=dict(model={
+        'type':'minecraft:select','property':'minecraft:display_context',
+        'cases':[{'when':'gui','model':{'type':'minecraft:model','model':icon}}],
+        'fallback':{'type':'minecraft:empty'}})
+with zipfile.ZipFile('Moonlit-11.zip','w',zipfile.ZIP_DEFLATED) as z:
     for file,data in assets.items():
         z.writestr(zipfile.ZipInfo(file,(2026,1,1,0,0,0)),json.dumps(data,separators=(',',':')),compress_type=zipfile.ZIP_DEFLATED)
-print(hashlib.sha1(Path('Moonlit-10.zip').read_bytes()).hexdigest())
+print(hashlib.sha1(Path('Moonlit-11.zip').read_bytes()).hexdigest())

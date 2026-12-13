@@ -1,9 +1,9 @@
-PetCraft 0.10.0 | Windows | Java 21 | Paper 1.21.4
+PetCraft 0.11.0 | Windows | Java 21 | Paper 1.21.4
 Stop the server and back up the server folder. Copy the contents of this ZIP
 into the folder containing paper.jar. Do not put the ZIP or PetCraft.jar in
 plugins. Double-click Start-PetCraft.bat with the server stopped.
 
-Retains playtest world petcraft_vale_04. /hop and the internal
+Uses petcraft_canopy_11 and leaves petcraft_vale_04 on disk. /hop and the internal
 HopAround name stay the same to retain plugins/HopAround/config.yml and
 hop_sky. The launcher installs the bundled build if newer, then checks the
 files on AstroValex/PetCraft main each launch. A missing release or
@@ -24,40 +24,25 @@ Rollback: stop, restore a saved JAR from PetCraftBackups as plugins/HopAround.ja
 restore matching world and configuration backups when necessary and use the
 original Start-Windows.bat. The updater only backs up replaced plugin JARs.
 
-0.9.0 • Private playtest
-Accept Moonlit in Minecraft to see fitted accessories. Wardrobe has a retry
-button if it did not load. No mod required. Preserve the pack URL and hash.
-Existing pets keep their species. Pick a coat (a scarf for chicken or pig).
-Close the menu to inspect the preview and use the compass to return.
-Confirm with the green pane. The choice is permanent. Temporary trials
-in Wardrobe reset on logout or with the white bed.
+0.11.0 • Canopy Village
+This update starts a fresh map for everyone. Stop and back up your server
+first. Species, colors, coins and wardrobe rewards carry over. Home size,
+construction, tailor offsets and adventure checkpoints start fresh.
+Old yard profiles stay in config.yml. /hop fresh has been retired.
 
-Start together in the Wilds. Follow the lantern path or use the compass.
-Home • A fixed hotbar and 128 new blocks plus 64 per expansion. Removing
-your new blocks frees space. Old builds remain. Use the compass at home
-to expand, undo a removal or visit a neighbour.
-Explore • Choose a destination. Use the feather at the tower or arch to
-enter from the path. Finding three animals unlocks trails directly.
-Wardrobe • Stars for the hat, a bakery delivery for shades, three wins for
-the coat and Echo Grove for wings. Switch trails here.
+Accept Moonlit-11 on join. Slot 1 is your power, 2 the compass. Bakery
+pickup uses slot 3. At home use slots 3–9 to build. Use the compass on
+another pet to inspect their gear.
+Wardrobe > Live fitting works at home or in free roam. Use hotbar slots
+1–4 for unlocked gear, 5 to choose a measurement, 6/7 to adjust,
+8 to rotate and 9 to finish. Open your inventory while fitting for all
+adjustments or the milk reset. Move over one block away to leave the preview.
+Offsets are limited to 0.02 blocks, 0.03 for depth and 5% for width.
 
-Single server with shared arenas and local player data. Do not point two
-servers at the same world or config. Test with a small party before launch.
-
-0.9.0 • Wear the new jacket and frames with Moonlit-10 enabled.
-Use the compass on another pet to learn where their outfit comes from.
-At Home, /hop fresh starts a new level-zero plot once per account.
-Coins, animal choice, color and wardrobe progress carry over.
-
-0.10.0 • Back up the full server folder before launch. On login, an
-unclaimed previous /hop fresh plot is archived as compressed block
-coordinates and states under plugins/HopAround/retired, then cleared.
-This snapshot does not include entities or block entity contents.
-Keep a complete world backup. No repeat reset is required.
-
-Explore > The Lost Chime • Follow the arrow, sneak under the three bells,
-remember the sequence, then carry the light to the bridge. Progress saves
-at bells and before the run. Complete it for the golden trail.
-Explore > Arcade > Vacuum • Survive three rounds. A catch restarts one round.
-Wardrobe > Tailor • Green raises the value, red lowers it. Changes apply
-to your current species. Milk resets its fit. Equip items before adjusting.
+Walk west from the skywalk to collect three Moon Trail lights by sneaking.
+Return to the elevated walkway for five coins and home fireflies.
+The main route leads from the village through the Wilds to the Lost Chime.
+Vacuum is a single shared arena with a kitchen and music room. Survive
+three full waves for credit. Late joins play immediately and can score
+next wave. Caught pets can stun the vacuum. A full wipe retries the wave.
+This build is for private multiplayer testing on one server.

@@ -2,9 +2,9 @@ package hop;
 import java.util.*;
 // Breadth-first search to the nearest reachable tile, even if a pet sits on furniture.
 class Route {
- static final int W=49,H=37;
- static int id(int x,int z){return (x+24)*H+z+18;}
- static int x(int i){return i/H-24;}
+ static final int W=97,H=37;
+ static int id(int x,int z){return (x+48)*H+z+18;}
+ static int x(int i){return i/H-48;}
  static int z(int i){return i%H-18;}
  static int next(boolean[] free,int start,int tx,int tz){
     int[] parent=new int[free.length],q=new int[free.length];

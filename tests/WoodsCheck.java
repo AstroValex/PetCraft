@@ -4,9 +4,9 @@ class WoodsCheck {
  static final int F=2000;
  static final int[][] nests={{-12,61},{12,94},{-10,131}};
  Set<Integer> links=new HashSet<>();
- int[][][] cells=new int[290][24][200];
- int cell(int x,int y,int z){return cells[x-F+40][y+3][z+30];}
- void block(int x,int y,int z,int m){cells[x-F+40][y+3][z+30]=m;}
+ int[][][] cells=new int[490][26][225];
+ int cell(int x,int y,int z){return cells[x-F+100][y+3][z+50];}
+ void block(int x,int y,int z,int m){cells[x-F+100][y+3][z+50]=m;}
  void box(int x,int y,int z,int a,int b,int c,int m){
     for(int i=x;i<=a;i++)for(int j=y;j<=b;j++)for(int u=z;u<=c;u++)block(i,j,u,m);
  }
@@ -15,28 +15,34 @@ class WoodsCheck {
     for(int rad:new int[]{10,14,18,22})new WoodsCheck().check(rad);
  }
  void check(int rad){
-    woods();
-    for(int i=0;i<4;i++){disc(F+64*i,-1,0,rad,1);link(i,rad);}
+    village();woods();moonTrail();
+    for(int i=0;i<4;i++){disc(F+128+64*i,-1,0,rad,1);link(i,rad);}
     Set<Integer> reachable=new HashSet<>();
     ArrayDeque<Integer> q=new ArrayDeque<>();q.add(F*1000+146);
     while(!q.isEmpty()){
       int key=q.remove(),x=key/1000,z=key%1000;
-      if(z<1||z>160||x<F-30||x>F+226||cell(x,-1,z)==0||cell(x,0,z)!=0||cell(x,1,z)!=0||!reachable.add(key))continue;
+      if(z<1||z>171||x<F-87||x>F+354||cell(x,-1,z)==0||cell(x,0,z)!=0||cell(x,1,z)!=0||!reachable.add(key))continue;
       for(int d:new int[]{1,-1,1000,-1000})q.add(key+d);
     }
-    for(int i=0;i<4;i++)if(!reachable.contains((F+64*i)*1000+1))throw new AssertionError("island "+i);
+    for(int i=0;i<4;i++)if(!reachable.contains((F+128+64*i)*1000+1))throw new AssertionError("island "+i);
     for(int[] nest:nests)if(!reachable.contains((F+nest[0])*1000+nest[1]))throw new AssertionError(Arrays.toString(nest));
     if(!reachable.contains((F+7)*1000+49))throw new AssertionError("tower");
-    System.out.println("Radius "+rad+" passed: 4 homes, 3 nests, wizard path and grove");
+    for(int z:clearings)if(!reachable.contains((F-64+(int)Math.round(Math.sin(z*.07)*4))*1000+z))throw new AssertionError("moon "+z);
+    for(int side:new int[]{1,-1}){
+        int x=F+15*side;
+        if(!reachable.contains(x*1000+12))throw new AssertionError("stairs");
+        for(int step=0;step<5;step++)if(cell(x,step,11-step)==0||cell(x,step+1,11-step)!=0)throw new AssertionError("step "+step);
+    }
+    System.out.println("Radius "+rad+" passed: 4 homes, 3 nests, wizard path, moon trail and treehouse stairs");
  }
  void lamp(int x,int z){
     box(x,0,z,x,2,z,1);block(x,3,z,1);block(x,4,z,1);
  }
  void link(int id,int rad){
-    int x=F+64*id;
+    int x=F+128+64*id;
     if(links.add(id)){
         // Reserved strip beyond the maximum building radius.
-        int left=id==0?x-6:x-32;
+        int left=x-32;
         box(left,-1,28,x+31,-1,32,1);
         for(int j=left;j<=x+31;j++){
             block(j,-1,30,1);
@@ -98,5 +104,94 @@ class WoodsCheck {
     // A broken stone arch opens onto Echo Grove.
     for(int side:new int[]{-2,2})box(F+side,0,146,F+side,5,146,1);
     box(F-2,5,146,F+2,6,146,1);disc(F,-1,146,1,1);
+ }
+ void sign(int x,int y,int z,String text){}
+ void tree(int x,int z){box(x-1,0,z-1,x+1,7,z+1,1);}
+ void canopy(int x,int z,int leaves){
+    for(int y=0;y<5;y++)disc(x,12+y,z,8-Math.abs(y-2)*2,leaves);
+    box(x-1,0,z-1,x+1,14,z+1,1);
+    disc(x,4,z,6,1);
+    for(int side:new int[]{-1,1}){
+        for(int d:new int[]{-3,3}){
+            box(x+side*3,5,z+d,x+side*3,9,z+d,1);
+            block(x+side*3,8,z+d*4/3,1);
+        }
+        box(x+side*3,5,z-2,x+side*3,5,z+2,1);
+        box(x+side*3,6,z-2,x+side*3,7,z+2,1);
+        box(x+side*3,8,z-2,x+side*3,8,z+2,1);
+        box(x+side*2,5,z-3,x+side*2,7,z-3,1);
+        box(x+side*2,5,z+3,x+side*2,7,z+3,1);
+    }
+    for(int j=0;j<4;j++)box(x-5+j,9+j,z-5,x+5-j,9+j,z+5,j%2==0?1:1);
+    for(int j=0;j<5;j++)box(x-1,j,z+10-j,x+1,j,z+10-j,1);
+    block(x,5,z+2,1);
+ }
+ static final int[] clearings={26,80,134};
+ void moonTrail(){
+    // A second route from the village to the far side of the bell bridge.
+    for(int z=-4;z<=168;z++){
+        int a=F-64+(int)Math.round(Math.sin(z*.07)*4);
+        int section=z<53?0:z<107?1:2;
+        int floor=new int[]{1,1,1}[section];
+        box(a-15,-2,z,a+15,-2,z,1);box(a-15,-1,z,a+15,-1,z,floor);
+        box(a-1,-1,z,a+1,-1,z,z%3==0?1:1);
+        if(z%12==0)lamp(a+3,z);
+        if(z%7==0)for(int side:new int[]{-1,1}){
+            int x=a+side*(z%2==0?12:8);
+            int h=8+(z+7)%8;
+            if(section==0){
+                box(x,0,z,x,h,z,1);
+                disc(x,h,z,5,1);disc(x,h+1,z,4,1);disc(x,h+2,z,2,1);
+                for(int d:new int[]{-3,3})block(x+d,h+1,z,1);
+            }else if(section==1){
+                box(x-1,0,z,x+1,h,z,1);
+                for(int d=-2;d<=2;d++)disc(x,h+d,z,7-Math.abs(d),1);
+                for(int d:new int[]{-4,4}){
+                    box(x+d,h-6,z,x+d,h-1,z,1);
+                    block(x+d,h-7,z,1);
+                }
+            }else{
+                box(x,0,z,x,h,z,1);
+                for(int d=0;d<8;d++)disc(x,h-5+d,z,5-d/2,1);
+                box(x-side*3,0,z,x-side*3,3,z,1);
+                block(x-side*3,4,z,1);
+            }
+        }
+    }
+    for(int z:new int[]{3,164}){
+        box(F-65,0,z-2,z==3?F-22:F,3,z+2,0);
+        box(F-65,-1,z-2,F,-1,z+2,1);
+        for(int d=6;d<62;d+=8)lamp(F-d,z-2);
+    }
+    for(int i=0;i<3;i++){
+        int z=clearings[i],x=F-64+(int)Math.round(Math.sin(z*.07)*4);
+        disc(x,-1,z,2,1);block(x,-1,z,1);
+        sign(x,3,z,"§a"+new String[]{"Toadstool Glen","Lantern Willows","Glacier Pines"}[i]+"\n§fSneak on the light");
+    }
+    sign(F-8,2,3,"§e← Moon Trail\n§fBring three lights home");
+    sign(F,8,3,"§6Treehouse • return with three lights");
+ }
+ void village(){
+    disc(F,-2,1,39,1);disc(F,-1,1,39,1);
+    for(int s:new int[]{-1,1}){
+        canopy(F+15*s,1,s==1?1:1);
+        for(int z=-19;z<=20;z+=10)tree(F+s*26,z);
+        for(int d=6;d<=21;d+=5)lamp(F+s*d,16);
+        disc(F+s*14,-1,21,4,1);
+        box(F+7*s,-1,13,F+7*s,-1,13,1);
+    }
+    box(F-2,-1,-17,F+2,-1,38,1);
+    box(F-16,-1,12,F+16,-1,14,1);
+    disc(F,-1,9,6,1);
+    box(F-10,4,1,F+10,4,3,1);
+    for(int i=-9;i<=9;i++)for(int d:new int[]{1,3})block(F+i,5,d,1);
+    for(int j=0;j<5;j++)tree(F-20+j*10,-17);
+    sign(F,3,15,"§6Canopy Village\n§fFollow the lanterns into the Wilds ↑");
+    sign(F,7,2,"§dThe Treetops");
+    for(int j=1;j<6;j++)lamp(F+3,15+4*j);
+    // Broad forest floor under the path between the village and homes.
+    box(F+23,-2,20,F+98,-1,39,1);
+    box(F+20,-1,28,F+98,-1,32,1);
+    for(int j=34;j<98;j+=9){tree(F+j,22);lamp(F+j,33);}
  }
 }

@@ -2,35 +2,40 @@ package hop;
 class HouseCheck {
  int STONE=1;int[] colors={1,1,1};
  void disc(int x,int y,int z,int r,int m){if(y<=1)throw new AssertionError();}
- boolean[][] blocked=new boolean[49][37];
- boolean[] nav=new boolean[49*37];
+ boolean[][] blocked=new boolean[97][37];
+ boolean[] nav=new boolean[97*37];
  void sign(int x,int y,int z,String s){}
  void box(int x,int y,int z,int a,int b,int c,int material){
-  if(y<=0&&b>=0)for(int i=x;i<=a;i++)for(int j=z;j<=c;j++)blocked[i-1500+24][j+18]=material==1;
+  if(y<=0&&b>=0)for(int i=x;i<=a;i++)for(int j=z;j<=c;j++)blocked[i-1500+48][j+18]=material==1;
  }
  public static void main(String[] args){new HouseCheck().test();}
  void test(){
  house();
  int start=Route.id(0,9);
  if(!nav[start])throw new AssertionError("start");
- int count=0, stuck=0;
- for(int i=0;i<nav.length;i++)if(nav[i]){
-   int pos=start;
-   for(int j=0;j<150&&pos!=i;j++){
-     int next=Route.next(nav,pos,Route.x(i),Route.z(i));
-     if(!nav[next])throw new AssertionError();
-     if(next==pos)break;
-     pos=next;
-   }
-   if(pos==i)count++;else stuck++;
+ boolean[] linked=new boolean[nav.length];
+ java.util.ArrayDeque<Integer> q=new java.util.ArrayDeque<>();
+ q.add(start);linked[start]=true;
+ while(!q.isEmpty()){
+    int n=q.remove();
+    for(int step:new int[]{-1,1,-Route.H,Route.H})if(nav[n+step]&&!linked[n+step]){
+        linked[n+step]=true;q.add(n+step);
+    }
+ }
+ int count=0,stuck=0;
+ for(int i=0;i<nav.length;i++)if(nav[i]){if(linked[i])count++;else stuck++;}
+ for(int target:new int[]{-39,39}){
+    int pos=start;
+    for(int j=0;j<150&&pos!=Route.id(target,10);j++)pos=Route.next(nav,pos,target,10);
+    if(pos!=Route.id(target,10))throw new AssertionError("Annex unreachable");
  }
  System.out.println(count+" reachable tiles, "+stuck+" isolated");
 
- if(stuck>0||count<900||!nav[start])throw new AssertionError("vacuum");
- boolean[][] seen=new boolean[49][37];seen[18][4]=true;
- for(int t=0;t<100;t++)for(int i=1;i<48;i++)for(int j=1;j<36;j++)
+ if(stuck>0||count<1900||!nav[start])throw new AssertionError("vacuum");
+ boolean[][] seen=new boolean[97][37];seen[42][4]=true;
+ for(int t=0;t<100;t++)for(int i=1;i<96;i++)for(int j=1;j<36;j++)
    if(!blocked[i][j]&&(seen[i-1][j]||seen[i+1][j]||seen[i][j-1]||seen[i][j+1]))seen[i][j]=true;
- for(int[] spot:spots)if(!seen[spot[0]+24][spot[1]+18])throw new AssertionError(java.util.Arrays.toString(spot));
+ for(int[] spot:spots)if(!seen[spot[0]+48][spot[1]+18])throw new AssertionError(java.util.Arrays.toString(spot));
  System.out.println("All "+spots.length+" item positions reachable from basket");
  }
  static final int[][] spots={{-19,11},{16,12},{-12,-13},{18,-10},{-11,0},{14,3},{-6,11},{6,-12},{-16,-6},{5,11},{-10,8},{11,-10}};
@@ -104,10 +109,44 @@ class HouseCheck {
     h(23,9,-11,23,9,-11,STONE);
     for(int z:new int[]{-10,10})for(int x:new int[]{-16,16})
         h(x-1,14,z-1,x+1,14,z+1,STONE);
-    for(int x=-22;x<=22;x++)for(int z=-16;z<=16;z++){
+    // Two adjoining rooms with paired exits so the chase loops back on itself.
+    for(int s:new int[]{-1,1}){
+        int a=s<0?-48:25,b=s<0?-25:48;
+        h(a,-1,-18,b,-1,18,s<0?STONE:STONE);
+        h(a,15,-18,b,15,18,STONE);
+        h(s*48,0,-18,s*48,14,18,s<0?STONE:STONE);
+        for(int d:new int[]{-1,1}){
+            h(a,0,d*18,b,14,d*18,STONE);
+            h(a+4,5,d*18,b-4,11,d*18,STONE);
+            h(s*24,0,d*9-4,s*24,8,d*9+4,0);
+            h(a+8,14,d*9-2,a+13,14,d*9+2,STONE);
+        }
+    }
+    // Kitchen island, tiled backsplash, kettle, hanging copper pans and stools.
+    h(-47,0,-17,-44,5,17,STONE);h(-47,6,-17,-43,6,17,STONE);
+    for(int z=-14;z<=14;z+=7){
+        h(-44,3,z,-44,3,z,STONE);h(-46,11,z,-46,14,z,STONE);
+        h(-46,9,z-1,-46,10,z+1,STONE);
+    }
+    h(-38,0,-5,-32,4,5,STONE);h(-39,5,-6,-31,5,6,STONE);
+    h(-37,6,1,-34,8,4,STONE);h(-36,9,2,-35,9,3,STONE);
+    for(int z:new int[]{-12,12}){h(-35,0,z,-35,2,z,STONE);h(-36,3,z-1,-34,3,z+1,STONE);}
+    // Music room with piano keys, a checker rug and two speakers.
+    h(42,0,-9,47,6,9,STONE);
+    for(int z=-8;z<=8;z++){
+        h(39,4,z,42,4,z,STONE);
+        if(z%3!=0)h(41,5,z,42,5,z,STONE);
+    }
+    for(int d:new int[]{-1,1}){
+        h(32,0,d*11-1,35,6,d*11+1,STONE);
+        h(32,2,d*11,32,5,d*11,STONE);
+    }
+    for(int x=29;x<39;x++)for(int z=-6;z<=6;z++)h(x,-1,z,x,-1,z,(x+z)%2==0?STONE:STONE);
+    h(33,0,-3,35,2,3,STONE);h(33,3,-3,35,3,3,STONE);
+    for(int x=-46;x<=46;x++)for(int z=-16;z<=16;z++){
         boolean clear=true;
         for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)
-            if(blocked[x+i+24][z+j+18])clear=false;
+            if(blocked[x+i+48][z+j+18])clear=false;
         nav[Route.id(x,z)]=clear;
     }
  }
