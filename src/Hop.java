@@ -92,17 +92,31 @@ public class Hop extends JavaPlugin implements Listener {
         for(BlockDisplay d:parts)d.teleport(l);
     }
  }
- // Keep the animal on the ground behind the local eye line, including when building.
+ // Center on the feet. Looking down or sneaking must never drag the model backward.
  Location body(Player p){
-    Location root=p.getLocation();double down=Math.max(0,root.getPitch()/90.0);
+    Location root=p.getLocation();
     root.setPitch(0);
     Run r=users.get(p);
     if(r.mirror){
         root.add(root.getDirection().multiply(1.85));root.setYaw(root.getYaw()+180+r.angle);
         return root;
     }
-    double back=(r.kind.equals("RABBIT")?.12:.23)+.60*down+(p.isSneaking()?.09:0);
-    return root.subtract(root.getDirection().multiply(back));
+    if(r.seat!=null&&r.seat.isValid()){
+        Location rest=r.seat.getLocation().subtract(0,.39,0);
+        rest.setYaw(0);
+        return rest;
+    }
+    // Small, bounded compensation for client interpolation, based on actual
+    // horizontal movement rather than facing. Never extrapolate warps or leaps.
+    if(r.last!=null&&r.last.getWorld()==w&&!p.isSneaking()&&!p.isSwimming()){
+        double dx=root.getX()-r.last.getX(),dz=root.getZ()-r.last.getZ();
+        double speed=Math.hypot(dx,dz);
+        if(speed>.003&&speed<.38){
+            double lead=Math.min(1.6,.36/speed);
+            root.add(dx*lead,0,dz*lead);
+        }
+    }
+    return root;
  }
  void pet(Player p,Run r){
     removePet(r);
@@ -296,7 +310,7 @@ public class Hop extends JavaPlugin implements Listener {
     if(builder(p))for(int i=0;i<6;i++)bag.setItem(3+i,new ItemStack(blocks[(r.edit+i)%blocks.length]));
  }
  void travel(Player p,Location dest){
-    users.get(p).trip++;stand(users.get(p));p.setVelocity(new Vector());p.setFallDistance(0);p.teleport(dest);
+    users.get(p).trip++;users.get(p).last=null;stand(users.get(p));p.setVelocity(new Vector());p.setFallDistance(0);p.teleport(dest);
  }
  void exit(Player p){
     Run r=users.get(p);p.closeInventory();r.mirror=false;r.home=null;
@@ -501,18 +515,26 @@ public class Hop extends JavaPlugin implements Listener {
  }
  void stand(Run r){
     if(r==null)return;
-    if(r.seat!=null){r.seat.remove();r.seat=null;}
+    if(r.seat!=null){
+        r.seat.remove();r.seat=null;r.last=null;
+        if(r.mob instanceof Sittable sitter)sitter.setSitting(false);
+    }
     if(r.hook!=null){r.hook.remove();r.hook=null;}
  }
  void sit(Player p,Run r,org.bukkit.block.Block bench){
     if(r.seat!=null){stand(r);return;}
-    Location l=bench.getLocation().add(.5,.15,.5);l.setYaw(0);
+    // North-facing stair has its low tread on the south side.
+    Location l=bench.getLocation().add(.5,.92,.76);l.setYaw(0);
     if(!w.getNearbyEntities(l,.4,.9,.4,e->e instanceof ArmorStand).isEmpty())return;
     var seat=w.spawn(l,ArmorStand.class,e->{
         e.setVisible(false);e.setSmall(true);e.setGravity(false);e.setInvulnerable(true);e.setPersistent(false);
         e.setMarker(true);e.setSilent(true);
     });
-    if(seat.addPassenger(p)){r.seat=seat;toast(p,"Relax • sneak to stand up");}
+    if(seat.addPassenger(p)){
+        r.seat=seat;r.last=null;
+        if(r.mob instanceof Sittable sitter)sitter.setSitting(true);
+        toast(p,"Relax • sneak to stand up");
+    }
     else seat.remove();
  }
  void expedition(Player p){
@@ -527,7 +549,7 @@ public class Hop extends JavaPlugin implements Listener {
  }
  void wildTick(Player p,Run r,Location l){
     int x=l.getBlockX(),z=l.getBlockZ(),a=Wilds.cell(x),b=Wilds.cell(z);
-    if(r.seat!=null&&p.getVehicle()!=r.seat)stand(r);
+
     if(Wilds.exists(a,b)&&Wilds.dist(x,z,Wilds.pointX(a,b),Wilds.pointZ(a,b))<=2&&Math.abs(l.getY()-106)<2){
         String key="relic."+a+"_"+b;
         if(stat(p,key)==0){
@@ -726,6 +748,22 @@ public class Hop extends JavaPlugin implements Listener {
  public boolean onCommand(CommandSender sender,Command c,String label,String[] args){
     if(sender instanceof Player p&&users.containsKey(p))book(p);return true;
  }
+ // Undo only the 2.1.0 procedural water crossings in loaded wilderness chunks.
+ // No world scans, forced loads, edits to docks, private rooms or arcade maps.
+ @EventHandler public void loaded(org.bukkit.event.world.ChunkLoadEvent e){
+    if(!e.isNewChunk()&&e.getWorld()==w)clearCrossings(e.getChunk());
+ }
+ void clearCrossings(Chunk chunk){
+    int x0=chunk.getX()*16,z0=chunk.getZ()*16;
+    if(Math.abs(x0)>Wilds.EDGE+96||Math.abs(z0)>Wilds.EDGE+96)return;
+    if(Wilds.roadGap(x0+8,z0+8)>20)return;
+    for(int dx=0;dx<16;dx++)for(int dz=0;dz<16;dz++){
+        int x=x0+dx,z=z0+dz;
+        if(Wilds.hub(x,z)<=0||!Wilds.road(x,z))continue;
+        var block=chunk.getBlock(dx,Wilds.SEA+1,dz);
+        if(Wilds.oldCrossing(x,z,block.getType()))block.setType(AIR,false);
+    }
+ }
  void tick(){
     t++;if(t%100==0&&dirty){saveConfig();dirty=false;}
     if(t%2==0)arcade.tick();
@@ -740,9 +778,11 @@ public class Hop extends JavaPlugin implements Listener {
             if(owner==null||!users.containsKey(owner)||Math.abs(l.getX()-land.center(owner))>14||Math.abs(l.getZ())>14||l.getY()>111){lobby(p);continue;}
         }
         if(r.mirror&&chosen(p)&&l.distanceSquared(r.anchor)>1)style(p,8);
+        if(!p.isInvisible())p.setInvisible(true);
+        if(r.seat!=null&&(!r.seat.isValid()||!r.seat.equals(p.getVehicle())))stand(r);
         if(r.mob==null||!r.mob.isValid())pet(p,r);
         Location pose=body(p),prev=r.mob.getLocation();
-        if(!r.mirror&&r.mob instanceof Rabbit&&p.isOnGround()){
+        if(r.seat==null&&!r.mirror&&r.mob instanceof Rabbit&&p.isOnGround()){
             if(r.last!=null&&l.distanceSquared(r.last)>.001&&t-r.hop>=10){r.hop=t;r.mob.playEffect(EntityEffect.RABBIT_JUMP);}
             int age=t-r.hop;if(age<8)pose.add(0,.135*Math.sin(Math.PI*age/8),0);
         }
@@ -801,6 +841,7 @@ public class Hop extends JavaPlugin implements Listener {
     w.setGameRule(GameRule.DO_WEATHER_CYCLE,false);w.setGameRule(GameRule.RANDOM_TICK_SPEED,0);w.setTime(2000);w.setStorm(false);
     var board=Bukkit.getScoreboardManager().getMainScoreboard();models=board.getTeam("heartwood");
     if(models==null)models=board.registerNewTeam("heartwood");
+    models.setCanSeeFriendlyInvisibles(false);
     models.setOption(org.bukkit.scoreboard.Team.Option.COLLISION_RULE,org.bukkit.scoreboard.Team.OptionStatus.NEVER);
     for(String id:new ArrayList<>(models.getEntries()))models.removeEntry(id);
     initCarry();
@@ -808,6 +849,7 @@ public class Hop extends JavaPlugin implements Listener {
     for(int i=-2;i<=7;i++)for(int j=0;j<=1;j++)w.addPluginChunkTicket(i,j,this);
     land.build();arcade.setup();
     Bukkit.getPluginManager().registerEvents(this,this);Bukkit.getScheduler().runTaskTimer(this,this::tick,1,1);
+    for(Chunk c:w.getLoadedChunks())clearCrossings(c);
     for(Player p:Bukkit.getOnlinePlayers())login(p);
  }
 }

@@ -74,6 +74,11 @@ final class Wilds extends ChunkGenerator {
     for(int[] s:sites)if(dist(x,z,s[0],s[1])<210)return false;
     return true;
  }
+ static boolean oldCrossing(int x,int z,Material block){
+    if(block!=SPRUCE_PLANKS&&block!=OCHRE_FROGLIGHT)return false;
+    return hub(x,z)>0&&road(x,z)&&height(x,z)<=SEA&&
+        block==(hash(x,z)%73==0?OCHRE_FROGLIGHT:SPRUCE_PLANKS);
+ }
  static boolean road(int x,int z){return roadGap(x,z)<2.5;}
  static double roadGap(int x,int z){
     double u=x+32*noise(z,0,143),v=z+28*noise(x,1,127);
@@ -100,8 +105,7 @@ final class Wilds extends ChunkGenerator {
         Material surface=hub(x,z)<=0?GRASS_BLOCK:y<=SEA?SAND:y>145?SNOW_BLOCK:floor[k];
         data.setBlock(i,y,j,path&&y>SEA?((n&3)==0?ROOTED_DIRT:COARSE_DIRT):surface);
         if(y<SEA)data.setRegion(i,y+1,j,i+1,SEA+1,j+1,WATER);
-        if(y<=SEA&&path)data.setBlock(i,SEA+1,j,SPRUCE_PLANKS);
-        if(path&&n%73==0)data.setBlock(i,Math.max(y,SEA+1),j,OCHRE_FROGLIGHT);
+        if(path&&y>SEA&&n%73==0)data.setBlock(i,y,j,OCHRE_FROGLIGHT);
         if(y<SEA&&!path&&y>=SEA-3&&n%17==0)data.setBlock(i,SEA+1,j,LILY_PAD);
         if(y>SEA&&!path&&hub(x,z)>1&&n%11==0){
             Material plant=switch(k){

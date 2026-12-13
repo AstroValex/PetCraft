@@ -82,12 +82,24 @@ s+='''
         if(!seen[96+a[0]][80+a[1]])throw new AssertionError("blocked "+Arrays.toString(a));
     System.out.println("Hub routes, 3 piers and 7 landmarks passed");
     if(System.getenv("PC_FULL")!=null){
-        int tested=0;
+        int tested=0,removed=0,lights=0;
+        if(oldCrossing(0,52,SPRUCE_PLANKS))throw new AssertionError("dock affected");
         for(int a=-160;a<160;a++)for(int b=-160;b<160;b++){
             Arrays.fill(d.blocks,0);w.generateNoise(null,null,a,b,d);
             for(int i=0;i<256;i++)if(d.blocks[i*256+62]!=BEDROCK)throw new AssertionError("missing terrain");
+            int ox=a*16,oz=b*16;
+            for(int i=0;i<256;i++){
+                int x=ox+i/16,z=oz+i%16;
+                if(hub(x,z)<=0||!road(x,z)||height(x,z)>SEA)continue;
+                int old=hash(x,z)%73==0?OCHRE_FROGLIGHT:SPRUCE_PLANKS;
+                if(roadGap(ox+8,oz+8)>20||!oldCrossing(x,z,old)||oldCrossing(x,z,STONE))
+                    throw new AssertionError("migration mismatch "+x+","+z);
+                if(d.blocks[i*256+SEA+1]!=AIR)throw new AssertionError("obstruction "+x+","+z);
+                removed++;if(old==OCHRE_FROGLIGHT)lights++;
+            }
             tested++;
         }
+        System.out.println("Crossing migration matched "+removed+" blocks including "+lights+" lights");
         System.out.println("Bounds and foundation passed on "+tested+" chunks");
     }
     Random r=new Random(42);
