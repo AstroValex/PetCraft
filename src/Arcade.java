@@ -25,7 +25,7 @@ final class Arcade {
  void setup(){
     for(int i=0;i<3;i++){
         boards[i]=h.w.spawn(h.at(h.land.gx(i),6,9),TextDisplay.class);
-        boards[i].setBillboard(Display.Billboard.CENTER);h.props.add(boards[i]);
+        boards[i].setPersistent(false);boards[i].setBillboard(Display.Billboard.CENTER);h.props.add(boards[i]);
         var tr=boards[i].getTransformation();tr.getScale().set(2.1f);boards[i].setTransformation(tr);
     }
  }
@@ -60,9 +60,18 @@ final class Arcade {
         while(taken.contains(slot))slot++;
         if(slot>=8)continue;
         List<Player> team=new ArrayList<>(queues.get(i));queues.get(i).clear();start[i]=0;
-        if(team.size()>=min[i])live.add(new Match(i,team,slot));
+        if(team.size()>=min[i])live.add(new Match(i,team,slot,false));
     }
     for(Match m:new ArrayList<>(live))m.tick();
+ }
+ void practice(Player p,int type){
+    Hop.Run r=h.users.get(p);
+    if(r==null||r.match!=null||r.mirror||!h.chosen(p))return;
+    boolean[] busy=new boolean[8];for(Match m:live)busy[m.slot]=true;
+    for(int i=0;i<8;i++)if(!busy[i]){
+        cancel(p);live.add(new Match(type,new ArrayList<>(List.of(p)),i,true));return;
+    }
+    h.toast(p,"All practice rooms are occupied");
  }
  class Match {
     final int type,slot,cx;
@@ -75,8 +84,9 @@ final class Arcade {
     int begin,end,score,other;
     Player hunter;
     ItemDisplay ball;Vector velocity=new Vector();List<ItemDisplay> bots=new ArrayList<>();
-    boolean done;
-    Match(int i,List<Player> members,int pos){
+    boolean done;final boolean training;
+    Match(int i,List<Player> members,int pos,boolean practice){
+        training=practice;
         slot=pos;type=i;team=members;cx=-8000-160*slot;
         Collections.shuffle(team);hunter=team.get(0);
         h.box(cx-32,0,-22,cx+32,12,22,AIR);
@@ -116,10 +126,11 @@ final class Arcade {
             if(x==0&&z==0)continue;
             h.box(cx+x-2,0,z-2,cx+x+2,3,z+2,PACKED_ICE);h.box(cx+x-2,4,z-2,cx+x+2,4,z+2,SNOW_BLOCK);
         }
+        if(training)addBots();
         begin=h.t+80;end=begin+new int[]{3600,2400,1800}[i];
         for(int n=0;n<team.size();n++){
             Player p=team.get(n);side.put(p,n%2);Hop.Run r=h.users.get(p);
-            p.closeInventory();r.queued=-1;r.match=this;r.home=null;r.flat=false;r.mirror=false;r.tryOn=-1;
+            p.closeInventory();r.queued=-1;r.match=this;r.decor.clear();r.home=null;r.flat=false;r.mirror=false;r.tryOn=-1;
             p.removePotionEffect(org.bukkit.potion.PotionEffectType.SPEED);
             p.removePotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING);
             h.travel(p,spawn(p));h.bar(p);p.getInventory().setHeldItemSlot(0);h.pet(p,r);r.ready=begin;
@@ -232,6 +243,76 @@ final class Arcade {
         if(food.isEmpty())return msg+"Delivered!";
         return msg+"Cookie "+(int)p.getLocation().distance(food.get(0).getLocation())+"m • hit to stun";
     }
+    final List<LivingEntity> helpers=new ArrayList<>();
+    int kick;
+    final int[] rescue={0,0,0};
+    final boolean[] iced={false,false,false};
+    final int[] immune={0,0,0};
+    void addBots(){
+        int count=type==0?7:3;
+        for(int i=0;i<count;i++){
+            Location l=botHome(i);
+            LivingEntity m=i%2==0?h.actor(l,Fox.class,.91):h.actor(l,Cat.class,1.15);
+            m.setCustomName((type==0?(i%2==0?"§bBlue ":"§cRed "):"§aPractice ")+(i+1));m.setCustomNameVisible(true);
+            helpers.add(m);parts.add(m);
+        }
+    }
+    Location botHome(int i){
+        int d=i%2==0?1:-1;
+        return type==0?h.at(cx+d*(i==6?24:11),0,-10+(i/2)*7):type==1?h.at(cx+4-i*4,0,-13):h.at(cx+16,0,-8+i*8);
+    }
+    void walk(LivingEntity bot,Location dest,double speed){
+        Location loc=bot.getLocation();Vector dir=dest.toVector().subtract(loc.toVector()).setY(0);
+        if(dir.lengthSquared()<.04)return;
+        dir.normalize().multiply(speed);
+        for(double theta:new double[]{0,.75,-.75,1.55,-1.55}){
+            Vector step=dir.clone().rotateAroundY(theta);
+            Location next=loc.clone().add(step);
+            if(Math.abs(next.getX()-cx-.5)>29||Math.abs(next.getZ()-.5)>19||!next.getBlock().isPassable())continue;
+            next.setDirection(step);bot.teleport(next);return;
+        }
+    }
+    void practiceTick(){
+        Player human=team.get(0);Location pos=human.getLocation();
+        for(int j=0;j<helpers.size();j++){
+            LivingEntity m=helpers.get(j);Location l=m.getLocation(),home=botHome(j);
+            if(type==0){
+                int d=j%2==0?1:-1;Location target=ball.getLocation();
+                if(l.distanceSquared(target)<3.5&&kick<=h.t){
+                    velocity=h.at(cx-d*30,.6,Math.sin(h.t)*3).toVector().subtract(target.toVector()).normalize().multiply(.98);
+                    kick=h.t+11;
+                }
+                if(j==6){home.setZ(Math.max(-4,Math.min(4,target.getZ())));walk(m,home,.27);}
+                else walk(m,j<2||l.distanceSquared(target)<120?target:home,.34);
+            }else if(type==1){
+                if(j>=bots.size())continue;
+                ItemDisplay b=bots.get(j);
+                if(l.distanceSquared(b.getLocation())<7&&h.t>=immune[j]){
+                    stunned.put(b,h.t+24);immune[j]=h.t+165;
+                }
+                walk(m,b.getLocation(),.3);
+            }else{
+                if(iced[j]){
+                    h.w.spawnParticle(Particle.SNOWFLAKE,l,4,.2,.5,.2,.01);
+                    boolean nearby=false;
+                    for(int n=0;n<3;n++)if(!iced[n]&&helpers.get(n).getLocation().distanceSquared(l)<4)nearby=true;
+                    rescue[j]=nearby?rescue[j]+2:0;
+                    if(rescue[j]>=40){iced[j]=false;immune[j]=h.t+60;m.setGlowing(false);rescue[j]=0;}
+                }else if(l.distanceSquared(pos)<2.4&&h.t>=immune[j]){
+                    iced[j]=true;m.setGlowing(true);
+                }else{
+                    Location dest=h.at(cx+22*Math.sin(h.t*.018+j*2),0,15*Math.cos(h.t*.022+j));
+                    for(int n=0;n<3;n++)if(iced[n]){dest=helpers.get(n).getLocation();break;}
+                    if(l.distanceSquared(pos)<36)dest=l.clone().add(l.toVector().subtract(pos.toVector()).multiply(2));
+                    walk(m,dest,.31);
+                }
+            }
+        }
+        if(type==2){
+            score=(iced[0]?1:0)+(iced[1]?1:0)+(iced[2]?1:0);
+            if(h.t%10==0)h.toast(human,"Practice • tag the runners • "+score+"/3 frozen • "+(end-h.t+19)/20+"s");
+        }
+    }
     void tag(){
         for(Player p:team)if(p!=hunter){
             Location l=p.getLocation();
@@ -248,11 +329,15 @@ final class Arcade {
     }
     void tick(){
         if(done)return;
-        if(team.isEmpty()||type==2&&(team.size()<2||!team.contains(hunter))||type==0&&side.values().stream().distinct().count()<2){finish(false);return;}
+        if(team.isEmpty()||!training&&(type==2&&(team.size()<2||!team.contains(hunter))||type==0&&side.values().stream().distinct().count()<2)){finish(false);return;}
         if(h.t<begin)return;
         for(Player p:team){
             Location l=p.getLocation();
             if(Math.abs(l.getX()-cx)>32||Math.abs(l.getZ())>22||l.getY()<99||l.getY()>104)h.travel(p,spawn(p));
+        }
+        if(training){
+            practiceTick();
+            if(type==2){if(score==3||h.t>=end)finish(true);return;}
         }
         if(type==0)soccer();else if(type==1)cookies();else tag();
         if(h.t%10==0)for(Player p:team)h.toast(p,((end-h.t+19)/20)+"s • "+(type==0?"Red "+score+" : "+other+" Blue • attack to kick":type==1?cookieHint(p):frozen.size()+" frozen • "+(p==hunter?"Touch runners":"Stand beside ice for 2s")));
@@ -264,6 +349,7 @@ final class Arcade {
         for(Player p:team){
             boolean win=type==0?(side.get(p)==0?score>other:other>score):type==1?score>=goal():(p==hunter)==(frozen.size()==team.size()-1);
             h.users.get(p).match=null;h.lobby(p);
+            if(training){p.sendTitle("§6Practice complete",type==2?score+" / 3 frozen":type==0?score+" – "+other:score+" / 3 delivered",3,45,5);continue;}
             if(reward){int earned=win?25:10;h.earn(p,earned);p.sendTitle(win?"§6Victory":"§bRound over","+"+earned+" Acorns",3,45,5);}
             else h.toast(p,"Match ended • too few players");
         }

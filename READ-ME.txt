@@ -1,4 +1,4 @@
-PETCRAFT 2.3.0 • HEARTWOOD PLAYTEST • Paper 1.21.4 • Java 21
+PETCRAFT 2.4.0 • HEARTWOOD PLAYTEST • Paper 1.21.4 • Java 21
 
 Existing servers: stop cleanly, back up your server folder, and use
 Start-PetCraft.bat as usual. Stay on your original server address.
@@ -12,11 +12,12 @@ unless offline.txt exists. Only enable it if you trust this repository.
 The checksum checks integrity. The launcher backs up replaced plugin
 JARs only. It retains the internal name HopAround and plugins/HopAround.
 
-Run version HopAround in the console to verify 2.3.0 after launching.
-The 600 by 600 world is heartwood_grove1. Keep heartwood_valley1,
-heartwood_alpha1 and plugins/HopAround. Profiles carry over. On the first
-visit to the workshop, the plugin copies an earlier buildable interior
-if needed. Existing Grove workshops stay in place. The 15 new field discoveries have their own progress.
+Run version HopAround in the console to verify 2.4.0 after launching.
+This version opens a fresh 600 by 600 map named heartwood_bough1.
+Keep plugins/HopAround and the prior worlds. Animals, Acorns, outfit
+ownership and region unlocks stay on the same profiles. The old workshop
+stays on disk in heartwood_grove1. Its builds do not move into the loft.
+The new stories have separate progress. No additional client mods.
 Accept the Grove resource pack on join for outfit models and hand items.
 Use only on a dedicated PetCraft server. Do not run two copies of
 the plugin or install the separate alpha alongside this version.
@@ -26,26 +27,23 @@ Choose an animal, then choose a color. Inspect the animal in front of
 you. Use the PetBook to confirm, or change your choice. Species and coat
 are permanent in this alpha. Pig/chicken use scarf colors. New pets receive a daisy and 25 Acorns.
 
-1 Use animal power. 2 PetBook. 3 Backpack at home. /petbook also works.
-The central gold handle opens a furnished treetop apartment. The open
-balcony overlooks the live village. Only occupants of your apartment
-should see you. The workshop behind you keeps your editable build room.
-The gold handle in the workshop goes back upstairs. In the apartment,
-use the gold handle for the plaza or the purple gem for Friends. The two amethyst lifts outside lead to Canopy Terrace, the public
-balcony. Use amethyst upstairs or Great Tree in PetBook to return.
-Backpack selects blocks in the workshop. Right-click to place and left-click to
-remove. Friends > player > Invite to my home. Accept in Friends. Build
-permission is separate and lasts one session.
-PetBook > Wardrobe or Acorn Market shows the catalogue. Select an owned
-item in Wardrobe to wear or remove it. Select a locked item to try it on.
-With the preview visible, use slot 5 to buy it or view the quest map.
-Finishing without buying restores the saved outfit. Use the closet
-in slot 1 to reopen, the clock in 7 to turn and green in 9 to finish.
-Each of seven regional guides gives a quest. Use the named animal, accept
-the task, light the marked gold runes and fish if requested. Return to
-the guide for a cosmetic and 25 Acorns. Tracking another quest saves
-progress. Field notes lets you stop tracking. Discover all seven regions
-for Firefly wings.
+1 Animal power. 2 PetBook. 3 Backpack. 4 Fishing rod outdoors.
+Right-click the amethyst arch at the Great Tree to enter your loft.
+Your side of the tree is randomly assigned once. Invite friends from
+PetBook. Everyone in your household sees the same decorations. The
+balcony overlooks live players. Try the glowing floor light for sparks.
+Use Backpack to choose decor. Right-click a clear floor tile to place
+and left-click the same tile with a decor slot selected to remove.
+Up to 36 non-solid display decorations per loft. Use Friends to permit
+editing for this session. The amethyst arch takes you back to the plaza.
+
+Wardrobe and Acorn Market show an in-world outfit preview. Use slot 5
+to buy or find a quest, 7 to rotate, 9 to finish. Looking down no longer
+hides your avatar. The local camera can still see the model at steep angles.
+The seven daily adventures involve Clover, pollen, mushroom music, a pirate
+riddle, a glacier race, stargazing and a frog potion. Return to the guide
+for the first cosmetic and 25 Acorns. Daily replays pay 10. Field Notes
+tracks unread library riddles for 15 each. Daily resets follow UTC.
 A firefly changes regions every five minutes. Open Discoveries for clues,
 follow a marker to unlock travel, and carry the active light to a second region for bonus Acorns.
 
@@ -70,10 +68,20 @@ One cookie spawns at a time. The team faces one, two, then three vacuums.
 Touch the cookie and return to the yellow counter. Attack near a vacuum
 to stun it. If caught or disconnected the carrier loses the cookie and
 it returns to its original spot.
-Walk through the center arcade arch to the wheel. Use the gold block,
-stay nearby for the next free cabin and sneak to exit. One loop takes
-about 40 seconds. The ride uses Paper passenger teleport support.
+Walk through the center arch and step onto the wheel platform.
+Right-click a stopped cabin. Two friends can ride together. Each stop
+lasts four seconds and each loop about 72 seconds. Sneak to leave.
+PetBook > Arcade has a separate Practice row. Practice bots fill out the
+Pawball sides, support cookie runs or flee and thaw allies in Freeze Tag.
+Practice is solo, has no currency payouts and does not use public queues.
 Freeze Tag needs four players. Stand by a frozen friend for two seconds.
 Pawball needs eight. Attack toward a goal, sprint for more power.
 The private alpha uses local YAML profiles and generated structures.
 It needs real client and multiplayer playtesting before a public launch.
+
+OPTIONAL CAP
+player-limit in plugins/HopAround/config.yml defaults to 0, leaving
+the normal server limit in effect. Setting it to 100 adds an admission
+cap on the next start. The server's own max-players must also allow 100.
+A full server asks players to reconnect later. There is no waiting queue.
+This is not a 100-player performance test.

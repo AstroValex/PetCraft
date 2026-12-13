@@ -8,6 +8,9 @@ import static org.bukkit.Material.*;
 
 /** Pure, deterministic terrain. Generation never reads a live chunk or touches another chunk. */
 final class Wilds extends ChunkGenerator {
+ static int rx(int s,int u,int v){return switch(s){case 1->-v;case 2->-u;case 3->v;default->u;};}
+ static int rz(int s,int u,int v){return switch(s){case 1->u;case 2->-v;case 3->-u;default->v;};}
+ static final int[] gateX={-10,-10,10,10},gateZ={8,-10,-10,2},starX={-10,10,-10},starZ={-10,-10,10};
  static final int EDGE=300, SEA=98;
  static final int[][] sites={{-205,-32},{-174,178},{-158,-190},{12,-225},{195,-163},{224,61},{67,221}};
  static final String[] names={"Whispering Woods","Honeyveil","Mushroom Glen","Crystal Depths","Frostpeak","Moonfall","Lilywater"};
@@ -158,8 +161,20 @@ final class Wilds extends ChunkGenerator {
         }
         switch(type){
             case 0 -> {for(int i=0;i<4;i++)disc(x,119+i,z,8-i,DARK_PRISMARINE);box(x,106,z-5,x,118,z-5,AMETHYST_BLOCK);}
-            case 1 -> {for(int y=0;y<6;y++)box(x-7+y,113+y,z-7,x+7-y,113+y,z+7,y%2==0?MANGROVE_PLANKS:CHERRY_PLANKS);
-                for(int d:new int[]{-3,3})box(x+d,106,z-4,x+d,108,z-1,BOOKSHELF);}
+            case 1 -> {
+                for(int k=0;k<32;k++){
+                    int u=(int)Math.round(Math.cos(k*Math.PI/16)*8),v=(int)Math.round(Math.sin(k*Math.PI/16)*8);
+                    if(Math.abs(u)<2||Math.abs(v)<2)continue;
+                    box(x+u,106,z+v,x+u,113,z+v,k%3==0?STRIPPED_SPRUCE_LOG:BOOKSHELF);
+                    set(x+u,114,z+v,OCHRE_FROGLIGHT);
+                }
+                for(int j=0;j<7;j++)disc(x,115+j,z,9-j,j%2==0?DARK_PRISMARINE:WARPED_PLANKS);
+                box(x-2,115,z-2,x+2,121,z+2,CYAN_STAINED_GLASS);
+                for(int d:new int[]{-4,4})for(int v:new int[]{-3,3}){
+                    box(x+d,106,z+v,x+d,107,z+v,BOOKSHELF);set(x+d,108,z+v,LANTERN);
+                }
+                set(x,106,z-2,LECTERN);set(x,107,z-5,PEARLESCENT_FROGLIGHT);
+            }
             case 2 -> {for(int j=0;j<6;j++)disc(x,111+j,z,7-j,RED_MUSHROOM_BLOCK);disc(x,110,z,3,SHROOMLIGHT);}
             case 3 -> {for(int j=0;j<28;j++){double a=j*Math.PI/14;set(x+(int)Math.round(5*Math.cos(a)),111+(int)Math.round(5*Math.sin(a)),z-4,j%4==0?SEA_LANTERN:AMETHYST_BLOCK);}}
             default -> {disc(x,105,z,5,WATER);disc(x,104,z,5,PRISMARINE);box(x-1,105,z-1,x+1,105,z+7,SPRUCE_PLANKS);}
@@ -169,7 +184,7 @@ final class Wilds extends ChunkGenerator {
         box(x+9,106,z+7,x+11,106,z+7,CHERRY_STAIRS);
         set(x+10,106,z+10,CAMPFIRE);set(x+13,106,z+7,HAY_BLOCK);
         set(x+13,107,z+7,LANTERN);
-        disc(x,105,z,1,GOLD_BLOCK);set(x,105,z,OCHRE_FROGLIGHT);
+        disc(x,105,z,1,PRISMARINE);set(x,105,z,OCHRE_FROGLIGHT);
     }
  }
 }

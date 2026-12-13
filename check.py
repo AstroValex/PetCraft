@@ -20,9 +20,8 @@ world=world[world.index('final class Wilds'):].replace('extends ChunkGenerator '
 world=world.replace('WorldInfo info','Object info').replace('HeightMap type','Object type')
 land=land[land.index(' void lamp'):land.index(' void build()')]
 village=Path("src/Village.java").read_text()
-decor=village[village.index(' void suite()'):village.index(' boolean inside(')]+village[village.index(' void fair()'):village.index(' record Beam')]
-decor=decor.replace('h.land.gx(i)','60+24*i').replace('if(Tag.LEAVES.isTagged(h.w.getBlockAt(x,100+y,z).getType()))','')
-land=land.replace('    plan=null;', '    suite();fair();plan=null;')+decor
+decor=village[village.index(' void fair()'):village.index(' record Beam')]
+land=land.replace('    plan=null;', '    fair();plan=null;')+decor
 s=world[:-2]+"""
  static class Builder {
     Wilds plan;
@@ -48,13 +47,13 @@ s+='''
  }
  public static void main(String[] args)throws Exception{
     Wilds w=new Wilds();new Builder().prepare(w);
-    int count=0,entries=0;
+    int count=0,entries=0,libs=0;
     for(var a:w.drawings.values())entries+=a.size();
     System.out.println(w.drawings.size()+" detailed chunks, "+entries+" overlay writes");
     for(int x=-7;x<=7;x++)for(int z=-7;z<=7;z++)if(exists(x,z)){
-        count++;if(height(pointX(x,z),pointZ(x,z))!=105)throw new AssertionError();
+        count++;if(hash(x,z)%5==1)libs++;if(height(pointX(x,z),pointZ(x,z))!=105)throw new AssertionError();
     }
-    System.out.println(count+" field landmarks");
+    System.out.println(count+" field landmarks including "+libs+" libraries");
     ChunkData d=new ChunkData();
     for(int[] pos:sites){
         Arrays.fill(d.blocks,0);w.generateNoise(null,null,pos[0]>>4,pos[1]>>4,d);
@@ -98,14 +97,17 @@ s+='''
     for(int[] a:new int[][]{{0,25},{0,22},{24,0},{0,-24},{-24,0},{-8,23},{8,23}})
         if(!seen[96+a[0]][80+a[1]])throw new AssertionError("balcony blocked "+Arrays.toString(a));
     System.out.println("Terrace circuit, seating approaches and return route passed");
-    seen=new boolean[240][192];q.add(122108);
-    while(!q.isEmpty()){
-        int n=q.remove(),x=n/1000,z=n%1000;
-        if(x<114||z<103||x>130||z>120||seen[x][z])continue;
-        int[] col=grid[x][z];if(col[135]==AIR||col[136]!=AIR||col[137]!=AIR)continue;
-        seen[x][z]=true;for(int j:new int[]{1,-1,1000,-1000})q.add(n+j);
+    for(int side=0;side<4;side++){
+        seen=new boolean[240][192];q.add(96108);
+        while(!q.isEmpty()){
+            int n=q.remove(),x=n/1000,z=n%1000;
+            if(x<88||z<103||x>104||z>120||seen[x][z])continue;
+            int[] col=grid[96+rx(side,x-96,z-80)][80+rz(side,x-96,z-80)];
+            if(col[165]==AIR||col[166]!=AIR||col[167]!=AIR)continue;
+            seen[x][z]=true;for(int j:new int[]{1,-1,1000,-1000})q.add(n+j);
+        }
+        for(int[] a:new int[][]{{-4,25},{0,25},{4,25},{0,39},{-6,36},{6,36}})if(!seen[96+a[0]][80+a[1]])throw new AssertionError("suite blocked "+Arrays.toString(a));
     }
-    for(int[] a:new int[][]{{19,25},{26,25},{33,25},{26,39},{22,35},{30,35}})if(!seen[96+a[0]][80+a[1]])throw new AssertionError("suite blocked "+Arrays.toString(a));
     for(int j=0;j<800;j++){
         double angle=2*Math.PI*j/800-Math.PI/2;
         int x=(int)Math.round(84+16.9*Math.cos(angle)),y=(int)Math.round(120+16.9*Math.sin(angle));
@@ -118,15 +120,22 @@ s+='''
         for(int i=0;i<256;i++)if(d.blocks[i*256+62]!=BEDROCK)throw new AssertionError("missing terrain");
         tested++;
     }
-    for(int k=0;k<7;k++)for(int[] off:new int[][]{{-15,13},{15,4},{-9,-17},{3,3},{12,13}}){
-        int x=sites[k][0]+off[0],z=sites[k][1]+off[1];
-        Arrays.fill(d.blocks,0);w.generateNoise(null,null,x>>4,z>>4,d);
-        int n=(x&15)*4096+(z&15)*256;
-        if(d.blocks[n+100]!=AIR||d.blocks[n+101]!=AIR||area(x,z)!=k||
-           (off[0]==12?d.blocks[n+99]!=WATER:off[0]!=3&&d.blocks[n+99]!=GOLD_BLOCK))
-           throw new AssertionError("quest target "+k+" "+x+","+z);
+    for(int k=0;k<7;k++){
+        int[][][] targets={{{-12,9,AIR}},{{-9,-8,BEE_NEST},{0,-8,BEE_NEST},{9,-8,BEE_NEST}},
+        {{-9,-8,NOTE_BLOCK},{0,-8,NOTE_BLOCK},{9,-8,NOTE_BLOCK}},{{3,-16,BARREL}},
+        {{-10,8,AIR},{-10,-10,AIR},{10,-10,AIR},{10,2,AIR}},
+        {{-10,-10,LODESTONE},{10,-10,LODESTONE},{-10,10,LODESTONE}},{{0,-12,CAULDRON}}};
+        List<int[]> checks=new ArrayList<>(Arrays.asList(targets[k]));
+        checks.add(new int[]{3,3,AIR});checks.add(new int[]{12,13,AIR});
+        for(int[] off:checks){
+            int x=sites[k][0]+off[0],z=sites[k][1]+off[1];
+            Arrays.fill(d.blocks,0);w.generateNoise(null,null,x>>4,z>>4,d);
+            int n=(x&15)*4096+(z&15)*256;
+            if(d.blocks[n+100+((k==1||k==2)&&off[1]==-8?1:0)]!=off[2]||area(x,z)!=k||off[0]==12&&d.blocks[n+99]!=WATER)
+               throw new AssertionError("quest target "+k+" "+x+","+z+" got "+d.blocks[n+100]);
+        }
     }
-    System.out.println(tested+" chunks, 21 runes, seven guide positions and seven ponds passed");
+    System.out.println(tested+" chunks, seven quests, guides and ponds passed");
     Random r=new Random(42);
     for(int i=0;i<1000;i++)w.generateNoise(null,null,r.nextInt(38)-19,r.nextInt(38)-19,d);
     long start=System.nanoTime();int check=0;

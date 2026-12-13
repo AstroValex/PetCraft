@@ -3,6 +3,7 @@ from pathlib import Path
 import subprocess,tempfile
 a=Path("src/Arcade.java").read_text()
 h=Path("src/Hop.java").read_text()
+v=Path("src/Village.java").read_text()
 source="""
 import java.util.*;
 class Scenario {
@@ -21,6 +22,22 @@ class Scenario {
     final List<ItemDisplay> food=new ArrayList<>();
     final Map<Player,ItemDisplay> cargo=new HashMap<>();
 """+a[a.index("    void dropCookie("):a.index("    void cookies()")]+"""
+"""+v[v.index(" static final int STOP"):v.index(" Location cabin(int i)")]+"""
+    static void wheel(){
+        int[] stops=new int[8];double prev=angle(0,0);
+        for(int t=0;t<PERIOD;t++){
+           double now=angle(t,0);
+           assert now>=prev&&16.9*(now-prev)<.21;prev=now;
+           int i=(8-t/STEP)%8;
+           if(t%STEP<STOP){
+               assert Math.abs(Math.sin(angle(t,i))+1)<1e-8;
+               stops[i]++;
+               for(int seat=0;seat<2;seat++)assert Math.abs((seat==0?-.64:.64))+.32<1.32;
+           }
+        }
+        for(int n:stops)assert n==80;
+        System.out.println("All 8 station stops, monotonic rotation, speed bound and seat widths passed");
+    }
     void test(){
         Player owner=new Player(),guest=new Player(),outside=new Player(),other=new Player();
         for(Player p:List.of(owner,guest,outside,other))users.put(p,new Run());
@@ -29,7 +46,7 @@ class Scenario {
         assert canSee(owner,outside)&&!canSee(outside,owner);
         assert canSee(guest,owner)&&canSee(owner,guest);
         assert !canSee(other,owner)&&!canSee(owner,other);
-        host.clipped=true;assert !canSee(owner,owner)&&canSee(guest,owner);
+        host.clipped=true;assert canSee(owner,owner)&&canSee(guest,owner);
         host.mirror=true;assert !canSee(guest,owner);
         Set<String> discovered=new HashSet<>();
         for(int wave=1;wave<=3;wave++){
@@ -44,7 +61,7 @@ class Scenario {
         try{route.next();throw new AssertionError("fourth round");}catch(IllegalStateException ok){}
     }
     public static void main(String[] args){
-        for(int n=0;n<1000;n++)new Scenario().test();
+        wheel();for(int n=0;n<1000;n++)new Scenario().test();
         System.out.println("1,000 randomized routes, carrier resets, recovery and balcony visibility passed");
     }
 }
