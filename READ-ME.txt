@@ -1,4 +1,4 @@
-PETCRAFT 2.2.0 • HEARTWOOD PLAYTEST • Paper 1.21.4 • Java 21
+PETCRAFT 2.3.0 • HEARTWOOD PLAYTEST • Paper 1.21.4 • Java 21
 
 Existing servers: stop cleanly, back up your server folder, and use
 Start-PetCraft.bat as usual. Stay on your original server address.
@@ -12,11 +12,11 @@ unless offline.txt exists. Only enable it if you trust this repository.
 The checksum checks integrity. The launcher backs up replaced plugin
 JARs only. It retains the internal name HopAround and plugins/HopAround.
 
-Run version HopAround in the console to verify 2.2.0 after launching.
+Run version HopAround in the console to verify 2.3.0 after launching.
 The 600 by 600 world is heartwood_grove1. Keep heartwood_valley1,
 heartwood_alpha1 and plugins/HopAround. Profiles carry over. On the first
-visit to a home, the plugin copies the old buildable interior into the
-larger room. The 15 new field discoveries have their own progress.
+visit to the workshop, the plugin copies an earlier buildable interior
+if needed. Existing Grove workshops stay in place. The 15 new field discoveries have their own progress.
 Accept the Grove resource pack on join for outfit models and hand items.
 Use only on a dedicated PetCraft server. Do not run two copies of
 the plugin or install the separate alpha alongside this version.
@@ -27,14 +27,19 @@ you. Use the PetBook to confirm, or change your choice. Species and coat
 are permanent in this alpha. Pig/chicken use scarf colors. New pets receive a daisy and 25 Acorns.
 
 1 Use animal power. 2 PetBook. 3 Backpack at home. /petbook also works.
-The center gold handle opens your tree home. Use the gold handle inside
-to exit. The two amethyst lifts outside lead to Canopy Terrace, the public
+The central gold handle opens a furnished treetop apartment. The open
+balcony overlooks the live village. Only occupants of your apartment
+should see you. The workshop behind you keeps your editable build room.
+The gold handle in the workshop goes back upstairs. In the apartment,
+use the gold handle for the plaza or the purple gem for Friends. The two amethyst lifts outside lead to Canopy Terrace, the public
 balcony. Use amethyst upstairs or Great Tree in PetBook to return.
-Backpack selects blocks at home. Right-click to place and left-click to
+Backpack selects blocks in the workshop. Right-click to place and left-click to
 remove. Friends > player > Invite to my home. Accept in Friends. Build
 permission is separate and lasts one session.
 PetBook > Wardrobe or Acorn Market shows the catalogue. Select an owned
-item to wear or remove it. Purchases require confirmation. Use the closet
+item in Wardrobe to wear or remove it. Select a locked item to try it on.
+With the preview visible, use slot 5 to buy it or view the quest map.
+Finishing without buying restores the saved outfit. Use the closet
 in slot 1 to reopen, the clock in 7 to turn and green in 9 to finish.
 Each of seven regional guides gives a quest. Use the named animal, accept
 the task, light the marked gold runes and fish if requested. Return to
@@ -60,8 +65,14 @@ Heartwood-layout.jpg depicts the older 2.1 village before the terrace.
 ARCADE
 Use an entrance with the feather or open Arcade in the book. Select the
 same game to cancel. A party queues together. Solo explorers can play
-Cookie Chaos. Collect cookies by touching them, bring them to the yellow
-counter, and attack near a vacuum to stun it. Getting caught drops cargo.
+Cookie Chaos with up to four animals. Deliver three cookies in two minutes.
+One cookie spawns at a time. The team faces one, two, then three vacuums.
+Touch the cookie and return to the yellow counter. Attack near a vacuum
+to stun it. If caught or disconnected the carrier loses the cookie and
+it returns to its original spot.
+Walk through the center arcade arch to the wheel. Use the gold block,
+stay nearby for the next free cabin and sneak to exit. One loop takes
+about 40 seconds. The ride uses Paper passenger teleport support.
 Freeze Tag needs four players. Stand by a frozen friend for two seconds.
 Pawball needs eight. Attack toward a goal, sprint for more power.
 The private alpha uses local YAML profiles and generated structures.

@@ -31,6 +31,10 @@ for s,name in [(-1,'left'),(1,'right')]:
         x=1+i*.45+w/2
         parts.extend([(x*s,0,-i,w,.7,1.02,navy),(x*s,.7,-i,w*.77,.14,1.02,'cyan_concrete' if i<7 else sky),((1.28+i*.45)*s,.72,-i,.52,.15,1.04,gold)])
         if i in [3,6,9,11]:parts.append(((x+.7)*s,.84,-i,1.3,.1,1.1,'diamond_block'))
+    # Jewel sockets and fine ivory edging along the outer flight feathers.
+    for i,w in enumerate([3,5,7,8,8.5,8.8,8.6,8.1,7.8,7,6,5,3.6,2]):
+        parts.append(((.75+i*.45+w)*s,.65,-i,.47,.21,1.01,'quartz_block_top'))
+    parts.extend([(s*1.7,.86,-1.6,2.6,.36,2.9,gold),(s*1.7,1.22,-1.6,1.6,.32,1.8,'emerald_block')])
     make(name,parts)
 # Dimensions in blocks. Body width, length, drop, lens separation,
 # lens width and height, temple reach, head width.
@@ -66,12 +70,21 @@ for animal,(w,l,h,g,a,b,r,head) in {
         frames.extend([(x-a*.17,b*.12,.011,a*.19,b*.13,.003,sky),
                        (side*head/2,.003,-r/2,.009,.011,r,navy),
                        (side*(head+g)/4,.003,0,abs(head-g)/2+.009,.011,.009,gold)])
+    for side in (-1,1):
+        coat.extend([(side*(w/2+.013),-h*.4,l*.23,.014,.029,.029,gold),
+                     (side*(w/2+.014),-h*.4+.006,l*.23,.016,.017,.017,'emerald_block')])
     model('coat',coat)
     model('shades',frames)
 
 make('acorn',[(0,-6,0,6,2,6,'brown_terracotta'),(0,-4,0,9,7,9,'orange_terracotta'),(0,3,0,12,3,12,'dark_oak_planks'),(0,6,0,2,2,2,'spruce_planks'),(3,6,0,4,1,3,'lime_terracotta')])
 make('flower',[(0,-1,0,3,3,2,gold)]+[(x,y-1,-.25,2.4,2.4,1.2,'white_concrete') for x,y in [(0,3),(0,-3),(3,0),(-3,0),(2,2),(-2,2),(2,-2),(-2,-2)]])
 make('vacuum',[(0,-4,0,15,4,12,ink),(0,-4,0,12,4,15,ink),(0,0,0,14,2,12,'white_concrete'),(0,0,0,12,2,14,'white_concrete'),(0,2,0,5,1,5,'cyan_concrete')]+[(s*3,-3,d*7.5,1.5,1.5,.3,sky) for s in [-1,1] for d in [-1,1]])
+cookie=[]
+for w,h in [(14,6),(12,10),(10,12),(6,14)]:
+    cookie.extend([(0,-h/2,0,w,h,2.9,'brown_terracotta'),(0,-h/2+.55,0,w-1.1,h-1.1,3.05,'orange_terracotta')])
+for a,b in [(-4,0),(0,-4),(2,2),(4,-2),(-2,4),(-1,0)]:
+    cookie.append((a,b-.85,0,1.7,1.7,3.28,'dark_oak_planks'))
+make('cookie',cookie)
 make('football',[(0,-6,0,12,12,12,'white_concrete'),(0,-3,0,6,6,12.3,ink),(0,-3,0,12.3,6,6,ink),(0,-6.15,0,6,12.3,6,ink)])
 for name in ['feather','book','bundle','compass','fishing_rod','clock','leather_chestplate','lime_dye']:
     model='minecraft:item/'+('compass_16' if name=='compass' else 'clock_00' if name=='clock' else 'iron_chestplate' if name=='leather_chestplate' else name)
@@ -119,7 +132,7 @@ for path,data in list(assets.items()):
     if name in ['football','vacuum','acorn']:continue
     scale=2.5 if name.startswith(('rose_','shades_','winter_','coat_')) else .78
     data['display']={'gui':{'rotation':[20,145,0],'translation':[0,0 if scale>1 else -2,0],'scale':[scale]*3}}
-with zipfile.ZipFile('Grove-1.zip','w',zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile('Grove-2.zip','w',zipfile.ZIP_DEFLATED) as z:
     for file,data in assets.items():
         z.writestr(zipfile.ZipInfo(file,(2026,1,1,0,0,0)),json.dumps(data,separators=(',',':')),compress_type=zipfile.ZIP_DEFLATED)
-print(hashlib.sha1(Path('Grove-1.zip').read_bytes()).hexdigest())
+print(hashlib.sha1(Path('Grove-2.zip').read_bytes()).hexdigest())

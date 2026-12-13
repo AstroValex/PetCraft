@@ -15,7 +15,7 @@ import org.bukkit.util.Vector;
 import static org.bukkit.Material.*;
 final class Arcade {
  static final String[] names={"Pawball","Cookie Chaos","Freeze Tag"};
- static final int[] min={8,1,4},max={8,8,4};
+ static final int[] min={8,1,4},max={8,4,4};
  final Hop h;
  final List<Match> live=new ArrayList<>();
  final List<LinkedHashSet<Player>> queues=List.of(new LinkedHashSet<>(),new LinkedHashSet<>(),new LinkedHashSet<>());
@@ -72,7 +72,7 @@ final class Arcade {
     final Map<Player,ItemDisplay> cargo=new HashMap<>();
     final List<ItemDisplay> food=new ArrayList<>();
     final Set<Player> frozen=new HashSet<>();
-    int begin,end,score,other,shield,stun;
+    int begin,end,score,other;
     Player hunter;
     ItemDisplay ball;Vector velocity=new Vector();List<ItemDisplay> bots=new ArrayList<>();
     boolean done;
@@ -101,8 +101,16 @@ final class Arcade {
                 h.box(cx+x-4,5,z-3,cx+x+4,5,z+3,CHERRY_PLANKS);
                 h.box(cx+x-2,6,z-1,cx+x+2,6,z+1,QUARTZ_SLAB);
             }
-            for(int x:new int[]{-26,-10,10,26})for(int z:new int[]{-14,0,16})food.add(show(x,.55,z,COOKIE,1.9f,null));
-            for(int j=0;j<1+(team.size()+1)/3;j++)bots.add(show(-12+j*12,.5,4,BLACK_CONCRETE,1.45f,"vacuum"));
+            for(int d:new int[]{-1,1}){
+                h.box(cx+31*d,0,-19,cx+31*d,5,19,BOOKSHELF);
+                for(int z=-18;z<=18;z+=6)h.box(cx+30*d,0,z,cx+30*d,6,z,STRIPPED_SPRUCE_LOG);
+                h.box(cx+9*d,0,20,cx+9*d,5,20,QUARTZ_BLOCK);
+                h.box(cx+9*d,3,19,cx+9*d,4,19,BLACK_CONCRETE);
+            }
+            h.box(cx-30,10,-21,cx+30,10,21,STRIPPED_BIRCH_WOOD);
+            for(int x=-24;x<=24;x+=12)for(int z=-16;z<=16;z+=8)h.box(cx+x-1,9,z-1,cx+x+1,9,z+1,OCHRE_FROGLIGHT);
+            h.box(cx-4,3,-21,cx+4,3,-21,YELLOW_CONCRETE);
+            wave();
         }
         if(type==2)for(int x=-24;x<=24;x+=12)for(int z:new int[]{-12,0,12}){
             if(x==0&&z==0)continue;
@@ -111,11 +119,11 @@ final class Arcade {
         begin=h.t+80;end=begin+new int[]{3600,2400,1800}[i];
         for(int n=0;n<team.size();n++){
             Player p=team.get(n);side.put(p,n%2);Hop.Run r=h.users.get(p);
-            p.closeInventory();r.queued=-1;r.match=this;r.home=null;r.mirror=false;
+            p.closeInventory();r.queued=-1;r.match=this;r.home=null;r.flat=false;r.mirror=false;r.tryOn=-1;
             p.removePotionEffect(org.bukkit.potion.PotionEffectType.SPEED);
             p.removePotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING);
-            h.travel(p,spawn(p));h.bar(p);p.getInventory().setHeldItemSlot(0);r.ready=begin;
-            p.sendTitle("§6"+names[i],type==0?(n%2==0?"Red • score in blue":"Blue • score in red"):type==1?"Carry cookies to yellow":"You are "+(p==hunter?"the freezer":"a runner"),3,55,5);
+            h.travel(p,spawn(p));h.bar(p);p.getInventory().setHeldItemSlot(0);h.pet(p,r);r.ready=begin;
+            p.sendTitle("§6"+names[i],type==0?(n%2==0?"Red • score in blue":"Blue • score in red"):type==1?"One cookie at a time • 3 deliveries":"You are "+(p==hunter?"the freezer":"a runner"),3,55,5);
         }
     }
     Location spawn(Player p){
@@ -126,7 +134,7 @@ final class Arcade {
         var d=h.w.spawn(h.at(cx+x,y,z),ItemDisplay.class);d.setPersistent(false);
         ItemStack it=new ItemStack(material);
         if(model!=null){var meta=it.getItemMeta();meta.setItemModel(new NamespacedKey("petcraft",model));it.setItemMeta(meta);}
-        d.setItemStack(it);d.setTeleportDuration(2);d.setBillboard(model==null?Display.Billboard.VERTICAL:Display.Billboard.FIXED);
+        d.setItemStack(it);d.setTeleportDuration(2);d.setBillboard(model==null||"cookie".equals(model)?Display.Billboard.VERTICAL:Display.Billboard.FIXED);
         var tr=d.getTransformation();tr.getScale().set(size);d.setTransformation(tr);parts.add(d);return d;
     }
     void hit(Player p){
@@ -137,7 +145,7 @@ final class Arcade {
             h.w.playSound(l,Sound.ENTITY_SLIME_JUMP,1,1);
         }
         if(type==1&&bots.stream().anyMatch(d->d.getLocation().distanceSquared(l)<10)){
-            stun=h.t+26;until.put(p,h.t+110);
+            for(ItemDisplay b:bots)if(b.getLocation().distanceSquared(l)<10)stunned.put(b,h.t+32);until.put(p,h.t+90);
         }
     }
     void soccer(){
@@ -154,36 +162,75 @@ final class Arcade {
         ball.teleport(l);
         for(Player p:team)h.w.spawnParticle(Particle.DUST,p.getLocation().add(0,1.1,0),3,.11,.06,.11,0,new Particle.DustOptions(side.get(p)==0?Color.RED:Color.BLUE,1));
     }
-    int goal(){return Math.min(12,3+team.size());}
-    void cookies(){
+    int goal(){return 3;}
+    final CookieRoute route=new CookieRoute();
+    final Map<Player,Integer> safe=new HashMap<>();
+    final Map<ItemDisplay,Integer> stunned=new HashMap<>();
+    void wave(){
+        int[] spot=route.next();
+        food.add(show(spot[0],.75,spot[1],COOKIE,2.25f,"cookie"));
+        for(ItemDisplay b:bots)b.remove();
+        bots.clear();stunned.clear();
+        for(int j=0;j<=score;j++){
+            ItemDisplay b=show(new int[]{0,-22,22}[j],.51,4,BLACK_CONCRETE,1.75f,"vacuum");
+            bots.add(b);stunned.put(b,h.t+36);
+        }
         for(Player p:team){
-            Location l=p.getLocation();ItemDisplay d=cargo.get(p);
-            if(d==null){
-                for(var f:new ArrayList<>(food))if(l.distanceSquared(f.getLocation())<2.6){
-                    cargo.put(p,f);food.remove(f);break;
-                }
-            }else{
-                d.teleport(l.clone().add(0,1.55,0));
-                if(Math.abs(l.getX()-cx-.5)<4.5&&l.getZ()<-15){score++;d.remove();cargo.remove(p);p.playSound(l,Sound.ENTITY_EXPERIENCE_ORB_PICKUP,1,1);}
+            p.sendTitle("§6Cookie "+(score+1)+" / 3","§f"+bots.size()+" vacuum"+(score==0?"":"s")+" • find the golden crumbs",3,33,4);
+            p.playSound(p.getLocation(),Sound.BLOCK_NOTE_BLOCK_CHIME,1,1.35f);
+        }
+    }
+    void dropCookie(Player p){
+        ItemDisplay f=cargo.remove(p);if(f==null)return;
+        int[] s=route.current();f.teleport(h.at(cx+s[0],.75,s[1]));food.add(f);
+    }
+    void cookies(){
+        if(!food.isEmpty()){
+            ItemDisplay f=food.get(0);
+            Location spot=f.getLocation();
+            if(h.t%6==0)h.w.spawnParticle(Particle.WAX_ON,spot,9,.55,.65,.55,.01);
+            for(Player p:team)if(p.getLocation().distanceSquared(spot)<3){
+                cargo.put(p,f);food.clear();
+                for(Player a:team)h.toast(a,a==p?"Return to yellow!":"Protect "+p.getName());
+                break;
             }
         }
-        if(h.t<stun)return;
+        if(!cargo.isEmpty()){
+            Player carrier=cargo.keySet().iterator().next();Location l=carrier.getLocation();
+            ItemDisplay f=cargo.get(carrier);f.teleport(l.clone().add(0,1.85,0));
+            if(Math.abs(l.getX()-cx-.5)<4.5&&l.getZ()<=-15&&l.getZ()>=-20){
+                score++;f.remove();cargo.clear();
+                h.w.spawnParticle(Particle.HAPPY_VILLAGER,l,38,1,1,1,.05);
+                if(score<goal())wave();
+                return;
+            }
+        }
         for(ItemDisplay bot:bots){
             Location l=bot.getLocation();
-            Player victim=team.stream().min(Comparator.comparingDouble(p->l.distanceSquared(p.getLocation())-(cargo.containsKey(p)?80:0))).orElseThrow();
+            if(h.t<stunned.getOrDefault(bot,0)){h.w.spawnParticle(Particle.ELECTRIC_SPARK,l,3,.3,.3,.3,.02);continue;}
+            Player victim=team.stream().filter(p->safe.getOrDefault(p,0)<=h.t)
+                .min(Comparator.comparingDouble(p->l.distanceSquared(p.getLocation())-(cargo.containsKey(p)?80:0))).orElse(null);
+            if(victim==null)continue;
             Vector delta=victim.getLocation().toVector().subtract(l.toVector()).setY(0);
-            if(delta.lengthSquared()<2.5&&h.t>=shield){
-                ItemDisplay f=cargo.remove(victim);
-                if(f!=null){f.teleport(h.at(cx,.55,16));food.add(f);}
-                h.travel(victim,spawn(victim));victim.sendTitle("§cCaught","Grab another cookie",1,20,3);shield=h.t+30;
-            }else if(delta.lengthSquared()>.01){
-                Vector step=delta.normalize().multiply(.38+(h.t-begin)*.00008);
+            if(delta.lengthSquared()<2.5){
+                boolean lost=cargo.containsKey(victim);dropCookie(victim);
+                h.travel(victim,spawn(victim));safe.put(victim,h.t+55);
+                victim.sendTitle("§cCaught",lost?"Cookie back at its hiding place":"Back in the kitchen!",1,20,3);
+            }else{
+                Vector step=delta.normalize().multiply(.36+score*.044);
                 for(double turn:new double[]{0,.85,-.85,1.6,-1.6}){
                     Location next=l.clone().add(step.clone().rotateAroundY(turn));
-                    if(next.getBlock().isPassable()){bot.teleport(next);break;}
+                    if(next.getBlock().isPassable()){next.setDirection(step);bot.teleport(next);break;}
                 }
             }
         }
+    }
+    String cookieHint(Player p){
+        String msg=score+"/3 • "+bots.size()+" vac • ";
+        if(cargo.containsKey(p))return msg+"Return to yellow";
+        if(!cargo.isEmpty())return msg+"Protect "+cargo.keySet().iterator().next().getName();
+        if(food.isEmpty())return msg+"Delivered!";
+        return msg+"Cookie "+(int)p.getLocation().distance(food.get(0).getLocation())+"m • hit to stun";
     }
     void tag(){
         for(Player p:team)if(p!=hunter){
@@ -208,10 +255,10 @@ final class Arcade {
             if(Math.abs(l.getX()-cx)>32||Math.abs(l.getZ())>22||l.getY()<99||l.getY()>104)h.travel(p,spawn(p));
         }
         if(type==0)soccer();else if(type==1)cookies();else tag();
-        if(h.t%10==0)for(Player p:team)h.toast(p,((end-h.t+19)/20)+"s • "+(type==0?"Red "+score+" : "+other+" Blue • attack to kick":type==1?score+"/"+goal()+" • "+(cargo.containsKey(p)?"Return to yellow":"Collect cookies • attack to stun"):frozen.size()+" frozen • "+(p==hunter?"Touch runners":"Stand beside ice for 2s")));
+        if(h.t%10==0)for(Player p:team)h.toast(p,((end-h.t+19)/20)+"s • "+(type==0?"Red "+score+" : "+other+" Blue • attack to kick":type==1?cookieHint(p):frozen.size()+" frozen • "+(p==hunter?"Touch runners":"Stand beside ice for 2s")));
         if(h.t>=end||type==1&&score>=goal()||type==2&&frozen.size()==team.size()-1)finish(true);
     }
-    void leave(Player p){team.remove(p);side.remove(p);frozen.remove(p);ItemDisplay d=cargo.remove(p);if(d!=null){d.teleport(h.at(cx,.55,16));food.add(d);}h.users.get(p).match=null;}
+    void leave(Player p){team.remove(p);side.remove(p);frozen.remove(p);dropCookie(p);h.users.get(p).match=null;}
     void finish(boolean reward){
         done=true;live.remove(this);for(Entity d:parts)d.remove();
         for(Player p:team){

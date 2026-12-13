@@ -3,11 +3,12 @@ set -eu
 cd "$(dirname "$0")"
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
-java -jar "${ECJ:-/tmp/ecj.jar}" -21 -nowarn -cp "${SPIGOT_API:-/tmp/api.jar}" -d "$out" src/Hop.java src/Landscape.java src/Arcade.java src/Fit.java src/Wilds.java
+java -jar "${ECJ:-/tmp/ecj.jar}" -21 -nowarn -cp "${SPIGOT_API:-/tmp/api.jar}" -d "$out" src/Hop.java src/Landscape.java src/Arcade.java src/Fit.java src/Wilds.java src/CookieRoute.java src/Village.java
 java -jar "${ECJ:-/tmp/ecj.jar}" -21 -nowarn -d . PetCraftUpdate.java
 cp plugin.yml "$out"
 (cd "$out" && zip -qr - hop plugin.yml)>PetCraft.jar
 python3 check.py
+python3 test_rounds.py
 zip -q -j PetCraft-Repair.zip PetCraft.jar PetCraftUpdate.class
 zip -q -j PetCraft-Windows.zip PetCraft.jar PetCraftUpdate.class Start-PetCraft.bat READ-ME.txt
 sha256sum PetCraft.jar > PetCraft.jar.sha256

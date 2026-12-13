@@ -2,10 +2,10 @@
 import hashlib, json, re, subprocess, zipfile, tempfile
 from pathlib import Path
 h=Path("src/Hop.java").read_text()
-assert hashlib.sha1(Path("Grove-1.zip").read_bytes()).hexdigest() in h
-with zipfile.ZipFile("Grove-1.zip") as z:
+assert hashlib.sha1(Path("Grove-2.zip").read_bytes()).hexdigest() in h
+with zipfile.ZipFile("Grove-2.zip") as z:
     for p in z.namelist():json.loads(z.read(p))
-    for name in ("acorn","football","flower","vacuum","left","right","nightcap","royal","crystal","cap","halo","lotus","sprout","bee_left","frost_right","orchid_left","book","feather","bundle"):
+    for name in ("acorn","cookie","football","flower","vacuum","left","right","nightcap","royal","crystal","cap","halo","lotus","sprout","bee_left","frost_right","orchid_left","book","feather","bundle"):
         assert 'assets/petcraft/items/'+name+'.json' in z.namelist()
     for species in 'rabbit cat fox chicken wolf pig frog'.split():
         for item in ('coat','shades','rose','winter'):
@@ -19,6 +19,10 @@ land=Path("src/Landscape.java").read_text()
 world=world[world.index('final class Wilds'):].replace('extends ChunkGenerator ','')
 world=world.replace('WorldInfo info','Object info').replace('HeightMap type','Object type')
 land=land[land.index(' void lamp'):land.index(' void build()')]
+village=Path("src/Village.java").read_text()
+decor=village[village.index(' void suite()'):village.index(' boolean inside(')]+village[village.index(' void fair()'):village.index(' record Beam')]
+decor=decor.replace('h.land.gx(i)','60+24*i').replace('if(Tag.LEAVES.isTagged(h.w.getBlockAt(x,100+y,z).getType()))','')
+land=land.replace('    plan=null;', '    suite();fair();plan=null;')+decor
 s=world[:-2]+"""
  static class Builder {
     Wilds plan;
@@ -94,6 +98,20 @@ s+='''
     for(int[] a:new int[][]{{0,25},{0,22},{24,0},{0,-24},{-24,0},{-8,23},{8,23}})
         if(!seen[96+a[0]][80+a[1]])throw new AssertionError("balcony blocked "+Arrays.toString(a));
     System.out.println("Terrace circuit, seating approaches and return route passed");
+    seen=new boolean[240][192];q.add(122108);
+    while(!q.isEmpty()){
+        int n=q.remove(),x=n/1000,z=n%1000;
+        if(x<114||z<103||x>130||z>120||seen[x][z])continue;
+        int[] col=grid[x][z];if(col[135]==AIR||col[136]!=AIR||col[137]!=AIR)continue;
+        seen[x][z]=true;for(int j:new int[]{1,-1,1000,-1000})q.add(n+j);
+    }
+    for(int[] a:new int[][]{{19,25},{26,25},{33,25},{26,39},{22,35},{30,35}})if(!seen[96+a[0]][80+a[1]])throw new AssertionError("suite blocked "+Arrays.toString(a));
+    for(int j=0;j<800;j++){
+        double angle=2*Math.PI*j/800-Math.PI/2;
+        int x=(int)Math.round(84+16.9*Math.cos(angle)),y=(int)Math.round(120+16.9*Math.sin(angle));
+        for(int i=-1;i<=1;i++)for(int k=-1;k<=2;k++)if(grid[x+96+i][72][y+k]!=AIR)throw new AssertionError("wheel blocked "+x+","+y);
+    }
+    System.out.println("Apartment access, balcony, 800 wheel positions passed");
     int tested=0;
     for(int a=-19;a<19;a++)for(int b=-19;b<19;b++){
         Arrays.fill(d.blocks,0);w.generateNoise(null,null,a,b,d);
