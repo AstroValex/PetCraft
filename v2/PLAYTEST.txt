@@ -1,0 +1,47 @@
+PETCRAFT 2    /    HEARTWOOD    /    PRIVATE ALPHA 1
+
+Use Java 21 and Paper 1.21.4. On Windows extract the contents beside
+your existing paper.jar. Do not add the new JAR to the old plugins folder.
+Launch Start-PetCraft2.bat. It creates Heartwood-Test, copies your existing
+eula.txt if present and never changes your earlier world or plugins.
+If Paper asks you to review the Minecraft EULA, read it and proceed only
+if you agree. Wait for Done. Join 127.0.0.1:25566 with Java Edition 1.21.4.
+The first map build can take time. Accept the cosmetic pack for the full
+wardrobe. No client mod is required. Type stop in the new console to save.
+The old Start-PetCraft.bat still opens the original game. This build has
+no automatic updates. Back up Heartwood-Test before future updates.
+
+The test instance starts local-only. For trusted LAN testing, stop it, set
+server-ip to the host's LAN address in Heartwood-Test/server.properties
+and enable white-list=true. Use whitelist add PlayerName in the console.
+Friends join the LAN address on port 25566. Keep online-mode enabled.
+Never use this dedicated playtest plugin on an existing survival world.
+It manages inventories and player movement server-wide.
+
+FIRST STEPS
+Choose an animal, then choose a color. Inspect the animal in front of
+you. Use the PetBook to confirm, or change your choice. Species and coat
+are permanent in this alpha. Pig/chicken use scarf colors. No data is
+imported from your old server. The gift is a daisy and 25 Acorns.
+
+1 Use animal power. 2 PetBook. 3 Backpack at home. /petbook also works.
+At the tree use the gold handle for your private room. The opposite
+handle returns you to the plaza. Select a block in Backpack. Right-click
+to place, left-click to remove. Friends > player > Invite to my home.
+The visitor accepts in Friends. Building access is a separate session
+permission. The same menu has party invitations and favorites.
+Wardrobe puts your pet in front of you. Use slots 1-5 to toggle owned
+items, 7 to rotate, 9 to finish. The standard inventory portrait remains
+unchanged. Use the market to buy items. Discover seven landmarks for wings.
+A firefly changes regions every five minutes. Open Discoveries for clues,
+follow a marker to unlock travel, and carry the active light to a second region for bonus Acorns.
+
+ARCADE
+Use an entrance with the feather or open Arcade in the book. Select the
+same game to cancel. A party queues together. Solo explorers can play
+Cookie Chaos. Collect cookies by touching them, bring them to the yellow
+counter, and attack near a vacuum to stun it. Getting caught drops cargo.
+Freeze Tag needs four players. Stand by a frozen friend for two seconds.
+Pawball needs eight. Attack toward a goal, sprint for more power.
+The private alpha uses local YAML profiles and generated structures.
+It needs real client and multiplayer playtesting before a public launch.

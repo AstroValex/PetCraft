@@ -1,0 +1,8 @@
+name: PetCraft
+main: hop.Hop
+version: '2.0.0-alpha.1'
+api-version: '1.21.4'
+commands:
+  petbook:
+    aliases: [hop, pet]
+    description: Open the PetBook
