@@ -22,13 +22,20 @@ final class Arcade {
  final int[] start={0,0,0};
  final TextDisplay[] boards=new TextDisplay[3];
  Arcade(Hop plugin){h=plugin;}
+ ArmorStand referee;TextDisplay pitchBoard;
  final ArmorStand[] hosts=new ArmorStand[3];
  final ItemDisplay[] trophies=new ItemDisplay[3];
  boolean joinHost(Player p,Entity target){
+    if(target==referee){queue(p,0);return true;}
     for(int i=0;i<3;i++)if(target==hosts[i]){queue(p,i);return true;}
     return false;
  }
  void setup(){
+    referee=h.actor(h.at(-29,0,0),ArmorStand.class,1.16);referee.setRotation(-90,0);referee.setArms(true);referee.setBasePlate(false);
+    referee.getEquipment().setHelmet(new ItemStack(CREEPER_HEAD));referee.getEquipment().setChestplate(new ItemStack(CHAINMAIL_CHESTPLATE));
+    referee.getEquipment().setItemInMainHand(new ItemStack(SLIME_BALL));h.props.add(referee);
+    pitchBoard=h.w.spawn(h.at(-29,3,0),TextDisplay.class);pitchBoard.setBillboard(Display.Billboard.CENTER);pitchBoard.setPersistent(false);h.props.add(pitchBoard);
+    var scale=pitchBoard.getTransformation();scale.getScale().set(1.7f);pitchBoard.setTransformation(scale);
     for(int i=0;i<3;i++){
         int x=h.land.gx(i);
         ArmorStand host=hosts[i]=h.actor(h.at(x-2,0,14),ArmorStand.class,1.26);
@@ -48,7 +55,13 @@ final class Arcade {
         var tr=boards[i].getTransformation();tr.getScale().set(2.85f);boards[i].setTransformation(tr);
     }
  }
- String label(int i){return names[i]+"  "+queues.get(i).size()+"/"+max[i]+(start[i]>0?" • "+Math.max(0,(start[i]-h.t+19)/20)+"s":" • Join");}
+ boolean occupied(){return live.stream().anyMatch(m->m.cx==-64);}
+
+ void schedulePitch(){
+    if(occupied()){start[0]=0;return;}
+    if(queues.get(0).size()>=8&&start[0]==0)start[0]=h.t+120;
+ }
+ String label(int i){if(i==0)return "Pawball • "+(occupied()?"LIVE • ":"")+queues.get(0).size()+" waiting"+(start[0]>0?" • "+Math.max(0,(start[0]-h.t+19)/20)+"s":"");return names[i]+"  "+queues.get(i).size()+"/"+max[i]+(start[i]>0?" • "+Math.max(0,(start[i]-h.t+19)/20)+"s":" • Join");}
  void cancel(Player p){
     for(int i=0;i<3;i++)if(queues.get(i).remove(p)&&queues.get(i).size()<min[i])start[i]=0;
     h.users.get(p).queued=-1;
@@ -62,16 +75,19 @@ final class Arcade {
         return;
     }
     long needed=group.stream().filter(a->!queues.get(i).contains(a)).count();
-    if(queues.get(i).size()+needed>max[i]||group.stream().anyMatch(a->h.users.get(a).match!=null||h.users.get(a).mirror)){
+    if((i!=0&&queues.get(i).size()+needed>max[i])||group.stream().anyMatch(a->h.users.get(a).match!=null||h.users.get(a).mirror)){
         h.toast(p,"Party cannot fit in this queue");return;
     }
     for(Player a:group){
         cancel(a);h.users.get(a).queued=i;queues.get(i).add(a);
         h.toast(a,"Queued • "+names[i]+" • select again to leave");
     }
+    if(i==0){schedulePitch();return;}
     if(start[i]==0&&queues.get(i).size()>=min[i])start[i]=h.t+(i==1?200:100);
  }
  void tick(){
+    schedulePitch();
+    if(h.t%10==0)pitchBoard.setText("§a§l"+label(0)+"\n§fRight-click referee • join / leave");
     for(int i=0;i<3;i++){
         if(h.t%10==0)boards[i].setText("§6§l"+label(i)+"\n§fRight-click the host");
         if(h.users.keySet().stream().anyMatch(p->p.getWorld()==h.w&&p.getLocation().distanceSquared(h.at(84,0,14))<3600)){
@@ -84,7 +100,10 @@ final class Arcade {
         int slot=0;Set<Integer> taken=new HashSet<>();for(Match m:live)taken.add(m.slot);
         while(taken.contains(slot))slot++;
         if(slot>=8)continue;
-        List<Player> team=new ArrayList<>(queues.get(i));queues.get(i).clear();start[i]=0;
+        List<Player> team=new ArrayList<>();
+        Iterator<Player> line=queues.get(i).iterator();
+        while(line.hasNext()&&team.size()<max[i]){team.add(line.next());line.remove();}
+        start[i]=0;
         if(team.size()>=min[i])live.add(new Match(i,team,slot,false));
     }
     for(Match m:new ArrayList<>(live))m.tick();
@@ -113,7 +132,7 @@ final class Arcade {
     boolean done;final boolean training;
     Match(int i,List<Player> members,int pos,boolean practice){
         training=practice;
-        slot=pos;type=i;team=members;cx=-8000-192*(slot*3+type);
+        slot=pos;type=i;team=members;cx=type==0&&!occupied()&&(!training||queues.get(0).isEmpty())?-64:-8000-192*(slot*3+type);
         Collections.shuffle(team);hunter=team.get(0);
         for(int side=0;side<2;side++){
             int z=(type==1?37:20)*(side==0?-1:1);
@@ -406,7 +425,7 @@ final class Arcade {
         done=true;live.remove(this);for(Entity d:parts)d.remove();
         for(Player p:team){
             boolean win=type==0?(side.get(p)==0?score>other:other>score):type==1?score>=goal():(p==hunter)==(frozen.size()==team.size()-1);
-            h.users.get(p).match=null;h.exit(p);Location back=h.at(h.land.gx(type),0,17);back.setYaw(180);h.travel(p,back);h.bar(p);p.getInventory().setHeldItemSlot(0);h.pet(p,h.users.get(p));
+            h.users.get(p).match=null;h.exit(p);Location back=type==0?h.at(-29,0,1):h.at(h.land.gx(type),0,17);back.setYaw(180);h.travel(p,back);h.bar(p);p.getInventory().setHeldItemSlot(0);h.pet(p,h.users.get(p));
             if(training){p.sendTitle("§6Practice complete",type==2?score+" / 3 frozen":type==0?score+" – "+other:score+" / 3 delivered",3,45,5);continue;}
             if(reward){int earned=win?25:10;h.earn(p,earned);p.sendTitle(win?"§6Victory":"§bRound over","+"+earned+" Acorns",3,45,5);}
             else h.toast(p,"Match ended • too few players");

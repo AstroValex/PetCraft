@@ -17,7 +17,7 @@ final class Village implements Listener {
  void start(){
     for(int i=3;i<=6;i++)h.w.addPluginChunkTicket(i,-1,h);
     for(int i=-3;i<=2;i++)for(int j=-3;j<=2;j++)if(Math.min(Math.abs(i),Math.abs(j))<=1)h.w.addPluginChunkTicket(i,j,h);
-    if(!h.getConfig().getBoolean("boughFair3")){
+    if(!h.getConfig().getBoolean("boughFair4")){
         fair();
         for(int side:new int[]{-1,1})for(int x:new int[]{20,21,22,46,47,48})for(int z=49;z<=51;z++){
             int y=Math.min(x-19,49-x)-1;
@@ -25,7 +25,7 @@ final class Village implements Listener {
             stair.setFacing((x<30?side:-side)>0?org.bukkit.block.BlockFace.EAST:org.bukkit.block.BlockFace.WEST);
             h.w.getBlockAt(x*side,100+y,z).setBlockData(stair,false);
         }
-        h.getConfig().set("boughFair3",true);h.saveConfig();
+        h.getConfig().set("boughFair4",true);h.saveConfig();
     }
     for(int s=0;s<4;s++){
         for(int u:new int[]{-4,0,4})h.sign(Wilds.rx(s,u,25),69,Wilds.rz(s,u,25),
@@ -34,7 +34,7 @@ final class Village implements Listener {
     }
     h.sign(84,5,-4,"§6Skywheel • 2 per cart\n§fCatch a passing cart • right-click");
     h.sign(84,3,2,"§d↑ Skywheel");
-    h.sign(-25,3,7,"§6Acorn Market • use feather");
+    for(int a=-6;a<=-2;a++)for(int z=-2;z<=1;z++)h.w.addPluginChunkTicket(a,z,h);
     makeWheel();
  }
  boolean inside(Location l,int side){
@@ -61,18 +61,6 @@ final class Village implements Listener {
     }
     box(83,19,-14,85,21,-11,GOLD_BLOCK);
     box(80,0,-6,88,0,-4,WARPED_PLANKS);box(81,0,-3,87,0,-3,CHERRY_SLAB);
-    // Fabric canopies, lit displays and flower baskets at the two shops.
-    for(int x:new int[]{-25,25}){
-        for(int i=-4;i<=4;i++){
-            box(x+i,4,14,x+i,4,16,i%2==0?WHITE_WOOL:x<0?CYAN_WOOL:PINK_WOOL);
-            if(Math.abs(i)>=3){b(x+i,0,16,CHERRY_PLANKS);b(x+i,1,16,POTTED_CORNFLOWER);b(x+i,3,16,LANTERN);}
-        }
-        box(x-3,-1,7,x+3,-1,14,x<0?CYAN_TERRACOTTA:PINK_TERRACOTTA);
-        for(int d:new int[]{-2,2}){
-            box(x+d,0,10,x+d,1,10,CHISELED_BOOKSHELF);
-            b(x+d,2,10,OCHRE_FROGLIGHT);b(x+d,3,10,AMETHYST_CLUSTER);
-        }
-    }
  }
  record Beam(BlockDisplay d,double angle,double radius,float length,float wide,float depth,boolean radial){}
  final List<Beam> beams=new ArrayList<>();
@@ -161,6 +149,7 @@ final class Village implements Listener {
  void tick(){
     if(h.t%40==0)wildlife();
     if(h.users.keySet().stream().noneMatch(p->p.getWorld()==h.w&&p.getLocation().distanceSquared(h.at(84,15,-10))<126*126))return;
+    if(h.t%900==0)h.plaza.burst(h.at(84,18,23));
     clock=(clock+1)%PERIOD;
     {
         spin();
@@ -193,7 +182,7 @@ final class Village implements Listener {
     if(habitats.isEmpty()){
         for(int sign:new int[]{-1,1}){
             habitats.add(new Habitat(sign*26,44,Frog.class));habitats.add(new Habitat(sign*30,56,Turtle.class));
-            habitats.add(new Habitat(sign*18,30,Rabbit.class));habitats.add(new Habitat(sign*34,12,Wolf.class));
+            habitats.add(new Habitat(sign*18,30,Rabbit.class));habitats.add(new Habitat(sign*30,32,Wolf.class));
         }
         habitats.add(new Habitat(42,24,Cat.class));habitats.add(new Habitat(66,18,Rabbit.class));
         for(int i=-3;i<=3;i++){

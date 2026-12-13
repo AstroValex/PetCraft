@@ -16,13 +16,13 @@ final class RootWatch {
  boolean nearby(Player p){
     Hop.Run r=h.users.get(p);
     return r!=null&&h.chosen(p)&&r.match==null&&r.home==null&&r.ride<0&&!r.mirror
-        &&p.getWorld()==h.w&&p.getLocation().distanceSquared(h.at(0,0,25))<28*28;
+        &&p.getWorld()==h.w&&p.getLocation().distanceSquared(h.at(0,0,25))<55*55;
  }
  boolean start(){
     if(bar!=null||until>System.currentTimeMillis()||h.users.keySet().stream().noneMatch(this::nearby))return false;
     health=100;begin=h.t;
     bar=Bukkit.createBossBar("Heartwood • punch the root slimes!",BarColor.GREEN,BarStyle.SEGMENTED_10);
-    for(Player p:h.users.keySet())if(nearby(p))p.sendTitle("§aProtect Heartwood!","Punch the hopping slimes before they reach the door",4,64,8);
+    for(Player p:h.users.keySet())if(nearby(p))p.sendTitle("§aProtect Heartwood!","South gate • go out past the wooden arch",4,64,8);
     return true;
  }
  void hit(Player p){
@@ -57,10 +57,11 @@ final class RootWatch {
     if(h.t%2!=0)return;
     int age=h.t-begin,count=0;
     for(Player p:h.users.keySet()){
-        if(nearby(p)){count++;if(!bar.getPlayers().contains(p))bar.addPlayer(p);}
+        if(nearby(p))count++;
+        if(h.users.get(p).match==null){if(!bar.getPlayers().contains(p))bar.addPlayer(p);}
         else if(bar.getPlayers().contains(p))bar.removePlayer(p);
     }
-    if(count==0){stop();return;}
+    if(h.users.isEmpty()){stop();return;}
     if(wave(age)){
         int batch=batch(count);
         for(int i=0;i<batch;i++){
@@ -71,7 +72,7 @@ final class RootWatch {
     }
     for(var it=pests.iterator();it.hasNext();){
         Slime s=it.next();Location l=s.getLocation();
-        if(!s.isValid()){it.remove();continue;}
+        if(!s.isValid()){it.remove();health=Math.max(0,health-10);continue;}
         if(l.getZ()<20){
             it.remove();s.remove();health=Math.max(0,health-10);
             h.w.playSound(l,Sound.BLOCK_WOOD_BREAK,1,.7f);
@@ -81,7 +82,7 @@ final class RootWatch {
         }
     }
     bar.setProgress(health*.01);bar.setColor(health>40?BarColor.GREEN:BarColor.RED);
-    bar.setTitle("Heartwood "+health+"% • Punch the slimes • "+Math.max(0,(1520-age)/20)+"s");
+    bar.setTitle("Heartwood "+health+"% • "+(age<140?"South gate • starts in "+((140-age+19)/20):"Punch slimes at south gate")+" • "+Math.max(0,(1520-age)/20)+"s");
     if(health==0||age>=1520){
         if(health==0){
             until=System.currentTimeMillis()+3600000L;h.getConfig().set("sillyUntil",until);h.dirty=true;

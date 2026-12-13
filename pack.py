@@ -49,6 +49,12 @@ for animal,(w,l,h,g,a,b,r,head) in {
 }.items():
     def model(name,boxes):
         make(name+'_'+animal,[(*(16*v for v in row[:-1]),row[-1]) for row in boxes])
+    l*=1.28
+    h*=1.27
+    w*=1.045
+    r*=.83
+    a*=.91
+    b*=.91
     berry='red_terracotta'
     seam='red_concrete'
     ivory='quartz_block_top'
@@ -73,6 +79,10 @@ for animal,(w,l,h,g,a,b,r,head) in {
     for side in (-1,1):
         coat.extend([(side*(w/2+.013),-h*.4,l*.23,.014,.029,.029,gold),
                      (side*(w/2+.014),-h*.4+.006,l*.23,.016,.017,.017,'emerald_block')])
+    for side in (-1,1):
+        coat.extend([(side*(w/2+.008),-h*.85,l*.26,.026,h*.88,l*.33,berry),
+                     (side*(w/2+.009),-h*.88,l*.26,.028,.025,l*.34,ivory)])
+    coat.append((0,.012,l*.31,w+.027,.03,.048,ivory))
     model('coat',coat)
     model('shades',frames)
 
@@ -132,7 +142,7 @@ for path,data in list(assets.items()):
     if name in ['football','vacuum','acorn']:continue
     scale=2.5 if name.startswith(('rose_','shades_','winter_','coat_')) else .78
     data['display']={'gui':{'rotation':[20,145,0],'translation':[0,0 if scale>1 else -2,0],'scale':[scale]*3}}
-with zipfile.ZipFile('Grove-2.zip','w',zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile('Grove-3.zip','w',zipfile.ZIP_DEFLATED) as z:
     for file,data in assets.items():
         z.writestr(zipfile.ZipInfo(file,(2026,1,1,0,0,0)),json.dumps(data,separators=(',',':')),compress_type=zipfile.ZIP_DEFLATED)
-print(hashlib.sha1(Path('Grove-2.zip').read_bytes()).hexdigest())
+print(hashlib.sha1(Path('Grove-3.zip').read_bytes()).hexdigest())

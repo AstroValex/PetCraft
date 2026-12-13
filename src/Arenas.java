@@ -59,8 +59,9 @@ final class Arenas {
  void house(){
     box(-54,-1,-40,54,-1,40,OAK_PLANKS);
     box(-53,-1,3,-1,-1,39,SMOOTH_QUARTZ);
-    for(int x=-53;x<0;x++)for(int z=3;z<40;z++)if(((x+54)/4+z/4)%2==0)box(x,-1,z,x,-1,z,BLACK_TERRACOTTA);
-    box(-54,17,-40,54,17,40,STRIPPED_BIRCH_WOOD);
+    for(int x=-53;x<0;x++)for(int z=3;z<40;z++)if(((x+54)/4+z/4)%2==0)box(x,-1,z,x,-1,z,PINK_TERRACOTTA);
+    box(-54,17,-40,54,17,40,LIGHT_BLUE_STAINED_GLASS);
+    for(int z=-40;z<=40;z+=8)box(-54,17,z,54,17,z,STRIPPED_BIRCH_WOOD);
     for(int x=-48;x<=48;x+=12){
         box(x,16,-39,x,16,39,DARK_OAK_LOG);
         for(int z=-32;z<=32;z+=16){
@@ -141,6 +142,24 @@ final class Arenas {
         int y=4+(int)Math.round(6*Math.sqrt(1-x*x/36.));
         box(x,Math.max(3,y-1),-33,x,y,-33,STRIPPED_OAK_WOOD);
         if(Math.abs(x)==5)box(x,3,-33,x,y,-33,STRIPPED_OAK_WOOD);
+    }
+    // Inlaid paw lights illuminate the floor beneath oversized furnishings.
+    for(int x=-48;x<=48;x+=9)for(int z=-36;z<=36;z+=9){
+        box(x-1,-1,z,x+1,-1,z+1,OCHRE_FROGLIGHT);
+        for(int d:new int[]{-2,0,2})box(x+d,-1,z-2,x+d,-1,z-2,PEARLESCENT_FROGLIGHT);
+    }
+    for(int s:new int[]{-1,1})for(int z:new int[]{-24,0,24}){
+        int x=s*54;Material coat=s<0?ORANGE_TERRACOTTA:WHITE_WOOL;
+        box(x,3,z-6,x,11,z+6,coat);
+        for(int d:new int[]{-1,1}){
+            box(x,11,z+4*d-2,x,13,z+4*d+2,coat);
+            box(x,14,z+5*d-1,x,15,z+5*d+1,coat);
+            box(x,11,z+4*d-1,x,12,z+4*d+1,PINK_WOOL);
+            box(x,7,z+3*d,x,8,z+3*d,BLACK_CONCRETE);
+            box(x,6,z+5*d,x,6,z+5*d,PEARLESCENT_FROGLIGHT);
+        }
+        box(x,4,z-2,x,6,z+2,SMOOTH_QUARTZ);box(x,6,z,x,6,z,BROWN_WOOL);
+        box(x,2,z-6,x,2,z+6,s<0?CYAN_WOOL:RED_WOOL);box(x,1,z,x,2,z,OCHRE_FROGLIGHT);
     }
  }
  void rug(int x,int z,int a,int b,Material m){

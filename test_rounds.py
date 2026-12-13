@@ -64,7 +64,7 @@ class Scenario {
         assert canSee(owner,outside)&&!canSee(outside,owner);
         assert canSee(guest,owner)&&canSee(owner,guest);
         assert !canSee(other,owner)&&!canSee(owner,other);
-        assert !renderAvatar(owner,owner)&&renderAvatar(guest,owner)&&!renderAvatar(outside,owner);
+        assert renderAvatar(owner,owner);host.clipped=true;assert !renderAvatar(owner,owner)&&renderAvatar(guest,owner)&&!renderAvatar(outside,owner);
         host.mirror=true;assert renderAvatar(owner,owner)&&!renderAvatar(guest,owner);
         Set<String> discovered=new HashSet<>();
         for(int wave=1;wave<=3;wave++){

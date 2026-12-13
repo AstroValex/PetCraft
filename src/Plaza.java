@@ -13,13 +13,30 @@ final class Plaza implements Listener {
  Plaza(Hop h){this.h=h;}
  void start(){
     for(int s:new int[]{-1,1}){
-        LivingEntity host=s<0?h.actor(h.at(-25,0,15),Fox.class,1.42):h.actor(h.at(25,0,15),Cat.class,1.68);
+        LivingEntity host=s<0?h.actor(h.at(-6,0,0),Fox.class,1.42):h.actor(h.at(6,0,0),Cat.class,1.68);
         hosts.put(host,s<0);h.props.add(host);
         host.setCustomName(s<0?"§6Maple • Try & buy":"§dMimi • Try on");host.setCustomNameVisible(true);
         host.setRotation(0,0);
-        h.sign(25*s,1,16,"§fRight-click");
+        h.sign(6*s,2,-2,s<0?"§6ACORN MARKET":"§dWARDROBE");
+        for(int j=-1;j<=1;j++){
+            ArmorStand a=h.actor(h.at(6*s+j,1,-4),ArmorStand.class,.86);a.setBasePlate(false);a.setArms(true);
+            a.getEquipment().setHelmet(new org.bukkit.inventory.ItemStack(j==0?GOLDEN_HELMET:j<0?LEATHER_HELMET:DIAMOND_HELMET));
+            a.getEquipment().setChestplate(new org.bukkit.inventory.ItemStack(j==0?ELYTRA:LEATHER_CHESTPLATE));
+            h.props.add(a);hosts.put(a,s<0);
+        }
     }
  }
+ void burst(Location l){
+    int seed=h.t/9;
+    Color[] colors={Color.AQUA,Color.FUCHSIA,Color.YELLOW,Color.LIME,Color.ORANGE,Color.WHITE};
+    for(int j=0;j<110;j++){
+        double a=j*Math.PI/55,r=seed%3==0?3:seed%3==1?2.5+1.1*Math.cos(5*a):1.1+2.8*Math.abs(Math.sin(3*a));
+        Location q=l.clone().add(Math.cos(a)*r,Math.sin(a)*r,Math.sin(2*a)*.65);
+        h.w.spawnParticle(Particle.DUST,q,2,.04,.04,.04,0,new Particle.DustOptions(colors[(seed+j/19)%6],2f));
+    }
+    h.w.spawnParticle(Particle.FIREWORK,l,65,.2,.2,.2,.18);
+ }
+ static int section(int i){return new int[]{0,1,2,3,0,4}[Hop.category[i]];}
  void close(Hop.Run r){
     for(Entity e:r.studio)e.remove();
     r.studio.clear();r.controls.clear();r.caption=null;
@@ -35,15 +52,18 @@ final class Plaza implements Listener {
     labelAt(p,r,x,y,1.74,word);
     Interaction tap=h.w.spawn(h.at(x,126+y-.09,1.74),Interaction.class,a->{
         a.setVisibleByDefault(false);a.setPersistent(false);a.setResponsive(true);
-        a.setInteractionWidth(.57f);a.setInteractionHeight(.35f);
+        a.setInteractionWidth(.57f);a.setInteractionHeight(.29f);
     });
     r.controls.put(tap,i);r.studio.add(tap);p.showEntity(h,tap);
  }
  void openStudio(Player p,Hop.Run r){
-    r.caption=labelAt(p,r,0,1.54,2.1,"");
-    control(p,r,1,1,.72,"§f◀ Prev");control(p,r,2,-1,.72,"§fNext ▶");
-    control(p,r,6,.93,.17,"§bTurn");control(p,r,8,-.93,.17,"§dDone");
-    control(p,r,4,0,.065,"§aSelect");
+    r.caption=labelAt(p,r,0,1.32,2.08,"");
+    var tr=r.caption.getTransformation();tr.getScale().set(.76f);r.caption.setTransformation(tr);
+    String[] tabs={"Hats","Eyes","Coats","Wings","Trails"};
+    for(int i=0;i<5;i++)control(p,r,10+i,1.34,1.38-i*.325,"§e"+tabs[i]);
+    control(p,r,1,.67,.64,"§f◀ Prev");control(p,r,2,-.67,.64,"§fNext ▶");
+    control(p,r,6,-1.34,1.13,"§bTurn");control(p,r,8,-1.34,.18,"§dDone");
+    control(p,r,4,-1.34,.65,"§aSelect");
     preview(p,r);
  }
  boolean click(Player p,Entity entity){
@@ -69,7 +89,7 @@ final class Plaza implements Listener {
     boolean owned=(h.stat(p,"owned")&(1<<n))!=0,on=(h.stat(p,"wear")&(1<<n))!=0;
     String status=owned?(on?"§aWearing • select to remove":"§aSelect to wear"):
         Hop.prices[n]>0?"§6Buy for "+Hop.prices[n]+" • Wallet "+h.stat(p,"acorns"):"§bQuest • "+(n>=13?Wilds.names[n-13]:"Seven regions");
-    r.caption.setText("§f"+Hop.styles[n]+"  §7"+(n+1)+"/"+Hop.styles.length+"\n"+status);
+    r.caption.setText("§f§l"+Hop.styles[n]+"\n"+status);
  }
  static int level(int xp){return 1+xp/80;}
  void xp(Player p,int amount){
@@ -100,7 +120,16 @@ final class Plaza implements Listener {
         var tr=d.getTransformation();tr.getScale().set(.8f);d.setTransformation(tr);
     });
  }
- static final int[] tune={0,4,7,11,14,11,7,4,2,5,9,12,16,12,9,5,4,7,11,14,19,14,11,7,2,5,9,7,4,2,0,-1};
+ static final int[][] songs={
+    {0,4,7,4,2,0,-1,2,4,7,9,7,4,2,0,-1},
+    {0,2,4,7,9,7,4,-1,2,4,7,4,2,0,-1,-1},
+    {3,7,10,7,5,3,0,-1,3,5,7,5,3,0,-1,-1},
+    {0,-1,7,10,7,-1,3,5,0,-1,3,7,5,3,0,-1},
+    {7,9,7,4,-1,2,4,0,2,4,7,9,7,2,0,-1},
+    {5,8,10,8,5,3,-1,0,3,5,8,5,3,-1,0,-1},
+    {2,5,9,5,4,2,0,-1,4,7,9,7,5,4,2,-1},
+    {0,3,5,7,-1,5,3,0,3,-1,7,10,7,3,0,-1},
+    {0,4,7,-1,4,2,4,7,9,-1,7,4,2,4,0,-1}};
  void tick(Player p,Hop.Run r){
     if(r.bubble!=null){
         if(h.t>=r.expiry||r.mirror||!r.bubble.isValid())silence(r);
@@ -115,12 +144,12 @@ final class Plaza implements Listener {
         }
     }
     if(h.t%20==0&&h.chosen(p))xp(p,0);
-    if(r.mirror&&h.chosen(p)&&h.t%30==0)h.toast(p,"Right-click a label • sneak + use to exit");
-    if(r.match!=null||r.mirror||h.t%10!=0)return;
-    int beat=(h.t/10)%128;if(beat>=32||tune[beat]<0)return;
-    int key=r.area<0?0:r.area;
-    Sound instrument=switch(key){case 3,5->Sound.BLOCK_NOTE_BLOCK_CHIME;case 1,2,7->Sound.BLOCK_NOTE_BLOCK_PLING;default->Sound.BLOCK_NOTE_BLOCK_HARP;};
-    p.playSound(p.getLocation(),instrument,SoundCategory.MUSIC,.23f,(float)Math.pow(2,(tune[beat]+key%5-12)/12.));
-    if(beat%4==0)p.playSound(p.getLocation(),Sound.BLOCK_NOTE_BLOCK_BASS,SoundCategory.MUSIC,.18f,(float)Math.pow(2,(tune[beat]+key%5-12)/12.));
+    if(r.mirror&&h.chosen(p)&&h.t%15==0)h.toast(p,Hop.styles[r.selection]+" • "+((h.stat(p,"owned")&(1<<r.selection))!=0?"Owned":Hop.prices[r.selection]==0?"Quest reward":Hop.prices[r.selection]+" Acorns")+" • Wallet "+h.stat(p,"acorns"));
+    if(r.match!=null||r.mirror||h.t%15!=0)return;
+    int beat=h.t/15%32,key=r.area<0?8:r.area;
+    if(beat>=16||songs[key][beat]<0)return;
+    float pitch=(float)Math.pow(2,(songs[key][beat]-12)/12.);
+    p.playSound(p.getLocation(),Sound.BLOCK_NOTE_BLOCK_HARP,SoundCategory.MUSIC,.19f,pitch);
+    if(beat%4==0)p.playSound(p.getLocation(),Sound.BLOCK_NOTE_BLOCK_BASS,SoundCategory.MUSIC,.14f,pitch);
  }
 }

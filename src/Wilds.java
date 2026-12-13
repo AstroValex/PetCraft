@@ -30,7 +30,7 @@ final class Wilds extends ChunkGenerator {
     return (((1-u)*hash(a,b)+u*hash(a+1,b))*(1-v)+((1-u)*hash(a,b+1)+u*hash(a+1,b+1))*v)/1073741824.-1;
  }
  static int area(int x,int z){
-    double a=x,b=z;
+    double a=x+noise(x,z,36)*8,b=z+noise(z,x,39)*8;
     double best=Double.MAX_VALUE;int k=0;
     for(int i=0;i<sites.length;i++){
         double dx=a-sites[i][0],dz=b-sites[i][1],d=dx*dx+dz*dz;
@@ -38,7 +38,7 @@ final class Wilds extends ChunkGenerator {
     }return k;
  }
  static double dist(int x,int z,int a,int b){double dx=x-a,dz=z-b;return Math.sqrt(dx*dx+dz*dz);}
- static int hub(int x,int z){return Math.max(Math.max(-80-x,x-138),Math.max(-72-z,z-96));}
+ static int hub(int x,int z){return Math.max(Math.max(-103-x,x-138),Math.max(-72-z,z-96));}
  static double vent(int x,int z){return dist(x,z,-55,205);}
  static int height(int x,int z){
     int margin=hub(x,z);if(margin<=0)return 99;
@@ -122,8 +122,11 @@ final class Wilds extends ChunkGenerator {
         boolean path=!volcano&&hub(x,z)>0&&road(x,z);
         data.setRegion(i,75,j,i+1,y-3,j+1,STONE);
         data.setRegion(i,y-3,j,i+1,y,j+1,k==3?DEEPSLATE:DIRT);
-        Material surface=hub(x,z)<=0?GRASS_BLOCK:y<=SEA?SAND:floor[k];
-        if(rim>=EDGE-3){
+        int fringe=hub(x,z);
+        int tint=area(x+n%19-9,z+(n/23)%19-9);
+        boolean meadow=fringe< -11||fringe<12&&fringe<noise(x,z,12)*9+(n%9-4);
+        Material surface=y<=SEA?SAND:meadow?GRASS_BLOCK:floor[tint];
+        if(rim>=EDGE-3+(int)(noise(x,z,13)*3)){
             surface=n%8==0?SEA_LANTERN:END_STONE_BRICKS;
             y=Math.max(y,99);data.setRegion(i,75,j,i+1,y,j+1,END_STONE);
             path=false;
@@ -163,6 +166,14 @@ final class Wilds extends ChunkGenerator {
         int y=height(x,z);if(y<=SEA)continue;
         int k=area(x,z);if(dist(x,z,sites[k][0],sites[k][1])<44)continue;
         if(exists(cell(x),cell(z))&&dist(x,z,pointX(cell(x),cell(z)),pointZ(cell(x),cell(z)))<19)continue;
+        if(n%17==2&&Math.abs(height(x-2,z)-y)<=1&&Math.abs(height(x+2,z)-y)<=1){
+            for(int d:new int[]{-2,2})p.box(x+d,height(x+d,z),z,x+d,y+3,z,MOSSY_STONE_BRICKS);
+            p.box(x-2,y+4,z,x+2,y+4,z,STONE_BRICKS);p.set(x,y+4,z,CHISELED_STONE_BRICKS);
+            p.set(x,y+3,z,OCHRE_FROGLIGHT);p.set(x-2,y+5,z,MOSS_BLOCK);continue;
+        }
+        if(n%19==3&&k!=3&&height(x+3,z)==y){
+            p.box(x,y+1,z,x+3,y+1,z,bark[k]);p.set(x,y+2,z,bark[k]);p.set(x+2,y+2,z,MOSS_CARPET);continue;
+        }
         int h=9+n%13;
         p.box(x,y+1,z,x,y+h,z,bark[k]);
         if(k==3){

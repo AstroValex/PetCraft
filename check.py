@@ -2,8 +2,8 @@
 import hashlib, json, re, subprocess, zipfile, tempfile
 from pathlib import Path
 h=Path("src/Hop.java").read_text()
-assert hashlib.sha1(Path("Grove-2.zip").read_bytes()).hexdigest() in h
-with zipfile.ZipFile("Grove-2.zip") as z:
+assert hashlib.sha1(Path("Grove-3.zip").read_bytes()).hexdigest() in h
+with zipfile.ZipFile("Grove-3.zip") as z:
     for p in z.namelist():json.loads(z.read(p))
     for name in ("acorn","cookie","football","flower","vacuum","left","right","nightcap","royal","crystal","cap","halo","lotus","sprout","bee_left","frost_right","orchid_left","book","feather","bundle"):
         assert 'assets/petcraft/items/'+name+'.json' in z.namelist()
@@ -86,6 +86,14 @@ s+='''
     }
     for(int[] a:new int[][]{{0,19},{-25,15},{25,15},{60,10},{84,10},{108,10},{0,39},{-18,52},{18,52},{0,52}})
         if(!seen[96+a[0]][80+a[1]])throw new AssertionError("blocked "+Arrays.toString(a));
+    for(int[] a:new int[][]{{0,6},{0,-6},{-4,-5},{4,-5},{-6,0},{6,0},{-29,0},{48,25},{72,25},{96,25},{120,25}})
+        if(!seen[96+a[0]][80+a[1]])throw new AssertionError("new route blocked "+Arrays.toString(a));
+    for(int x=-29;x<=29;x++)for(int z=-19;z<=19;z++){
+        int[] col=grid[32+x][80+z];
+        if(col[99]==0||col[99]==WATER||col[100]!=AIR||col[101]!=AIR)throw new AssertionError("field "+x+","+z);
+    }
+    if(grid[96][73][101]!=WARPED_PLANKS)throw new AssertionError("home lift");
+    System.out.println("Two shops, lifts, referee, four arcade crossings and public pitch passed");
     System.out.println("Hub routes, 3 piers and 7 landmarks passed");
     // Walk the ring in both directions, checking the landing, seats and all four views.
     seen=new boolean[240][192];q.add(96105);
