@@ -15,9 +15,9 @@ final class Village implements Listener {
  void b(int x,int y,int z,Material m){h.block(x,y,z,m);}
  void box(int x,int y,int z,int a,int c,int d,Material m){h.box(x,y,z,a,c,d,m);}
  void start(){
-    for(int i=3;i<=6;i++)h.w.addPluginChunkTicket(i,-1,h);
+    for(int i=3;i<=7;i++)h.w.addPluginChunkTicket(i,-1,h);
     for(int i=-3;i<=2;i++)for(int j=-3;j<=2;j++)if(Math.min(Math.abs(i),Math.abs(j))<=1)h.w.addPluginChunkTicket(i,j,h);
-    if(!h.getConfig().getBoolean("boughFair6")){
+    {
         fair();
         for(int side:new int[]{-1,1})for(int x:new int[]{20,21,22,46,47,48})for(int z=49;z<=51;z++){
             int y=Math.min(x-19,49-x)-1;
@@ -25,7 +25,11 @@ final class Village implements Listener {
             stair.setFacing((x<30?side:-side)>0?org.bukkit.block.BlockFace.EAST:org.bukkit.block.BlockFace.WEST);
             h.w.getBlockAt(x*side,100+y,z).setBlockData(stair,false);
         }
-        h.getConfig().set("boughFair6",true);h.saveConfig();
+        for(int x=80;x<=88;x++)for(int j=0;j<2;j++){
+            var step=(org.bukkit.block.data.type.Stairs)WARPED_STAIRS.createBlockData();
+            step.setFacing(org.bukkit.block.BlockFace.NORTH);
+            h.w.getBlockAt(x,100+j,-1-j).setBlockData(step,false);
+        }
     }
     for(int s=0;s<4;s++){
         for(int u:new int[]{-4,0,4})h.sign(Wilds.rx(s,u,25),70,Wilds.rz(s,u,25),
@@ -33,7 +37,7 @@ final class Village implements Listener {
         h.sign(Wilds.rx(s,0,39),68,Wilds.rz(s,0,39),"§eRight-click the floor light • sky sparks");
     }
     h.sign(84,5,-4,"§6Skywheel • 2 per cart\n§fCatch a passing cart • right-click");
-    h.sign(84,3,2,"§d↑ Skywheel");
+    h.sign(78,3,2,"§d↑ Skywheel");
     for(int a=-6;a<=-2;a++)for(int z=-2;z<=1;z++)h.w.addPluginChunkTicket(a,z,h);
     makeWheel();
  }
@@ -45,46 +49,48 @@ final class Village implements Listener {
     return Math.abs(Wilds.rx(-side&3,x,z))<=8&&v>=23&&v<=40;
  }
  void fair(){
-    // Retire the fixed wheel and solid backboards in already generated chunks.
-    box(64,0,-12,104,40,-6,AIR);
-    box(64,-1,-8,104,-1,-2,CHERRY_PLANKS);
-    box(81,-1,-3,87,-1,2,SMOOTH_SANDSTONE);
+    box(55,0,-15,113,58,-6,AIR);
     for(int d:new int[]{-1,1}){
-        for(int j=0;j<=20;j++){
-            int x=84+d*(10-j/2);
-            box(x-1,j,-14,x+1,j,-13,DARK_PRISMARINE);if(j%4==0)b(x,j,-12,SEA_LANTERN);
+        for(int j=0;j<=29;j++){
+            int x=84+d*(15-j/2);
+            box(x-1,j,-14,x+1,j,-12,DARK_PRISMARINE);
+            b(x,j,-11,j%4==0?SEA_LANTERN:OXIDIZED_COPPER);
         }
-        for(int j=0;j<5;j++){
-            int x=84+d*(6+j*3);
-            b(x,0,-4,FLOWERING_AZALEA_LEAVES);b(x,1,-4,j%2==0?LANTERN:PINK_TULIP);
-        }
+        box(84+15*d-2,0,-16,84+15*d+2,2,-11,DEEPSLATE_BRICKS);
+        int x=84+6*d;
+        box(x,-1,-6,x,2,-1,STRIPPED_SPRUCE_LOG);
+        for(int z=-6;z<=-1;z++)b(x,3,z,z%4==0?OCHRE_FROGLIGHT:SPRUCE_FENCE);
     }
-    box(83,19,-14,85,21,-11,GOLD_BLOCK);
-    box(80,0,-6,88,0,-4,WARPED_PLANKS);box(81,0,-3,87,0,-3,CHERRY_SLAB);
+    box(82,27,-14,86,31,-12,OXIDIZED_COPPER);
+    box(83,28,-12,85,30,-10,OCHRE_FROGLIGHT);
+    box(79,0,-6,89,1,-3,WARPED_PLANKS);
+    box(80,0,-2,88,0,-2,SPRUCE_PLANKS);
+    for(int x=79;x<=89;x++)b(x,1,-6,x%3==0?SEA_LANTERN:STRIPPED_OAK_WOOD);
  }
  record Beam(BlockDisplay d,double angle,double radius,float length,float wide,float depth,boolean radial){}
  final List<Beam> beams=new ArrayList<>();
  final List<Hop.Rig> cabins=new ArrayList<>();
  int clock;
- static final int PERIOD=1200;
+ static final int PERIOD=1680;
  static double phase(int frame){return frame/(double)PERIOD;}
  static double angle(int frame,int cabin){return 2*Math.PI*(phase(frame)+cabin/8.)-Math.PI/2;}
  Location cabin(int i){
     double a=angle(clock,i);
-    return h.at(84+16.9*Math.cos(a),20+16.9*Math.sin(a),-8);
+    return h.at(84+25.9*Math.cos(a),29+25.9*Math.sin(a),-8);
  }
  void beam(double a,double radius,float x,float y,float z,boolean radial,Material m){
-    BlockDisplay d=h.w.spawn(h.at(84,20,-10),BlockDisplay.class);
+    BlockDisplay d=h.w.spawn(h.at(84,29,-10),BlockDisplay.class);
     d.setBlock(m.createBlockData());d.setPersistent(false);d.setInterpolationDuration(2);d.setViewRange(1.6f);
     d.setBrightness(new Display.Brightness(14,15));h.props.add(d);
     beams.add(new Beam(d,a,radius,x,y,z,radial));
  }
  void makeWheel(){
-    for(int i=0;i<32;i++)beam(angle(0,0)+2*Math.PI*(i+.5)/32,16.82,3.44f,.69f,.7f,false,i%4==0?SEA_LANTERN:i%2==0?CYAN_CONCRETE:WARPED_PLANKS);
+    for(int i=0;i<48;i++)beam(angle(0,0)+2*Math.PI*(i+.5)/48,25.85,3.47f,.69f,.7f,false,i%4==0?SEA_LANTERN:i%2==0?CYAN_CONCRETE:WARPED_PLANKS);
     for(int i=0;i<8;i++){
-        beam(angle(0,i),8.45,16.9f,.34f,.38f,true,i%2==0?OCHRE_FROGLIGHT:CHERRY_PLANKS);
+        beam(angle(0,i),12.95,25.9f,.34f,.38f,true,i%2==0?OCHRE_FROGLIGHT:CHERRY_PLANKS);
         var rig=h.new Rig();Location l=cabin(i);
         Material paint=new Material[]{RED_CONCRETE,LIGHT_BLUE_CONCRETE,YELLOW_CONCRETE,PINK_CONCRETE}[i%4];
+        rig.add(l,OXIDIZED_COPPER,0,-.16,-1.55,.49,.48,1.55);
         rig.add(l,paint,0,-.68,0,3.3,.6,2.6);
         for(int s:new int[]{-1,1})rig.add(l,paint,s*1.46,-.1,0,.3,.96,2.6);
         rig.add(l,CHERRY_PLANKS,0,.04,-.97,3,.83,.23);
@@ -144,7 +150,7 @@ final class Village implements Listener {
     h.toast(p,"Enjoy the view • sneak to exit");return true;
  }
  void unload(Player p,Hop.Run r){
-    release(p,r);h.travel(p,h.at(84,1,-5));h.toast(p,"Welcome back to the fair");
+    release(p,r);h.travel(p,h.at(84,2,-5));h.toast(p,"Welcome back to the fair");
  }
  void tick(){
     if(h.t%40==0)wildlife();

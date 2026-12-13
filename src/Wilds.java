@@ -48,6 +48,9 @@ final class Wilds extends ChunkGenerator {
     return EDGE+2-outer-.64*Math.max(0,Math.min(a,b)-234)+11*noise(x+9,z,35)+4*noise(x,z-27,11);
  }
  static int along(int x,int z){return Math.abs(x)>Math.abs(z)?z:x;}
+ static int spill(){
+    int x=280;while(shore(x,43)>=0)x++;return x;
+ }
  static int radial(int x,int z){return Math.max(Math.abs(x),Math.abs(z));}
  static double channel(int x,int z){
     return Math.abs(along(x,z)-43-2.6*Math.sin(radial(x,z)*.12));
@@ -182,10 +185,13 @@ final class Wilds extends ChunkGenerator {
         if(sunwell){
             double rad=vent(x,z);
             if(rad<8)surface=n%4==0?SEA_LANTERN:WATER;
-            else if(rad<11)surface=n%6==0?OCHRE_FROGLIGHT:CALCITE;
-            else if(rad<37+noise(x,z,8)*6){
-                surface=n%7==0?HONEYCOMB_BLOCK:MOSS_BLOCK;
-                if(n%5==0&&Math.abs(x+55)>3)data.setBlock(i,y+1,j,n%2==0?PINK_TULIP:WHITE_TULIP);
+            else {
+                double band=rad+noise(x,z,6)*5+n%4;
+                if(band<13)surface=n%7==0?SHROOMLIGHT:POLISHED_BASALT;
+                else if(band<23)surface=n%5==0?TUFF:BLACKSTONE;
+                else if(band<30)surface=n%3==0?MOSS_BLOCK:ANDESITE;
+                else if(band<36)surface=n%4==0?TUFF:MOSS_BLOCK;
+                if(band<26&&Math.abs(x+55)>4&&Math.abs(Math.sin(Math.atan2(z-205,x+55)*4+rad*.07))<.086)surface=SHROOMLIGHT;
             }
         }
         data.setBlock(i,y,j,path&&y>SEA&&(roadGap(x,z)<1.6||n%3!=0)?trail[tint]:surface);
@@ -255,15 +261,17 @@ final class Wilds extends ChunkGenerator {
         if(Math.abs(x0+8-(a*sign*275+b*43))>36||Math.abs(z0+8-(b*sign*275+a*43))>36)continue;
         for(int u=-11;u<=11;u++)for(int v=-2;v<=2;v++){
             int x=a*sign*(272+v)+b*(43+u),z=b*sign*(272+v)+a*(43+u);
-            p.set(x,104,z,Math.abs(v)==2?STRIPPED_SPRUCE_LOG:CHERRY_PLANKS);
+            int region=area(x,z);
+            Material frame=region==3?POLISHED_DEEPSLATE:region==4?CALCITE:region==5?WARPED_PLANKS:bark[region];
+            p.set(x,104,z,Math.abs(v)==2?frame:trail[region]);
             if(Math.abs(v)<2)p.box(x,105,z,x,108,z,AIR);
             if(Math.abs(v)==2){
-                p.set(x,105,z,SPRUCE_FENCE);
+                p.set(x,105,z,region==3?DEEPSLATE_BRICK_WALL:region==6?MANGROVE_FENCE:WARPED_FENCE);
                 if(Math.abs(u)==9){
-                    p.box(x,101,z,x,109,z,SPRUCE_LOG);p.set(x,110,z,OCHRE_FROGLIGHT);
+                    p.box(x,101,z,x,109,z,frame);p.set(x,110,z,region==3?PEARLESCENT_FROGLIGHT:OCHRE_FROGLIGHT);
                 }else if(u%5==0)p.set(x,106,z,LANTERN);
             }
-            if(Math.abs(u)==9)p.set(x,109,z,DARK_PRISMARINE);
+            if(Math.abs(u)==9)p.set(x,109,z,frame);
             if(u==0&&v==2){
                 p.set(x,105,z,NOTE_BLOCK);p.set(x,106,z,AIR);
             }
@@ -287,7 +295,7 @@ final class Wilds extends ChunkGenerator {
     void relic(int x,int z,int type){
         if(x<ox-16||x>ox+31||z<oz-16||z>oz+31)return;
         disc(x,106,z,15,AIR);
-        disc(x,105,z,8,MOSSY_STONE_BRICKS);
+        int k=area(x,z);disc(x,105,z,8,trail[k]);
         if(type==1){
             disc(x,105,z,9,DARK_OAK_PLANKS);
             disc(x,105,z,6,STRIPPED_SPRUCE_WOOD);
@@ -302,17 +310,24 @@ final class Wilds extends ChunkGenerator {
             }
         }
         for(int dx:new int[]{-5,5})for(int dz:new int[]{-5,5}){
-            int h=type==0?13:type==1?7:type==2?5:type==3?9:4;
+            int h=type==0?6:type==1?7:type==2?5:type==3?9:4;
             box(x+dx,106,z+dz,x+dx,105+h,z+dz,type%2==0?STONE_BRICKS:STRIPPED_SPRUCE_LOG);
             set(x+dx,106+h,z+dz,SEA_LANTERN);
         }
         switch(type){
-            case 0 -> {for(int i=0;i<4;i++)disc(x,119+i,z,8-i,DARK_PRISMARINE);box(x+3,106,z-5,x+3,118,z-5,AMETHYST_BLOCK);}
+            case 0 -> {
+                for(int d:new int[]{-5,5}){
+                    box(x+d,112,z-5,x+d,112,z+5,bark[k]);
+                    box(x-5,112,z+d,x+5,112,z+d,bark[k]);
+                }
+                for(int j=-4;j<=4;j+=2)box(x+j,113,z-5,x+j,113,z+5,crown[k]);
+                box(x,111,z,x,112,z,CHAIN);set(x,110,z,PEARLESCENT_FROGLIGHT);
+            }
             case 1 -> {
-                for(int k=0;k<32;k++){
-                    int u=(int)Math.round(Math.cos(k*Math.PI/16)*8),v=(int)Math.round(Math.sin(k*Math.PI/16)*8);
+                for(int ring=0;ring<32;ring++){
+                    int u=(int)Math.round(Math.cos(ring*Math.PI/16)*8),v=(int)Math.round(Math.sin(ring*Math.PI/16)*8);
                     if(Math.abs(u)<2||Math.abs(v)<2)continue;
-                    box(x+u,106,z+v,x+u,113,z+v,k%3==0?STRIPPED_SPRUCE_LOG:BOOKSHELF);
+                    box(x+u,106,z+v,x+u,113,z+v,ring%3==0?STRIPPED_SPRUCE_LOG:BOOKSHELF);
                     set(x+u,114,z+v,OCHRE_FROGLIGHT);
                 }
                 for(int j=0;j<7;j++)disc(x,115+j,z,9-j,j%2==0?DARK_PRISMARINE:WARPED_PLANKS);
@@ -333,11 +348,14 @@ final class Wilds extends ChunkGenerator {
             set(u,top+1,v,MOSSY_STONE_BRICK_SLAB);
             if(i%2==0)set(u+1,106,v,FLOWERING_AZALEA_LEAVES);
         }
-        // A small rest stop with a bench, cooking fire and stacked luggage.
-        box(x+8,105,z+6,x+13,105,z+11,COARSE_DIRT);
-        box(x+9,106,z+7,x+11,106,z+7,CHERRY_SLAB);
-        set(x+10,106,z+10,CAMPFIRE);set(x+13,106,z+7,HAY_BLOCK);
-        set(x+13,107,z+7,LANTERN);
+        for(int u=-3;u<=3;u++)for(int v=-2;v<=2;v++)if(u*u+v*v<=10)
+            set(x+10+u,105,z+8,(u+v)%3==0?trail[k]:floor[k]);
+        for(int u:new int[]{8,12}){
+            set(x+u,106,z+7,CHERRY_SLAB);box(x+u,106,z+6,x+u,107,z+6,bark[k]);
+            for(int arm:new int[]{-1,1})set(x+u+arm,106,z+7,STRIPPED_OAK_WOOD);
+        }
+        set(x+10,106,z+9,k==3||k==4?SOUL_CAMPFIRE:CAMPFIRE);
+        set(x+13,106,z+8,bark[k]);set(x+13,107,z+8,LANTERN);
         disc(x,105,z,1,PRISMARINE);set(x,105,z,OCHRE_FROGLIGHT);
     }
  }

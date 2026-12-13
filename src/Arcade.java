@@ -233,7 +233,7 @@ final class Arcade {
             if(Math.abs(z)>20){velocity.setZ(-velocity.getZ());l.setZ(.5+Math.copySign(19.9,z));}
         }
         ball.teleport(l);
-        for(Player p:team)h.w.spawnParticle(Particle.DUST,p.getLocation().add(0,1.1,0),3,.11,.06,.11,0,new Particle.DustOptions(side.get(p)==0?Color.RED:Color.BLUE,1));
+        for(Player p:team)h.w.spawnParticle(Particle.DUST,p.getLocation().add(0,.07,0),2,.14,.015,.14,0,new Particle.DustOptions(side.get(p)==0?Color.RED:Color.BLUE,1));
     }
     int goal(){return 4;}
     final CookieRoute route=new CookieRoute();

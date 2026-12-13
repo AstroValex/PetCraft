@@ -116,14 +116,14 @@ final class Adventure {
     int u=0,v=0;String msg=hints[i];
     switch(i){
         case 0 -> {
-            u=-12;v=9;
+            u=-27;v=18;
             if(l.distanceSquared(h.at(x,0,z))<38*38){
                 if(r.kit==null||!r.kit.isValid()){
-                    r.kit=h.w.spawn(h.at(x+u,0,z+v),Rabbit.class,e->{e.setVisibleByDefault(false);e.setBaby();e.setAgeLock(true);e.setInvulnerable(true);e.setPersistent(false);e.setAI(false);e.setGravity(false);e.setCollidable(false);e.setCustomName("§eClover");e.setCustomNameVisible(true);});
+                    r.kit=h.w.spawn(h.at(x+u,0,z+v),Rabbit.class,e->{e.setVisibleByDefault(false);e.setBaby();e.setAgeLock(true);e.setInvulnerable(true);e.setPersistent(false);e.setAI(false);e.setGravity(false);e.setCollidable(false);e.setCustomName("§eClover");e.setCustomNameVisible(false);});
                     p.showEntity(h,r.kit);
                 }
                 Location k=r.kit.getLocation();double d=k.distance(l);
-                if(n==0&&d<2){step(p,i,1);return;}
+                if(n==0&&d<2){r.kit.setCustomNameVisible(true);step(p,i,1);return;}
                 if(n==1){
                     if(d>7){h.guide(p,l,k.getBlockX(),k.getBlockZ(),"Wait for Clover");return;}
                     if(d>.8){
@@ -132,7 +132,7 @@ final class Adventure {
                     }
                     u=3;v=3;msg="Lead Clover • stay close";
                     if(k.distanceSquared(h.at(x+u,0,z+v))<9){clear(r);step(p,i,2);return;}
-                }else msg="Find Clover behind the fallen oak • southwest";
+                }else msg="Southwest • look under the leafy arch past the fallen logs";
             }
         }
         case 1,2 -> {
@@ -154,7 +154,7 @@ final class Adventure {
                 if(++r.gaze>=5){r.gaze=0;step(p,i,n+1);return;}
             }else r.gaze=0;
         }
-        case 6 -> {u=n==0?12:0;v=n==0?13:-12;msg=n==0?"Catch a fish in Lilywater":"Right-click the cauldron";}
+        case 6 -> {u=n==0?12:23;v=n==0?13:-21;msg=n==0?"Catch a fish in Lilywater":"Follow the northeast lilies to the lanterns beneath the moss";}
     }
     h.toast(p,msg);
  }
@@ -206,7 +206,7 @@ final class Adventure {
     int u=x-Wilds.sites[i][0],v=z-Wilds.sites[i][1],n=progress(p,i);
     if(n>=totals[i])return false;
     if(i==3&&u==3&&v==-16&&b.getType()==BARREL){puzzle(p,b,i,"",3);return true;}
-    if(i==6&&v==-12&&u==0&&b.getType()==CAULDRON){
+    if(i==6&&v==-21&&u==23&&b.getType()==CAULDRON){
         if(n==1)step(p,6,2);else h.toast(p,"Catch a fish first");return true;
     }
     if((i==1&&b.getType()==BEE_NEST)||(i==2&&b.getType()==NOTE_BLOCK)){

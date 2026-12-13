@@ -142,9 +142,12 @@ s+='''
     System.out.println("Four loft galleries and isolated timber scan passed");
     for(int j=0;j<800;j++){
         double angle=2*Math.PI*j/800-Math.PI/2;
-        int x=(int)Math.round(84+16.9*Math.cos(angle)),y=(int)Math.round(120+16.9*Math.sin(angle));
+        int x=(int)Math.round(84+25.9*Math.cos(angle)),y=(int)Math.round(129+25.9*Math.sin(angle));
         for(int i=-2;i<=2;i++)for(int k=-1;k<=3;k++)for(int z=71;z<=73;z++)if(grid[x+96+i][z][y+k]!=AIR)throw new AssertionError("wheel blocked "+x+","+y);
     }
+    if(grid[180][70][129]!=OCHRE_FROGLIGHT||grid[180][75][101]!=WARPED_PLANKS)throw new AssertionError("wheel axle/platform");
+    for(int x=-2;x<=2;x++)for(int z=-3;z<=3;z++)for(int y=226;y<=229;y++)
+        if(grid[96+x][80+z][y]!=AIR)throw new AssertionError("blocked dressing room "+x+","+y+","+z+" mat "+grid[96+x][80+z][y]);
     System.out.println("Apartment access, balcony, 800 wheel positions passed");
     for(int side=0;side<4;side++)for(int u:new int[]{-6,6}){
         int[] col=grid[96+rx(side,u,35)][80+rz(side,u,35)];
@@ -193,7 +196,7 @@ s+='''
             if(gap<0){
                 voidTiles++;
                 if(gap>=-8&&falls(x,z)){
-                    for(int y=24;y<=103;y++)if(d.blocks[i*256+y]!=WATER)throw new AssertionError("broken waterfall");
+                    for(int y=24;y<=103;y++)if(d.blocks[i*256+y]!=WATER)throw new AssertionError("broken waterfall "+x+","+y+","+z+" spill "+spill());
                     waterfalls[Math.abs(x)>Math.abs(z)?x<0?0:1:z<0?2:3]++;
                 }else if(d.blocks[i*256+99]!=AIR)throw new AssertionError("island overhang "+x+","+z);
                 continue;
@@ -216,14 +219,14 @@ s+='''
     for(int s=0;s<4;s++)for(int u=-11;u<=11;u++){
         int x=s%2==0?(s<2?272:-272):43+u,z=s%2==1?(s<2?272:-272):43+u;
         Arrays.fill(d.blocks,0);w.generateNoise(null,null,x>>4,z>>4,d);int id=(x&15)*4096+(z&15)*256;
-        if(d.blocks[id+104]!=CHERRY_PLANKS||d.blocks[id+105]!=AIR||d.blocks[id+106]!=AIR)throw new AssertionError("bridge "+s+" "+u);
+        if(d.blocks[id+104]!=trail[area(x,z)]||d.blocks[id+105]!=AIR||d.blocks[id+106]!=AIR)throw new AssertionError("bridge "+s+" "+u);
     }
     System.out.println("Waterfalls "+Arrays.toString(waterfalls)+", four bridges, "+green+" green rim blocks");
     for(int k=0;k<7;k++){
-        int[][][] targets={{{-12,9,AIR}},{{-29,-9,BEE_NEST},{26,-16,BEE_NEST},{11,31,BEE_NEST}},
+        int[][][] targets={{{-27,18,AIR}},{{-29,-9,BEE_NEST},{26,-16,BEE_NEST},{11,31,BEE_NEST}},
         {{-29,-9,NOTE_BLOCK},{26,-16,NOTE_BLOCK},{11,31,NOTE_BLOCK}},{{3,-16,BARREL}},
         {{-10,8,AIR},{-10,-10,AIR},{10,-10,AIR},{10,2,AIR}},
-        {{-10,-10,LODESTONE},{10,-10,LODESTONE},{-10,10,LODESTONE}},{{0,-12,CAULDRON}}};
+        {{-10,-10,LODESTONE},{10,-10,LODESTONE},{-10,10,LODESTONE}},{{23,-21,CAULDRON}}};
         List<int[]> checks=new ArrayList<>(Arrays.asList(targets[k]));
         for(int side=0;side<4;side++){
             int xx=sites[k][0]+rx(side,0,-31),zz=sites[k][1]+rz(side,0,-31);
@@ -254,6 +257,28 @@ s+='''
  }
 }
 '''
+# Run the real map artwork and jukebox coordinates against the production world.
+chart=Path('src/IslandChart.java').read_text()
+tracks=next(line for line in h.splitlines() if "[][] tracks=" in line)
+s=s.replace("import java.io.*;","import java.io.*;import java.awt.Color;import java.awt.Font;import java.awt.Graphics2D;import java.awt.image.BufferedImage;")
+art=chart[chart.index("    static int pixel"):chart.index("    IslandChart(Hop")]+"""
+    static void atlas()throws Exception{
+        BufferedImage base=new BufferedImage(128,128,BufferedImage.TYPE_INT_RGB);
+"""+chart[chart.index("        int[] hues"):chart.index("        g.dispose();")]+"""
+        g.dispose();
+        if(pixel(0)!=64||pixel(-300)!=4||pixel(300)!=124)throw new AssertionError("pin");
+        if(System.getenv("PC_ATLAS")!=null)javax.imageio.ImageIO.write(base,"png",new File(System.getenv("PC_ATLAS")));
+    }
+"""+chart[chart.index("    static void tag("):chart.index("    ItemStack item()")]
+s=s.replace(" public static void main",tracks+art+" public static void main").replace("    ChunkData d=new ChunkData();","""    ChunkData d=new ChunkData();
+    atlas();
+    for(int[] track:tracks){
+        int x=track[0],y=track[1],z=track[2];
+        Arrays.fill(d.blocks,0);w.generateNoise(null,null,x>>4,z>>4,d);
+        int id=(x&15)*4096+(z&15)*256+y;
+        if(d.blocks[id]!=JUKEBOX||d.blocks[id-1]==AIR)throw new AssertionError("record "+Arrays.toString(track));
+    }
+    System.out.println("Island chart, pin scale and six supported jukeboxes passed");""")
 with tempfile.TemporaryDirectory() as d:
     src=Path(d)/'Wilds.java'
     src.write_text(s)

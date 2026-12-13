@@ -198,12 +198,29 @@ final class Landscape {
     for(int x:new int[]{-6,6})b(x,1,17,WARPED_PLANKS);
  }
  void midway(){
-    // Two open sidelines framing the wheel. No second Pawball entrance.
+    // A pair of garden courts on either side of the boarding walk.
     for(int x=46;x<=125;x++)for(int z=-5;z<=30;z++){
         double d=Math.hypot((x-84)*.52,z-11);
-        if(d<22)b(x,-1,z,d>20?DARK_PRISMARINE:(x+z)%7==0?CALCITE:SMOOTH_SANDSTONE);
+        if(d<20+Wilds.noise(x,z,6)*3)b(x,-1,z,d>17?MOSS_BLOCK:Math.abs(x-84)<10?MOSS_BLOCK:SMOOTH_SANDSTONE);
     }
     for(int x=81;x<=87;x++)box(x,-1,-3,x,-1,24,Math.abs(x-84)==3?DARK_PRISMARINE:SMOOTH_QUARTZ);
+    for(int s:new int[]{-1,1}){
+        int x=84+9*s;
+        for(int z:new int[]{4,16}){
+            bench(x,z);
+            for(int a:new int[]{-3,3}){b(x+a,0,z,FLOWERING_AZALEA_LEAVES);b(x+a,1,z,LANTERN);}
+        }
+        disc(x,-1,10,4,CHERRY_PLANKS);disc(x,-1,10,3,WATER);
+        disc(x,-2,10,3,PRISMARINE);b(x,-1,10,SEA_LANTERN);
+        b(x,0,10,CHISELED_COPPER);b(x,1,10,NOTE_BLOCK);
+        for(int j=-3;j<=3;j++)b(x+j,0,10+(j%2==0?2:-2),LILY_PAD);
+        for(int j=-3;j<=3;j++){
+            int height=4+Math.abs(j)/2;
+            if(Math.abs(j)==2)b(x+j,5,20,CHERRY_LEAVES);
+            b(x+j,height,20,j%3==0?OCHRE_FROGLIGHT:CHERRY_LEAVES);
+            if(Math.abs(j)==3)box(x+j,0,20,x+j,height-1,20,STRIPPED_CHERRY_LOG);
+        }
+    }
     for(int i=1;i<=2;i++){
         int x=gx(i);boolean cookie=i==1;
         Material color=cookie?ORANGE_TERRACOTTA:CYAN_CONCRETE,post=cookie?STRIPPED_SPRUCE_LOG:QUARTZ_PILLAR;
@@ -248,9 +265,10 @@ final class Landscape {
         if(x%4==0)b(x,y-1,20,x%8==0?OCHRE_FROGLIGHT:PEARLESCENT_FROGLIGHT);
         if((x-48)%24==0)box(x,0,20,x,y,20,STRIPPED_DARK_OAK_LOG);
     }
-    for(int i=0;i<12;i++){
-        int x=51+i*6,y=16+i%3*4,z=32+i%2*6;
+    for(int i=0;i<4;i++){
+        int x=52+i*21,y=12+i%3*4,z=32+i%2*5;
         box(x,0,z,x,y,z,CHAIN);box(x-1,y,z-1,x+1,y+1,z+1,SPRUCE_PLANKS);
+        for(int d:new int[]{-1,1})b(x+d,y+2,z,SPRUCE_FENCE);
         for(int n=0;n<=7;n++)disc(x,y+3+n,z,4-Math.abs(n-4)/2,new Material[]{PINK_WOOL,CYAN_WOOL,YELLOW_WOOL}[i%3]);
         b(x,y-1,z,SHROOMLIGHT);
     }
@@ -449,10 +467,11 @@ final class Landscape {
         }
     }
     // Rounded watershed with overlapping shoulders, feathered into the terrain.
-    for(int x=-47;x<=47;x++)for(int z=73;z<=130;z++){
+    for(int x=-51;x<=51;x++)for(int z=73;z<=134;z++){
         double d=Math.hypot(x*.78,(z-95)*(z<95?1.48:1.0));
         double shoulder=18-Math.hypot((Math.abs(x)-16)*.83,(z-89)*1.14);
         int height=(int)Math.round(Math.max(shoulder,(29-d)*1.48)+Wilds.noise(x,z,8)*3.6);
+        height=(int)Math.round(height*Wilds.smooth((z-72)/10.));
         if(height<1||height<Wilds.height(x,z)-99)continue;
         box(x,-5,z,x,height-2,z,Wilds.hash(x,z)%3==0?ANDESITE:STONE);
         b(x,height-1,z,MOSS_BLOCK);b(x,height,z,MOSS_BLOCK);
@@ -461,11 +480,13 @@ final class Landscape {
     // Three separate spring mouths, staggered drops and moss-fringed plunge pools.
     for(int i=0;i<3;i++){
         int x=new int[]{-12,1,13}[i],z=76+i%2*4,top=new int[]{16,28,19}[i],r=i==1?3:1;
-        for(int dx=-r-4;dx<=r+4;dx++){
+        for(int dx=-r-9;dx<=r+9;dx++){
             int y=top+2-Math.max(0,Math.abs(dx)-r)+Wilds.hash(x+dx,z)%3;
-            for(int j=0;j<5;j++){
-                int peak=y+j/2;
-                box(x+dx,-4,z+j,x+dx,peak,z+j,j==0?MOSSY_COBBLESTONE:ANDESITE);
+            int edge=Math.max(0,Math.abs(dx)-r);
+            y=Math.max(2,(int)Math.round(y*Wilds.smooth((11-edge)/9.)));
+            for(int j=0;j<10;j++){
+                int peak=(int)Math.round((y+j/2)*Wilds.smooth((11-j)/6.));
+                box(x+dx,-4,z+j,x+dx,peak,z+j,j==0||edge>3?MOSSY_COBBLESTONE:ANDESITE);
                 b(x+dx,peak+1,z+j,MOSS_BLOCK);
                 b(x+dx,peak+2,z+j,(j+dx)%3==0?PINK_TULIP:FLOWERING_AZALEA);
             }
@@ -476,6 +497,7 @@ final class Landscape {
                 b(x+dx,-2,z-3,SEA_LANTERN);
             }else{
                 int depth=1+Wilds.hash(x+dx,z)%3;
+                if(y<7)continue;
                 box(x+dx,-4,z-depth,x+dx,y-3,z-1,MOSSY_STONE_BRICKS);
                 b(x+dx,y-2,z-depth,FLOWERING_AZALEA_LEAVES);
                 box(x+dx,y-6,z-depth-1,x+dx,y-3,z-depth-1,AZALEA_LEAVES);
@@ -625,7 +647,7 @@ final class Landscape {
         }
         box(x-2,-1,z-14,x+2,-1,z-11,MANGROVE_PLANKS);
         for(int u:new int[]{-3,3}){box(x+u,-5,z-11,x+u,3,z-11,MANGROVE_LOG);b(x+u,4,z-11,VERDANT_FROGLIGHT);}
-        b(x,0,z-12,CAULDRON);b(x+12,0,z+13,AIR);
+        b(x+12,0,z+13,AIR);
     }
     box(x+2,0,z+2,x+4,3,z+4,AIR);disc(x+3,-1,z+3,1,edge);
     b(x,-1,z,OCHRE_FROGLIGHT);
@@ -767,6 +789,15 @@ final class Landscape {
             b(x,3,-5,OCHRE_FROGLIGHT);b(x,1,-3,POTTED_AZALEA_BUSH);
         }
     }
+    // Woven rugs, a framed mountain mosaic and hanging foliage in the entrance hall.
+    for(int z=1;z<=5;z++)for(int x=-2;x<=2;x++)
+        b(x,-1,z,Math.abs(x)==2?PINK_WOOL:z%2==0?WHITE_WOOL:CHERRY_PLANKS);
+    for(int x=-8;x<=-5;x++)for(int y=1;y<=3;y++)
+        b(x,y,-5,y==3?(x==-6?OCHRE_FROGLIGHT:LIGHT_BLUE_WOOL):y==1?GREEN_WOOL:x%2==0?WHITE_WOOL:CYAN_WOOL);
+    for(int s:new int[]{-1,1})for(int j=0;j<5;j++){
+        box(s*(j+3),6-j%3,3,s*(j+3),7,3,FLOWERING_AZALEA_LEAVES);
+        if(j==2)b(s*(j+3),3,3,OCHRE_FROGLIGHT);
+    }
     // Full wraparound fitting room. The amber skylight frames a pale stone dais.
     box(-6,126,-6,6,133,6,AIR);
     box(-6,125,-6,6,125,6,CHERRY_PLANKS);
@@ -774,7 +805,7 @@ final class Landscape {
     disc(0,133,1,4,PEARLESCENT_FROGLIGHT);disc(0,133,1,3,YELLOW_STAINED_GLASS);
     for(int s:new int[]{-1,1}){
         box(6*s,126,-6,6*s,132,6,STRIPPED_CHERRY_LOG);
-        box(-6,126,6*s,6,132,6,BLUE_TERRACOTTA);
+        box(-6,126,6*s,6,132,6*s,BLUE_TERRACOTTA);
         for(int x=2;x<=5;x++){
             box(s*x,126,5,s*x,132,5,x%2==0?PURPLE_WOOL:PURPLE_TERRACOTTA);
             box(s*x,132-x/2,4,s*x,132,4,CHERRY_LEAVES);
@@ -787,28 +818,49 @@ final class Landscape {
         box(5*s,126,-5,5*s,126,5,BOOKSHELF);
         box(5*s,127,-5,5*s,127,5,STRIPPED_OAK_LOG);
     }
+    for(int x=-3;x<=3;x++)for(int z=-3;z<=3;z++)if(Math.abs(x)==3||Math.abs(z)==3)
+        b(x,125,z,(x+z)%3==0?PEARLESCENT_FROGLIGHT:PINK_WOOL);
+    for(int s:new int[]{-1,1}){
+        box(3*s,127,4,3*s,129,4,STRIPPED_CHERRY_LOG);
+        b(3*s,128,4,PEARLESCENT_FROGLIGHT);
+        box(s,127,5,s,129,5,PINK_WOOL);b(s,128,5,WHITE_WOOL);
+    }
     disc(0,125,2,3,STRIPPED_DARK_OAK_LOG);disc(0,125,2,2,CALCITE);
     for(int d:new int[]{-2,2}){b(d,125,2,OCHRE_FROGLIGHT);b(0,125,2+d,OCHRE_FROGLIGHT);}
+ }
+ void grotto(int k,int x,int z){
+    Material rock=switch(k){case 0->MOSSY_COBBLESTONE;case 3->TUFF;case 4->PACKED_ICE;default->MOSS_BLOCK;};
+    for(int i=-7;i<=7;i++)for(int j=-6;j<=6;j++){
+        double d=Math.hypot(i,j*.98);
+        if(d>7)continue;
+        int top=(int)Math.round(1+6*Wilds.smooth((8-d)/5.)+Wilds.noise(x+i,z+j,3));
+        box(x+i,-3,z+j,x+i,top,z+j,rock);
+        b(x+i,top,z+j,k==4?SNOW_BLOCK:k==3?DEEPSLATE:FLOWERING_AZALEA_LEAVES);
+        int passage=j>0?1:-1;
+        if(d<3.6||j>=0&&Math.abs(i-passage)<=1){
+            int roof=d<3?4:2;
+            box(x+i,0,z+j,x+i,roof,z+j,AIR);
+            b(x+i,-1,z+j,Wilds.trail[k]);
+        }
+    }
+    for(int d:new int[]{-1,1}){
+        box(x+2*d,3,z,x+2*d,5,z,CHAIN);b(x+2*d,2,z,k==4?SEA_LANTERN:OCHRE_FROGLIGHT);
+        b(x+d,0,z-3,k==3?AMETHYST_CLUSTER:k==4?BLUE_ICE:AZALEA);
+    }
+    if(k==0){box(x-4,0,z+5,x-1,0,z+5,DARK_OAK_LOG);b(x-3,1,z+5,BROWN_MUSHROOM);}
+    if(k==6)b(x-2,0,z-1,CAULDRON);
+    else b(x-2,0,z-1,JUKEBOX);
  }
  void prepare(Wilds wild){
     plan=wild;
     garden();heart();trim();harbor();lookout();crown();midway();
-    // The Sunwell tree shades the pool from the far bank.
-    int sy=Wilds.height(-55,218)-99;
-    box(-56,sy-4,217,-54,sy+16,219,CHERRY_LOG);
-    for(int side:new int[]{-1,1}){
-        for(int t=1;t<=9;t++){
-            int bx=-55+side*t;
-            box(bx,sy+10+t/2,218,bx,sy+11+t/2,218,CHERRY_LOG);
-            box(bx,Wilds.height(bx,218)-99,218,bx,sy+7-t,218,CHERRY_LOG);
-        }
-        for(int j=-3;j<=3;j++)disc(-55+side*9,sy+16+j,218,7-Math.abs(j),CHERRY_LEAVES);
-        for(int t=5;t<=13;t+=4){
-            int bx=-55+side*t;
-            box(bx,sy+7+t%3,217,bx,sy+14,217,CHAIN);b(bx,sy+6+t%3,217,OCHRE_FROGLIGHT);
-        }
+    // Steam vents around the safe volcanic pool.
+    for(int j=0;j<9;j++){
+        double a=j*Math.PI/6;
+        int x=-55+(int)Math.round(Math.cos(a)*17),z=205+(int)Math.round(Math.sin(a)*17);
+        int y=Wilds.height(x,z)-99;
+        box(x,y-3,z,x,y+1+j%4,z,BASALT);b(x,y+2+j%4,z,j%3==0?SHROOMLIGHT:TUFF);
     }
-    for(int j=-4;j<=4;j++)disc(-55,sy+20+j,218,9-Math.abs(j),CHERRY_LEAVES);
     // Each horizon has a different skyline within sight of the canopy.
     for(int i=0;i<7;i++){
         int xx=sites[i][0],zz=sites[i][1];double len=Math.hypot(xx,zz);
@@ -860,6 +912,27 @@ final class Landscape {
             }
         }
     }
+    grotto(0,-232,-14);grotto(3,37,-246);grotto(4,170,-184);grotto(6,92,201);
+    // A recessed shelf just inside the eastern waterfall curtain.
+    int lip=Wilds.spill();
+    for(int z=41;z<=45;z++){
+        int end=lip-1;while(Wilds.shore(end,z)<0)end--;
+        box(lip-6,-23,z,end,-20,z,DARK_PRISMARINE);
+        box(lip-6,-19,z,end,-16,z,AIR);
+        box(lip-6,-15,z,end,-14,z,PRISMARINE_BRICKS);
+        box(lip-6,-19,z,lip-6,-16,z,PRISMARINE_BRICKS);
+        if(z==41||z==45)box(lip-6,-19,z,end,-16,z,PRISMARINE);
+    }
+    b(lip-4,-19,43,JUKEBOX);b(lip-6,-17,43,SEA_LANTERN);
+    b(-44,Wilds.height(-44,205)-99,205,JUKEBOX);
+    // A spiral of stone shelves leading to a moonlit listening perch.
+    for(int j=0;j<7;j++){
+        box(244,-1,84-j,246,j-1,84-j,PURPLE_TERRACOTTA);
+        box(244,j,84-j,246,j+3,84-j,AIR);
+    }
+    box(243,-1,74,247,5,77,WARPED_PLANKS);
+    box(243,6,74,247,10,77,AIR);b(244,6,75,JUKEBOX);
+    for(int x:new int[]{243,247}){box(x,6,74,x,8,74,WARPED_STEM);b(x,9,74,PEARLESCENT_FROGLIGHT);}
     // Inlaid arrows keep pointing east from every camera angle.
     for(int x=17;x<=54;x+=12){
         box(x-4,-1,24,x+3,-1,24,SEA_LANTERN);
@@ -875,14 +948,14 @@ final class Landscape {
     plan=null;
  }
  void build(){
-    boutique(); // also refresh existing sky5 chunks
+    boutique();
     h.sign(40,3,24,"§6✦ ARCADE ✦\n§fFollow the lights");
     for(int i=1;i<3;i++)h.sign(gx(i)+4,3,16,"§dRight-click • fireworks");
     h.sign(0,30,21,"§d◆ Plaza ↓");
     for(int d:new int[]{-6,6})h.sign(d,3,19,"§d↑ Canopy Terrace");
     h.sign(0,3,19,"§6HEARTWOOD • enter");h.sign(-15,3,25,"§aPawball • west");h.sign(18,4,25,"§6✦ ARCADE • east ✦");
-    h.sign(0,2,-6,"§6✦ ACORN LIFT ✦\n§fClick copper • home");
-    for(int s:new int[]{-1,1})h.sign(4*s,2,-5,"§bTerrace • click copper");
+    h.sign(0,3,-6,"§6Home • copper lift");
+    for(int s:new int[]{-1,1})h.sign(4*s,2,-6,"§bTerrace");
     h.sign(-10,3,0,"§aPawball • watch or play");h.sign(10,3,0,"§6Arcade • east");
     h.sign(0,3,38,"§bMillpond • fishing\n§fUse your rod • sit on cherry benches");
  }

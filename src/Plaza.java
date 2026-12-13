@@ -46,12 +46,12 @@ final class Plaza implements Listener {
     h.block(3,0,4,CHISELED_STONE_BRICKS);
     var statue=h.actor(h.at(3,1,4),Rabbit.class,1.55);dailyRabbit=statue;statue.setRabbitType(Rabbit.Type.GOLD);statue.setRotation(90,0);h.props.add(statue);
     daily=h.w.spawn(h.at(3,1,4),Interaction.class);daily.setInteractionHeight(1.25f);daily.setInteractionWidth(1.1f);daily.setPersistent(false);h.props.add(daily);
-    h.sign(3,2,4,"§6✦ DAILY HARVEST ✦\n§fRight-click • 25 Acorns + 25 XP");
+    h.sign(3,2,4,"§6Daily • +25");
     theme(Math.max(0,seasons.indexOf(h.getConfig().getString("festival","blossom"))));
-    Fox host=h.actor(h.at(6,0,-1),Fox.class,1.36);
+    Fox host=h.actor(h.at(6,1,-3),Fox.class,1.36);
     hosts.put(host,true);h.props.add(host);
-    host.setCustomName("§6Maple • right-click");host.setCustomNameVisible(true);host.setRotation(0,0);
-    h.sign(6,2,-2,"§d§lMAPLE’S BOUTIQUE\n§fShop  •  My Outfit");
+    host.setCustomName("§6Maple • right-click");host.setCustomNameVisible(false);host.setRotation(0,0);
+    h.sign(7,3,-4,"§dMaple • Shop");
     for(int x:new int[]{6,7}){
         ArmorStand a=h.actor(h.at(x,1,-4),ArmorStand.class,.86);a.setBasePlate(false);a.setArms(true);
         a.getEquipment().setHelmet(new org.bukkit.inventory.ItemStack(x==6?GOLDEN_HELMET:LEATHER_HELMET));
@@ -71,6 +71,7 @@ final class Plaza implements Listener {
  }
  static int unlock(int n){return n<24?1:new int[]{2,5,10,18}[n%4];}
  static String rarity(int n){
+    if(n==55)return "§dMelody collection";
     if(n>=48)return "§dEncore • two story days";
     if(n<24)return Hop.prices[n]==0?"§bDiscovery":"§fClassic";
     return new String[]{"§aUncommon","§bRare","§dEpic","§6Legendary"}[n%4];
@@ -130,15 +131,15 @@ final class Plaza implements Listener {
         });
         r.controls.put(tap,30+n);r.studio.add(tap);p.showEntity(h,tap);
     }
-    if(slot==0)labelAt(p,r,0,.94,2.2,"§fNo "+tabs[r.tab].toLowerCase(Locale.ROOT)+" yet • try Shop");
+    if(slot==0)labelAt(p,r,0,.94,2.2,"§fNo "+tabs[r.tab].toLowerCase(Locale.ROOT)+" yet • visit Maple");
     if(r.shopPage>0)control(p,r,16,.78,.07,"§b◀ Prev");
     if(r.shopPage+1<pages)control(p,r,17,-.60,.07,"§bNext ▶");
-    control(p,r,7,.09,.07,r.ownedOnly?"§6Shop":"§dMy Outfit");
+    if(!r.personal)control(p,r,7,.09,.07,r.ownedOnly?"§6Shop":"§dMy Outfit");
     control(p,r,8,-1.24,.07,"§cExit");
  }
  void openStudio(Player p,Hop.Run r){
     control(p,r,9,1.12,1.31,"§f◀ Back");
-    control(p,r,7,-1.12,1.31,r.ownedOnly?"§6Shop":"§dMy Outfit");
+    if(!r.personal)control(p,r,7,-1.12,1.31,r.ownedOnly?"§6Shop":"§dMy Outfit");
     r.caption=labelAt(p,r,0,1.31,2.08,"");
     var tr=r.caption.getTransformation();tr.getScale().set(.52f);r.caption.setTransformation(tr);
     control(p,r,6,1.14,.55,"§bTurn");
@@ -173,7 +174,7 @@ final class Plaza implements Listener {
  void label(Player p,Hop.Run r){
     int n=r.selection;
     boolean owned=r.dev>0||(h.owned(p)&(1L<<n))!=0,on=(h.worn(p)&(1L<<n))!=0;
-    String status=r.ownedOnly?(on?"§aEquipped":"§fPreview"):owned?"§aOwned":Hop.prices[n]==0?(n==4?"§aStarter":n==3?"§bExplore all regions":"§b"+Wilds.names[n>=48?n-48:n-13]):"§6"+Hop.prices[n]+" Acorns • Lv "+unlock(n);
+    String status=r.ownedOnly?(on?"§aEquipped":"§fPreview"):owned?"§aOwned":Hop.prices[n]==0?(n==55?"§bFind six jukeboxes":n==4?"§aStarter":n==3?"§bExplore all regions":"§b"+Wilds.names[n>=48?n-48:n-13]):"§6"+Hop.prices[n]+" Acorns • Lv "+unlock(n);
     r.caption.setText("§f§l"+Hop.styles[n]+"\n"+rarity(n)+"\n"+status);
     r.action.setText(r.confirmBuy?"§a✓ Confirm":r.ownedOnly?(on?"§eRemove":"§aEquip"):owned?"§aEdit outfit":Hop.prices[n]==0?"§bQuest":level(h.stat(p,"xp"))<unlock(n)?"§7Locked":"§6Buy "+Hop.prices[n]);
  }

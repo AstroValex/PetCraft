@@ -95,13 +95,13 @@ class Scenario {
             for(int i=1;i<=ticks;i++)assert meter(i,ticks)<20&&meter(i,ticks)>=8&&meter(i,ticks)<=meter(i-1,ticks);
         }
         new Scenario().commands();
-        assert styles.length==55&&category.length==55&&dayReward(1,1)==0&&dayReward(1,2)==25;
+        assert styles.length==56&&category.length==56&&dayReward(1,1)==0&&dayReward(1,2)==25;
         assert unlock(23)==1&&unlock(24)==2&&unlock(25)==5&&unlock(26)==10&&unlock(47)==18;
-        for(int i=0;i<55;i++)for(int j=0;j<55;j++){
+        for(int i=0;i<56;i++)for(int j=0;j<56;j++){
             long mask=toggle(1L<<i,j);
             assert mask==(i==j?0:category[i]==category[j]?1L<<j:(1L<<j)|(1L<<i));
         }
-        System.out.println("All 3025 outfit pairs, daily claim and rarity gates passed");
+        System.out.println("All 3136 outfit pairs, daily claim and rarity gates passed");
         assert !won(2,2)&&won(3,2)&&won(0,3)&&resumeAt(70)==170;
         assert growth(1000,0)==0&&growth(1299,1000)==0&&growth(1300,1000)==1&&growth(1600,1000)==2;
         System.out.println("First to three, 60+40 tick restart and garden milestones passed");
@@ -125,7 +125,7 @@ class Scenario {
             int window=0;
             for(int t=1;t<=PERIOD;t++){
                 double a=angle(t,i),step=a-angle(t-1,i);
-                assert step>0&&step*16.9<.1;
+                assert step>0&&step*25.9<.1;
                 if(Math.sin(a)<-.95)window++;
             }
             assert window>=110;

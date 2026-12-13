@@ -1,4 +1,4 @@
-PETCRAFT 3.1.0 • HEARTWOOD PLAYTEST • Paper 1.21.4 • Java 21
+PETCRAFT 3.2.0 • HEARTWOOD PLAYTEST • Paper 1.21.4 • Java 21
 
 Existing servers: stop cleanly, back up your server folder, and use
 Start-PetCraft.bat as usual. Stay on your original server address.
@@ -12,8 +12,8 @@ unless offline.txt exists. Only enable it if you trust this repository.
 The checksum checks integrity. The launcher backs up replaced plugin
 JARs only. It retains the internal name HopAround and plugins/HopAround.
 
-Run version HopAround in the console to verify 3.1.0 after launching.
-This version keeps heartwood_sky5. New arena coordinates load the rebuilt house.
+Run version HopAround in the console to verify 3.2.0 after launching.
+This version creates heartwood_sky6. Keep heartwood_sky5 and your full backup.
 Keep plugins/HopAround and the prior worlds. Animals, Acorns, outfit
 ownership and region unlocks stay on the same profiles. The old workshop
 stays on disk in heartwood_grove1. Its builds do not move into the loft.
@@ -27,12 +27,20 @@ Choose an animal, then choose a color. Inspect the animal in front of
 you. Use the PetBook to confirm, or change your choice. Species and coat
 are permanent in this alpha. Pig/chicken use scarf colors. New pets receive a daisy and 25 Acorns.
 
-1 Animal power. 2 PetBook. 3 Backpack. 4 Fishing rod outdoors.
+OUTDOOR HOTBAR
+1 Animal ability (rabbit foot, string, berries, bone, slimeball, carrot or feather).
+2 Journal for fishing, jukeboxes, riddles and discoveries.
+3 Compass for the tree, home, arcade and terrace. 4 Fishing rod.
+5 Backpack for owned outfits. Only Maple sells pieces.
+8 Friends and home invitations. Hold 9 for a live map with a red pin.
+Right-click the map to open discoveries. Use first person in the fitting room.
+Find six hidden jukeboxes to unlock Melody in Backpack > Trails.
+Bridge note blocks provide clues. The eastern waterfall has a hidden ledge.
+Activate the record there for a return lift. The arcade pond notes trigger fireworks.
 Face the home lift inside the Great Tree and right-click the central copper panel.
 The side lifts lead to the terrace. All three share the island clock and weather.
 A fall into the void takes you back to the Great Tree.
-Your side of the tree is randomly assigned once. Invite friends from
-PetBook. Everyone in your household sees the same decorations. The
+Your side of the tree is randomly assigned once. Invite friends from slot 8. Everyone in your household sees the same decorations. The
 balcony overlooks live players. Try the glowing floor light for sparks.
 Click a sample above the crafting table to select it. Aim at the floor
 to preview it. Right-click to place it or stack it on an existing piece.
@@ -52,7 +60,7 @@ Collection pieces unlock at levels 2 to 8. Some require a second click to
 buy a permanent unlock with Acorns. The level bar is for PetCraft only.
 
 Find Maple at the right counter facing into the Great Tree. Right-click
-Maple or the counter for 55 styles across Shop and My Outfit.
+Maple or the counter for 56 styles across Shop and My Outfit.
 Browse six pieces per page. Turn changes the preview by 45 degrees.
 Use Buy then Confirm to pay, or Cancel to return. Acorns appear above
 the hotbar. Earn an encore style from each guide on a second story day.
@@ -62,7 +70,7 @@ Right-click the golden rabbit in the lobby daily for 25 Acorns and XP.
 Step on the glowing lodestone mosaic in each region for a root seed.
 Find all seven for 65 Acorns and XP total. Both reset at midnight UTC.
 Use sneak and right-click to exit if Done is hard to reach.
-Use F5 to change the Minecraft camera. Use /pet view or the PetBook eye
+Use F5 to change the Minecraft camera. Use /pet view or the Travel eye
 to hide or show your own model. Minecraft does not report F5 to the server.
 Your animal is hidden from you by default during play. The wardrobe and
 other players still show your original Minecraft animal. Grove-7 adds
@@ -85,7 +93,7 @@ Turn around at spawn to find the Millpond. Use slot 4 to cast into water.
 Reel in on the bite cue. The pond and seven regions each have a journal
 entry. Your first catch of each kind earns 12 Acorns, repeats earn 2.
 Right-click a cherry bench to sit and sneak to stand.
-Outside home, use slot 3 to open Field notes. Track a landmark, read
+Use Journal > Riddles to open Field notes. Track a landmark, read
 the bearing and stand on the lit center. Each of the 18 locations earns
 10 Acorns once per player. Five designs repeat across the valley.
 The 600 by 600 valley generates on demand. Go past the edge and
@@ -95,7 +103,7 @@ Heartwood-layout.jpg depicts the older 2.1 village before the terrace.
 
 ARCADE
 Click the referee at the western field or use the Cookie Chaos and
-Freeze Tag stations on either side of the wheel. You can also use PetBook. Select the
+Freeze Tag stations on either side of the wheel. You can also use the compass. Select the
 same game to cancel. A party queues together. Solo explorers can play
 Cookie Chaos with up to four animals. Deliver four cookies in six minutes.
 Climb the steps to a random perch in each of four rooms, one at a time.
@@ -105,8 +113,8 @@ to stun it. If caught or disconnected the carrier loses the cookie and
 it returns to its original spot.
 Walk through the center arch and step onto the wheel platform.
 Right-click a passing cabin. Two friends can ride together. A continuous
-loop takes 60 seconds. Sneak to leave.
-PetBook > Arcade has a separate Practice row. Practice bots fill out the
+loop takes 84 seconds. Sneak to leave.
+Compass > Arcade has a separate Practice row. Practice bots fill out the
 Pawball sides, support cookie runs or flee and thaw allies in Freeze Tag.
 Practice is solo, has no currency payouts and does not use public queues.
 Freeze Tag needs four players. Stand by a frozen friend for two seconds.
