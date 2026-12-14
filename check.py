@@ -2,8 +2,8 @@
 import hashlib, json, re, subprocess, zipfile, tempfile
 from pathlib import Path
 h=Path("src/Hop.java").read_text()
-assert hashlib.sha1(Path("Grove-8.zip").read_bytes()).hexdigest() in h
-with zipfile.ZipFile("Grove-8.zip") as z:
+assert hashlib.sha1(Path("Grove-9.zip").read_bytes()).hexdigest() in h
+with zipfile.ZipFile("Grove-9.zip") as z:
     for p in z.namelist():json.loads(z.read(p))
     for name in ("acorn","cookie","football","flower","vacuum","left","right","nightcap","royal","crystal","cap","halo","lotus","sprout","bee_left","frost_right","orchid_left","book","feather","bundle"):
         assert 'assets/petcraft/items/'+name+'.json' in z.namelist()
@@ -229,7 +229,7 @@ s+='''
             }
             int base=keel(x,z,gap,height(x,z));
             if(d.blocks[i*256+base]==AIR||gap>24&&d.blocks[i*256+base]!=BEDROCK)throw new AssertionError("foundation");
-            for(int y=base;y<=Math.min(height(x,z)-4,96);y++)if(d.blocks[i*256+y]==AIR)throw new AssertionError("missing foundation "+x+","+z);
+            for(int y=base;y<=Math.min(height(x,z)-4,96);y++)if(d.blocks[i*256+y]==AIR&&!(x>=76&&x<=109&&z>=-138&&z<=-105&&y>=88&&y<=91))throw new AssertionError("missing foundation "+x+","+z);
             if(gap<6&&(d.blocks[i*256+height(x,z)]==GRASS_BLOCK||d.blocks[i*256+height(x,z)]==MOSS_BLOCK))green++;
             if(gap<6)for(int k=0;k<7;k++)if(d.blocks[i*256+height(x,z)]==floor[k])rim[k]++;
         }
@@ -307,6 +307,53 @@ s=s.replace(" public static void main",tracks+art+" public static void main").re
     System.out.println("Island chart, pin scale and six supported jukeboxes passed");""")
 with tempfile.TemporaryDirectory() as d:
     src=Path(d)/'Wilds.java'
+    route=Path("src/LanternRoute.java").read_text()
+    s=s.replace(" static class ChunkData", " static class ChunkData")
+    s=s.replace(" public static void main", " static "+route[route.index('final class LanternRoute'):]+"""
+ static class Sample {
+    Wilds w;
+    Map<Long,ChunkData> chunks=new HashMap<>();
+    Sample(Wilds world){w=world;}
+    int get(int x,int y,int z){
+        ChunkData d=chunks.computeIfAbsent(key(x>>4,z>>4),ignore->{
+            ChunkData col=new ChunkData();w.generateNoise(null,null,x>>4,z>>4,col);return col;
+        });
+        return d.blocks[(x&15)*4096+(z&15)*256+y];
+    }
+ }
+ static void festival(Wilds w){
+    Sample world=new Sample(w);
+    var queue=new ArrayDeque<int[]>();queue.add(new int[]{76,-138});
+    var visited=new HashSet<Long>();
+    while(!queue.isEmpty()){
+        int[] pt=queue.removeFirst();int x=pt[0],z=pt[1];
+        if(world.get(x,88,z)!=AIR||!visited.add(key(x,z)))continue;
+        if(x<76||x>109||z< -138||z> -105||world.get(x,89,z)!=AIR||world.get(x,87,z)==AIR||world.get(x,92,z)==AIR)throw new AssertionError("vault leak");
+        for(int d=0;d<4;d++)queue.add(new int[]{x+rx(d,1,0),z+rz(d,1,0)});
+    }
+    if(visited.size()!=161*4||!visited.contains(key(108,-106))||world.get(108,87,-106)!=GOLD_BLOCK||world.get(76,87,-138)!=DIAMOND_BLOCK)throw new AssertionError("maze disconnected");
+    if(world.get(92,100,-109)!=LECTERN||world.get(92,100,-103)!=AIR||world.get(93,100,-108)!=AIR)throw new AssertionError("pyramid access");
+    for(int[] seal:seals)if(world.get(seal[0],101,seal[1])!=LODESTONE)throw new AssertionError("seal");
+    int usable=0,total=0;
+    for(var gate:LanternRoute.lamps()){
+        world.chunks.clear();total++;
+        if(world.get(gate.x(),gate.y()+2,gate.z())!=OCHRE_FROGLIGHT)continue;
+        var path=LanternRoute.path(gate,(x,y,z)->{
+            int floor=world.get(x,y-1,z);
+            return floor!=AIR&&floor!=WATER&&world.get(x,y,z)==AIR&&world.get(x,y+1,z)==AIR&&
+                (world.get(x,y+2,z)==AIR||z==gate.z()&&Math.abs(x-gate.x())<=1);
+        });
+        if(path.isEmpty())continue;
+        usable++;
+        for(int i=1;i<path.size();i++){
+            var a=path.get(i-1);var b=path.get(i);
+            if(Math.abs(a.x()-b.x())+Math.abs(a.z()-b.z())!=1||Math.abs(a.y()-b.y())>1)throw new AssertionError("race gap");
+        }
+    }
+    System.out.println("Prism Vault 644 walkable tiles and 3 seals passed. Sample routes "+usable+" of "+total);
+    if(usable<4)throw new AssertionError("too few courses");
+ }
+ public static void main""").replace("new Builder().prepare(w);","new Builder().prepare(w);festival(w);")
     src.write_text(s)
     import os
     output=os.environ.get('PC_GRID')

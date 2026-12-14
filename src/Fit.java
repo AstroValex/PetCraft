@@ -18,15 +18,15 @@ final class Fit {
     double brim(String species,int style){
         double clearance=switch(species){
             case "WOLF","FOX"->.013;
-            case "PIG","FROG"->.019;
+            case "RABBIT"->.042;case "PIG","FROG"->.019;
             default->.009;
         };
         return crown-clearance+(style==7?.039:0);
     }
     double lenses(String species){
         return face-switch(species){
-            case "WOLF" -> .089; case "CAT" -> .032; case "FOX" -> .026;
-            case "PIG" -> .068; case "CHICKEN" -> .04; case "FROG" -> .02; default -> .03;
+            case "WOLF" -> .089; case "CAT" -> -.013; case "FOX" -> .026;
+            case "PIG" -> -.021;case "RABBIT" -> .012; case "CHICKEN" -> .04; case "FROG" -> .02; default -> .03;
         };
     }
     Fit pose(String species,boolean seated){

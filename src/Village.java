@@ -195,6 +195,8 @@ final class Village implements Listener {
             habitats.add(new Habitat(i*5,58,TropicalFish.class));habitats.add(new Habitat(i*5,68,Salmon.class));
         }
         for(int x:new int[]{19,26,32,43,51})habitats.add(new Habitat(x,x<30?1:6,x%2==0?Rabbit.class:Cat.class));
+        for(int side:new int[]{-1,1})for(int off:new int[]{-18,-11,11,18})
+            habitats.add(new Habitat(-174+side*26,178+off+2,Bee.class));
         for(int j=0;j<24;j++){
             double a=j*Math.PI/12;
             int dx=(int)Math.round(34*Math.cos(a)),dz=(int)Math.round(34*Math.sin(a));
@@ -223,7 +225,7 @@ final class Village implements Listener {
     for(Habitat site:habitats){
         Location center=h.at(site.x,Fish.class.isAssignableFrom(site.kind)?-3:site.kind==Bee.class?3:0,site.z);Mob live=animals.get(site);
         if(!h.w.isChunkLoaded(site.x>>4,site.z>>4)||h.users.keySet().stream().noneMatch(p->p.getWorld()==h.w&&p.getLocation().distanceSquared(center)<52*52)){
-            if(live!=null){live.remove();animals.remove(site);}continue;
+            if(live!=null){h.models.getScoreboard().getTeam("pcTumble").removeEntry(live.getUniqueId().toString());live.remove();animals.remove(site);}continue;
         }
         if(live!=null&&live.isValid()){
             if(live.getLocation().distanceSquared(center)>81||live instanceof Fish&&!live.isInWater())live.teleport(center);

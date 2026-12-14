@@ -64,6 +64,17 @@ final class Wilds extends ChunkGenerator {
  static int keel(int x,int z,double gap,int surfaceY){
     return (int)Math.round(61+smooth((32-gap)/32)*(surfaceY-68)+noise(x,z,8)*3);
  }
+ static boolean anchor(int x,int z,int n){
+    if(dunes(x,z)<40||shore(x,z)<12||radial(x,z)>240&&channel(x,z)<27||vent(x,z)<47||n%5==0||Math.abs(x)<47&&z>=95&&z<131||hub(x,z)<6||road(x,z)||road(x-2,z)||road(x+2,z)||road(x,z-2)||road(x,z+2))return false;
+    int k=area(x,z);
+    return height(x,z)>SEA&&dist(x,z,sites[k][0],sites[k][1])>=44&&
+        (!exists(cell(x),cell(z))||dist(x,z,pointX(cell(x),cell(z)),pointZ(cell(x),cell(z)))>=19);
+ }
+ static boolean arch(int x,int z,int n,int y){
+    return n%17==2&&Math.abs(height(x-2,z)-y)<=1&&Math.abs(height(x+2,z)-y)<=1;
+ }
+ static final int[][] seals={{70,-115},{114,-115},{92,-145}};
+ static double dunes(int x,int z){return dist(x,z,92,-122);}
  static int height(int x,int z){
     int margin=hub(x,z);if(margin<=0)return 99;
     double h=103+noise(x,z,67)*10+noise(x,z,27)*4+noise(x,z,12)*1.4;
@@ -101,6 +112,8 @@ final class Wilds extends ChunkGenerator {
     // Ease the eastern falls into Moonfall outside the chime court.
     double moon=dist(x,z,224,61);
     if(moon<46)h=99+(h-99)*smooth((moon-35)/11);
+    double sand=dunes(x,z);
+    if(sand<41)h=99+(h-99)*smooth((sand-28)/13)+noise(x,z,10)*smooth((sand-21)/8)*smooth((41-sand)/7)*3;
     return Math.max(80,(int)Math.round(h));
  }
  static int[] near(int x,int z,java.util.function.BiPredicate<Integer,Integer> seen){
@@ -207,12 +220,21 @@ final class Wilds extends ChunkGenerator {
                 if(band<26&&Math.abs(x+55)>4&&Math.abs(Math.sin(Math.atan2(z-205,x+55)*4+rad*.07))<.086)surface=SHROOMLIGHT;
             }
         }
+        if(y>SEA&&dunes(x,z)<35+noise(x,z,9)*5){
+            data.setRegion(i,y-3,j,i+1,y,j+1,SANDSTONE);
+            data.setBlock(i,y,j,n%13==0?SMOOTH_SANDSTONE:SAND);
+            if(dunes(x,z)>22&&Math.abs(x-92)>3){
+                if(n%48==1)data.setRegion(i,y+1,j,i+1,y+2+n%3,j+1,CACTUS);
+                else if(n%17==3)data.setBlock(i,y+1,j,DEAD_BUSH);
+            }
+            continue;
+        }
         data.setBlock(i,y,j,path&&y>SEA&&(roadGap(x,z)<1.6||n%3!=0)?trail[tint]:surface);
         if(y<SEA)data.setRegion(i,y+1,j,i+1,SEA+1,j+1,WATER);
         if(y<SEA&&y>=SEA-3&&n%8==1)data.setBlock(i,y+1,j,SEAGRASS);
         if(path&&y>SEA&&n%73==0)data.setBlock(i,y,j,OCHRE_FROGLIGHT);
         if(y<SEA&&!path&&y>=SEA-3&&n%17==0)data.setBlock(i,SEA+1,j,LILY_PAD);
-        if(gap>=26&&!sunwell&&y>SEA&&!path&&hub(x,z)>1&&n%5==0&&dist(x,z,sites[k][0],sites[k][1])>35){
+        if(gap>=26&&!sunwell&&y>SEA&&!path&&hub(x,z)>1&&(n%5==0||(k<2&&n%7==1))&&dist(x,z,sites[k][0],sites[k][1])>35){
             Material plant=switch(k){
                 case 2 -> n%2==0?RED_MUSHROOM:BROWN_MUSHROOM;
                 case 3 -> n%3==0?AMETHYST_CLUSTER:SMALL_AMETHYST_BUD;
@@ -222,7 +244,7 @@ final class Wilds extends ChunkGenerator {
                 case 6 -> n%2==0?PINK_TULIP:AZURE_BLUET;
                 default -> n%3==0?FERN:n%2==0?OXEYE_DAISY:CORNFLOWER;
             };
-            data.setBlock(i,y+1,j,plant);
+            data.setBlock(i,y+1,j,k<2&&n%7==1?SHORT_GRASS:plant);
         }
     }
     // Reconstruct the same anchors on both sides of chunk seams. Only emit local voxels.
@@ -230,11 +252,10 @@ final class Wilds extends ChunkGenerator {
     for(int a=Math.floorDiv(x0-6,10);a<=Math.floorDiv(x0+21,10);a++)
     for(int b=Math.floorDiv(z0-6,10);b<=Math.floorDiv(z0+21,10);b++){
         int n=hash(a,b),x=a*10+2+n%6,z=b*10+2+(n/9)%6;
-        if(shore(x,z)<12||radial(x,z)>240&&channel(x,z)<27||vent(x,z)<47||n%5==0||Math.abs(x)<47&&z>=95&&z<131||hub(x,z)<6||road(x,z)||road(x-2,z)||road(x+2,z)||road(x,z-2)||road(x,z+2))continue;
-        int y=height(x,z);if(y<=SEA)continue;
-        int k=area(x,z);if(dist(x,z,sites[k][0],sites[k][1])<44)continue;
-        if(exists(cell(x),cell(z))&&dist(x,z,pointX(cell(x),cell(z)),pointZ(cell(x),cell(z)))<19)continue;
-        if(n%17==2&&Math.abs(height(x-2,z)-y)<=1&&Math.abs(height(x+2,z)-y)<=1){
+        if(!anchor(x,z,n))continue;
+        int y=height(x,z),k=area(x,z);
+        if(arch(x,z,n,y)){
+            p.box(x-1,y,z,x+1,y,z,trail[k]);p.box(x-1,y+1,z,x+1,y+2,z,AIR);
             for(int d:new int[]{-2,2})p.box(x+d,height(x+d,z),z,x+d,y+3,z,MOSSY_STONE_BRICKS);
             p.box(x-2,y+4,z,x+2,y+4,z,STONE_BRICKS);p.set(x,y+4,z,CHISELED_STONE_BRICKS);
             p.set(x,y+3,z,OCHRE_FROGLIGHT);p.set(x-2,y+5,z,MOSS_BLOCK);continue;
@@ -259,11 +280,18 @@ final class Wilds extends ChunkGenerator {
                 if(floorY<y&&u*u+v*v<=10)p.box(x+u,floorY+1,z+v,x+u,y,z+v,DEEPSLATE);
             }
         }else if(k==4){
-            for(int j=0;j<9;j++)p.disc(x,y+h-6+j,z,4-j/2,SPRUCE_LEAVES);
+            for(int j=0;j<9;j++){
+                int rad=4-j/2;
+                p.disc(x,y+h-6+j,z,rad,SPRUCE_LEAVES);
+                if(j%2==1)p.disc(x,y+h-5+j,z,rad,SNOW);
+            }
             p.set(x,y+h+3,z,SNOW_BLOCK);
         }else{
             for(int j=-2;j<=2;j++)p.disc(x,y+h+j,z,5-Math.abs(j),crown[k]);
-            if(k==1)p.box(x+1,y+h-5,z,x+2,y+h-3,z+1,HONEYCOMB_BLOCK);
+            if(k==1){
+                p.box(x+1,y+h-5,z,x+2,y+h-3,z+1,HONEYCOMB_BLOCK);
+                p.set(x-1,y+3,z,BEE_NEST);p.set(x-1,y+4,z,HONEYCOMB_BLOCK);
+            }
             if(k==5||n%3==0){p.set(x+2,y+h-3,z,CHAIN);p.set(x+2,y+h-4,z,k==5?PEARLESCENT_FROGLIGHT:SHROOMLIGHT);}
         }
     }
@@ -374,9 +402,13 @@ final class Wilds extends ChunkGenerator {
         }
         for(int u=-3;u<=3;u++)for(int v=-2;v<=2;v++)if(u*u+v*v<=10)
             set(x+10+u,105,z+8,(u+v)%3==0?trail[k]:floor[k]);
-        for(int u:new int[]{8,12}){
-            set(x+u,106,z+7,CHERRY_STAIRS);
-            for(int arm:new int[]{-1,1})set(x+u+arm,106,z+7,SPRUCE_TRAPDOOR);
+        // South-facing loveseats with raised arms, a planted back and an open view.
+        for(int u=7;u<=13;u++){
+            set(x+u,105,z+7,trail[k]);
+            set(x+u,106,z+7,u==7||u==10||u==13?SPRUCE_SLAB:CHERRY_STAIRS);
+            set(x+u,106,z+6,u%3==0?FLOWERING_AZALEA_LEAVES:bark[k]);
+            if(u==7||u==13)set(x+u,107,z+6,LANTERN);
+            for(int v=9;v<=15;v++)box(x+u,107,z+v,x+u,110,z+v,AIR);
         }
         set(x+10,106,z+9,k==3||k==4?SOUL_CAMPFIRE:CAMPFIRE);
         set(x+13,106,z+8,bark[k]);set(x+13,107,z+8,LANTERN);

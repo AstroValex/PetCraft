@@ -80,6 +80,15 @@ final class Arenas {
             box(x,8,z-1,x,8,z+1,OCHRE_FROGLIGHT);
         }
     }
+    // Chamfer the four bays, with dormers and patterned window seats.
+    for(int dx:new int[]{-1,1})for(int dz:new int[]{-1,1}){
+        for(int j=0;j<=10;j++){
+            int a=dx*(54-j),c=dz*(30+j);
+            box(a,0,c,a,8,c,j%5==0?STRIPPED_SPRUCE_WOOD:LIGHT_BLUE_STAINED_GLASS);
+            box(a,0,c,a,1,c,CHERRY_PLANKS);box(a,7,c,a,8,c,j%5==0?SHROOMLIGHT:OAK_PLANKS);
+            for(int d=1;d<=10-j;d++)box(a,9,c+dz*d,a,9+(10-j-d)/2,c+dz*d,DARK_OAK_PLANKS);
+        }
+    }
     for(int k=0;k<4;k++){
         int sx=k%2==0?-1:1,sz=k<2?-1:1;
         Material cloth=new Material[]{CYAN_WOOL,PINK_WOOL,YELLOW_WOOL,LIME_WOOL}[k];
@@ -106,7 +115,50 @@ final class Arenas {
                 int a=x-sx*(3+level-step);
                 box(a,0,z-1,a,step-1,z+1,step%2==0?wood:SMOOTH_QUARTZ);
             }
-            if(k==0){
+            // Each suite has a different silhouette at every perch.
+            if(j==1){
+                int front=z+sz*3;
+                if(k==0){ // upright piano
+                    box(x-3,0,front,x+3,level+2,front,DARK_OAK_PLANKS);
+                    for(int d=-3;d<=3;d++)box(x+d,level,front+1,x+d,level,front+1,d%3==0?BLACK_CONCRETE:QUARTZ_BLOCK);
+                    box(x,level+1,front,x,level+1,front,NOTE_BLOCK);
+                }else if(k==1){ // dressing mirror
+                    box(x-3,level,front,x+3,level+3,front,CHERRY_LOG);
+                    box(x-2,level,front,x+2,level+2,front,LIGHT_BLUE_STAINED_GLASS);
+                    for(int d:new int[]{-3,3})box(x+d,level+1,front,x+d,level+2,front,PEARLESCENT_FROGLIGHT);
+                }else if(k==2){ // range with vent hood
+                    box(x-3,0,front,x+3,level,front,BRICKS);
+                    box(x-2,1,front,x+2,1,front,SMOKER);
+                    box(x-2,level+2,front,x+2,level+2,front,CUT_COPPER);
+                    box(x-1,level+3,front,x+1,8,front,CUT_COPPER);
+                }else{ // toy castle
+                    for(int d:new int[]{-2,2}){
+                        box(x+d-1,level,front-1,x+d+1,level+2,front,BRICKS);
+                        box(x+d,level+3,front,x+d,level+3,front,RED_WOOL);
+                    }
+                    box(x-1,level+2,front,x+1,level+2,front,BLUE_WOOL);
+                }
+            }else if(j==2){
+                int a=x+3*sx;
+                if(k==0){ // tiled hearth
+                    box(a,0,z-3,a,7,z+3,STONE_BRICKS);
+                    box(a,level,z-1,a,level+1,z+1,SHROOMLIGHT);
+                    box(a-sx,level+2,z-3,a-sx,level+2,z+3,SPRUCE_PLANKS);
+                }else if(k==1){ // wardrobe with brass pulls
+                    box(a,0,z-3,a,7,z+3,STRIPPED_DARK_OAK_WOOD);
+                    for(int d:new int[]{-1,1}){
+                        box(a-sx,level,z+d,a-sx,6,z+d,CHERRY_PLANKS);
+                        box(a-sx,level+1,z+d,a-sx,level+1,z+d,GOLD_BLOCK);
+                    }
+                }else if(k==2){ // pantry
+                    box(a,0,z-3,a,6,z+3,BARREL);
+                    for(int d=-3;d<=3;d++)box(a-sx,level,z+d,a-sx,level,z+d,d%2==0?MELON:PUMPKIN);
+                }else{ // striped toy locomotive
+                    box(a,level,z-2,a,level+1,z+2,RED_WOOL);
+                    box(a,level+2,z-2,a,level+3,z-2,BLACK_CONCRETE);
+                    for(int d:new int[]{-2,2})box(x-2,0,z+d,x+2,0,z+d,BLACK_WOOL);
+                }
+            }else if(k==0){
                 // Rolled sofa arms and contrasting piped cushions.
                 box(x-3,level,z-3,x+3,level+1,z-3,cloth);
                 for(int d:new int[]{-1,1}){

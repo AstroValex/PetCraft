@@ -238,6 +238,9 @@ for mood,color in enumerate(['cyan_concrete','lime_concrete','orange_concrete','
     for d in (-1,1):
         ghost.extend([(d*5,-1,0,2,2,3,color),(d*3,-5,0,2,2,5,color),
                       (d*2,0,3,1.6,2,1,ink),(d*2.2,1,3.55,.65,.7,.2,'white_concrete')])
+        for j in range(4):
+            ghost.extend([(d*(5+j),j*.95,-1,1.25,2.7,1.4,"white_concrete"),(d*(5+j),j*.95-1.4,-1,1.25,1.4,1.3,"light_blue_concrete")])
+        ghost.append((d*3,-1,3,1,.55,.5,"pink_concrete"))
         if mood>=2:ghost.append((d*2.6,2.4,3,2,.8,1,ink))
         if mood==1:ghost.append((d,-1,3,1,.8,1,ink))
     ghost.extend([(0,-2,3,2,.9,1,ink),(0,-4,0,2,1,5,color)])
@@ -248,7 +251,7 @@ for path,data in list(assets.items()):
     if name in ['football','vacuum','acorn']:continue
     scale=2.5 if name.startswith(('pixel','hive','icecoat','lotuscoat','suit','lens','rose_','shades_','winter_','coat_','mage_','ranger_','skipper_')) else .78
     data['display']={'gui':{'rotation':[20,145,0],'translation':[0,0 if scale>1 else -2,0],'scale':[scale]*3}}
-with zipfile.ZipFile('Grove-8.zip','w',zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile('Grove-9.zip','w',zipfile.ZIP_DEFLATED) as z:
     for file,data in assets.items():
         z.writestr(zipfile.ZipInfo(file,(2026,1,1,0,0,0)),json.dumps(data,separators=(',',':')),compress_type=zipfile.ZIP_DEFLATED)
-print(hashlib.sha1(Path('Grove-8.zip').read_bytes()).hexdigest())
+print(hashlib.sha1(Path('Grove-9.zip').read_bytes()).hexdigest())

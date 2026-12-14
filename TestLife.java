@@ -24,7 +24,7 @@ public class TestLife {
         if(i>=12)assert Nest.height(i)>0&&Nest.height(i)<=2;
         assert Nest.plant(Hop.blocks[i])==(i==3||i>=52&&i<60);
     }
-    assert Hop.styles.length==59&&Hop.prices.length==59&&Hop.icons.length==59&&Hop.category.length==59&&Hop.modelsByStyle.length==59;
+    assert Hop.styles.length==60&&Hop.prices.length==60&&Hop.icons.length==60&&Hop.category.length==60&&Hop.modelsByStyle.length==60;
     for(int bits=0;bits<=127;bits++){
         long owned=((long)bits<<13)|0xff000000000000L|0x1fff;
         assert Life.fragments(owned)==bits;
@@ -40,6 +40,6 @@ public class TestLife {
         }
         assert seen==511;
     }
-    System.out.println("84 unique furnishings, growth types, 59 style records, 128 shard combinations and 9000 event windows passed");
+    System.out.println("84 unique furnishings, growth types, 60 style records, 128 shard combinations and 9000 event windows passed");
  }
 }

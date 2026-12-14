@@ -196,7 +196,7 @@ final class Arcade {
         Location l=p.getLocation();
         if(type==0&&ball.getLocation().distanceSquared(l)<10){
             double loft=lift(l.getPitch());
-            l.setPitch(0);velocity=l.getDirection().multiply(p.isSprinting()?1.52:1.13).setY(loft);until.put(p,h.t+7);
+            l.setPitch(0);velocity=l.getDirection().multiply((p.isSprinting()?1.52:1.13)*("PIG".equals(h.users.get(p).kind)?1.1:1)).setY(loft);until.put(p,h.t+7);
             h.w.playSound(l,Sound.ENTITY_SLIME_JUMP,1,1);
         }
         if(type==1&&bots.stream().anyMatch(d->d.getLocation().distanceSquared(l)<10)){

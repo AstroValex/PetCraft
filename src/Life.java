@@ -56,7 +56,7 @@ final class Life {
  int catchFish(Player p,int i,Location at){
     fun(p);h.put(p,"lastFish",i+1);
     if(at.getY()<85&&Math.abs(at.getX())<11&&Math.abs(at.getZ())<11&&h.stat(p,"sanctuary")>0){
-        if(h.stat(p,"moonfish")==0){h.put(p,"moonfish",1);bond(p);p.sendMessage("§bLumi » A luminous pearl! Watch my pearl bubbles!");return 24;}
+        if(h.stat(p,"moonfish")==0){h.put(p,"moonfish",1);bond(p);p.sendMessage("§bLumi » A luminous pearl! We found a rare moonfish!");return 24;}
     }
     if(event()==3&&i==7)reward(p);
     if(h.stat(p,"quiet")==0&&h.stat(p,"fish."+i)==1)p.sendMessage("§bLumi » "+h.catches[i]+"! Let’s put it in our aquarium.");
@@ -76,16 +76,16 @@ final class Life {
         h.put(p,"hungry",0);
         boolean daily=h.stat(p,"snack")!=h.adventure.day();
         if(daily){h.put(p,"snack",h.adventure.day());h.put(p,"bond",h.stat(p,"bond")+1);}
-        p.spawnParticle(Particle.HEART,p.getLocation().add(0,1,0),6,.4,.3,.4);
+
         h.toast(p,daily?"Lumi loves it! +1 friendship":"Crunch! Lumi is full.");
     },"§fFree • first treat each day gives a heart");
-    h.button(p,4,BOOK,"§eOur memories",()->{}, "§fWins together • "+h.stat(p,"lumiWins"),
+    h.missions(p);h.button(p,25,BOOK,"§eOur memories",()->{}, "§fWins together • "+h.stat(p,"lumiWins"),
         last==0?"§7Try fishing at Millpond":"§bLast catch • "+h.catches[last-1],"§fSongs • "+Integer.bitCount(h.stat(p,"songs"))+"/6","§fFish • "+Integer.bitCount(h.stat(p,"catchBook"))+"/8");
     h.button(p,22,quiet==0?FEATHER:quiet==1?RED_BED:GRAY_DYE,quiet==0?"§bFollowing • click to rest at home":quiet==1?"§eHome • click to hide":"§7Hidden • click to follow",()->{h.put(p,"quiet",(quiet+1)%3);menu(p);});
     int e=event(),next=destination(p),w=window();
     h.button(p,14,CLOCK,"§6"+events[e]+" • "+(600-h.nowSeconds()%600)+"s",()->{
         if(w!=window()||done(p))return;
-        if(e==5){h.home(p,p);return;}
+        if(e==5){p.sendMessage("§bUse Compass → My tree home to tend the garden.");return;}
         if(e==2&&!r.flat&&near(p,next)){
             if(h.stat(p,"acorns")<10){h.toast(p,"Need 10 Acorns");return;}
             h.begin(p,"Trade • 10 Acorns");
@@ -98,13 +98,13 @@ final class Life {
                 h.put(p,"acorns",h.stat(p,"acorns")-10);h.put(p,"celebration",w);bond(p);h.toast(p,"Unlocked "+Hop.furniture[i]);
             });h.button(p,15,RED_STAINED_GLASS,"§cCancel",()->menu(p));h.open(p);return;
         }
-        if(r.flat)h.lobby(p);r.mode=next+1;r.goal=null;h.toast(p,Wilds.names[next]+" • "+tasks[e]);
+        r.mode=next+1;r.goal=null;h.toast(p,Wilds.names[next]+" • "+tasks[e]);
     },"§f"+tasks[e],done(p)?"§aComplete":e==5?"§eGo home":e==2&&near(p,next)?"§6Click to trade":"§bGuide me to "+Wilds.names[next],e==2?"§7Visit the marker, then reopen this page":"§6+18 Acorns and XP");
     h.button(p,16,ECHO_SHARD,"§dRoot Sanctuary • "+count+"/7",()->{
         for(int i=0;i<7;i++)if((fragments(h.owned(p))&(1<<i))==0){
-            if(r.flat)h.lobby(p);r.mode=i+1;r.goal=null;p.sendMessage("§bLumi » "+Hop.hosts[i]+" in "+Wilds.names[i]+" • "+Adventure.hints[i]);return;
+            r.mode=i+1;r.goal=null;p.sendMessage("§bLumi » "+Hop.hosts[i]+" in "+Wilds.names[i]+" • "+Adventure.hints[i]);return;
         }
-        h.lobby(p);p.sendMessage("§bLumi » Click the amethyst in the reading nook left of the lift.");
+        p.sendMessage("§bLumi » Click the amethyst in the reading nook left of the lift.");
     },"§fFinish each guide’s first story","§7Click for your next clue");
     h.open(p);
  }
@@ -122,7 +122,7 @@ final class Life {
             p.spawnParticle(new Particle[]{Particle.END_ROD,Particle.CHERRY_LEAVES,Particle.WAX_ON,Particle.GLOW,Particle.ENCHANT,Particle.HAPPY_VILLAGER,Particle.NAUTILUS,Particle.GLOW,Particle.SPORE_BLOSSOM_AIR}[e],mark.add(0,1,0),16,1,.4,1,.025);
             if(near(p,region)){
                 if(e==6&&h.t%60==0)h.toast(p,"Seek the pool southeast of the marker");
-                if(e==2&&h.t%60==0)h.toast(p,"Wandering trader • Journal → Lumi → Clock");
+                if(e==2&&h.t%60==0)h.toast(p,"Wandering trader • Lumi → Clock");
                 if(e==0||e==1||e==4||e==7)advance(p);
             }
         }
@@ -164,16 +164,10 @@ final class Life {
         ItemStack it=new ItemStack(new Material[]{CYAN_STAINED_GLASS,LIME_STAINED_GLASS,ORANGE_STAINED_GLASS,RED_STAINED_GLASS}[mood]);
         var meta=it.getItemMeta();meta.setItemModel(new NamespacedKey("petcraft","lumi"+mood));it.setItemMeta(meta);r.spirit.setItemStack(it);
         if(r.face>=0&&mood>=2)h.toast(p,"Lumi feels "+moods[mood]+" • right-click for needs");
+        if(!r.flat&&r.match==null&&!r.mirror&&h.chosen(p)&&p.getInventory().getItem(6)!=null)
+            p.getInventory().setItem(6,h.item(p,ALLAY_SPAWN_EGG,"§bLumi • "+moods[mood]+" • missions","lumi"+mood));
         r.face=mood;
     }
-    if(mood==3&&h.t>=r.puff){
-        r.puff=h.t+900;
-        var delta=p.getLocation().add(0,.66,0).subtract(l).toVector().multiply(.1);
-        for(int i=0;i<10;i++)p.spawnParticle(Particle.FLAME,l.clone().add(delta.clone().multiply(i)),2,.04,.04,.04,0);
-        p.playSound(l,Sound.ENTITY_BLAZE_SHOOT,.17f,1.35f);
-    }
-    if(h.stat(p,"sanctuary")>0&&h.t%10==0)p.spawnParticle(h.stat(p,"moonfish")>0?Particle.NAUTILUS:Particle.GLOW,l,2,.17,.15,.17,0);
-    if(h.stat(p,"bond")>=5&&h.t%30==0)p.spawnParticle(Particle.END_ROD,l.clone().add(0,.25,0),1,0,0,0,0);
  }
  void houses(Player p,int page){
     Hop.Run r=h.users.get(p);

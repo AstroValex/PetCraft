@@ -46,9 +46,9 @@ final class RootWatch {
     if(h.t%40==0){
         if(until>0&&System.currentTimeMillis()>=until){
             until=0;h.getConfig().set("sillyUntil",0);h.dirty=true;
-            for(Mob m:h.village.animals.values())if("Dinnerbone".equals(m.getCustomName()))m.setCustomName(null);
+            for(Mob m:h.village.animals.values())if("Dinnerbone".equals(m.getCustomName())){m.setCustomName(null);h.models.getScoreboard().getTeam("pcTumble").removeEntry(m.getUniqueId().toString());}
         }
-        if(until>0)for(Mob m:h.village.animals.values())if((m.getEntityId()&1)==0)m.setCustomName("Dinnerbone");
+        if(until>0)for(Mob m:h.village.animals.values())if((m.getEntityId()&1)==0){m.setCustomNameVisible(false);h.models.getScoreboard().getTeam("pcTumble").addEntry(m.getUniqueId().toString());m.setCustomName("Dinnerbone");}
     }
     if(bar==null){
         if(h.t>=next&&h.t%200==0)start();

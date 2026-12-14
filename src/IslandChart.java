@@ -26,7 +26,7 @@ final class IslandChart extends MapRenderer {
         for(int u=0;u<128;u++)for(int v=0;v<128;v++){
             int x=(u-64)*5,z=(v-64)*5;
             double edge=Wilds.shore(x,z);
-            Color c=new Color(edge<0?0x183052:edge<6?0xefd69e:Wilds.vent(x,z)<35?0xb54a29:
+            Color c=new Color(edge<0?0x183052:edge<6?0xefd69e:Wilds.dunes(x,z)<36?0xffc671:Wilds.vent(x,z)<35?0xb54a29:
                 Wilds.falls(x,z)||Wilds.height(x,z)<98?0x398aca:Wilds.hub(x,z)<1?0xa0be62:hues[Wilds.area(x,z)]);
             if(edge>6&&Wilds.road(x,z))c=new Color(0xf8d69e);
             g.setColor(c);g.fillRect(u,v,1,1);
@@ -39,7 +39,7 @@ final class IslandChart extends MapRenderer {
             g.setColor(Color.WHITE);g.fillRect(x-1,z-1,3,3);
             tag(g,regions[i],labels[i][0],labels[i][1]);
         }
-        tag(g,"Woods",23,50);tag(g,"Glen",23,24);tag(g,"Depths",64,18);
+        tag(g,"Dunes",82,39);tag(g,"Woods",23,50);tag(g,"Glen",23,24);tag(g,"Depths",64,18);
         tag(g,"Great Tree",59,53);tag(g,"Pawball",32,65);
         tag(g,"Wheel",97,52);tag(g,"Cookie Chaos",103,62);tag(g,"Freeze Tag",101,77);
         tag(g,"Millpond",53,82);tag(g,"Sunwell",58,95);tag(g,"N",119,9);

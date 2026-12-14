@@ -93,17 +93,17 @@ class Scenario {
         }
         assert Long.bitCount(collection)==16;
         for(String pet:pets){
-            int ticks=cooldown(pet);assert meter(0,ticks)==20&&meter(ticks,ticks)==8;
+            int ticks=cooldown(pet);assert ticks>0&&ticks<=40;assert meter(0,ticks)==20&&meter(ticks,ticks)==8;
             for(int i=1;i<=ticks;i++)assert meter(i,ticks)<20&&meter(i,ticks)>=8&&meter(i,ticks)<=meter(i-1,ticks);
         }
         new Scenario().commands();
-        assert styles.length==59&&category.length==59&&dayReward(1,1)==0&&dayReward(1,2)==25;
+        assert styles.length==60&&category.length==60&&dayReward(1,1)==0&&dayReward(1,2)==25;
         assert unlock(23)==1&&unlock(24)==2&&unlock(25)==5&&unlock(26)==10&&unlock(47)==18;
-        for(int i=0;i<59;i++)for(int j=0;j<59;j++){
+        for(int i=0;i<60;i++)for(int j=0;j<60;j++){
             long mask=toggle(1L<<i,j);
             assert mask==(i==j?0:category[i]==category[j]?1L<<j:(1L<<j)|(1L<<i));
         }
-        System.out.println("All 3481 outfit pairs, daily claim and rarity gates passed");
+        System.out.println("All 3600 outfit pairs, daily claim and rarity gates passed");
         assert !won(2,2)&&won(3,2)&&won(0,3)&&resumeAt(70)==170;
         assert growth(1000,0)==0&&growth(1299,1000)==0&&growth(1300,1000)==1&&growth(1600,1000)==2;
         System.out.println("First to three, 60+40 tick restart and garden milestones passed");

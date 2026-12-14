@@ -17,7 +17,7 @@ final class Adventure {
  void step(Player p,int i,int value){
     h.put(p,"story."+i,value);
     p.playSound(p.getLocation(),Sound.BLOCK_AMETHYST_BLOCK_CHIME,1,.8f+value*.16f);
-    if(value>=totals[i])p.sendTitle("§aTask complete","Return to "+Hop.hosts[i],3,35,5);
+    if(value>=totals[i])p.sendTitle("§aTask complete","Return to "+Hop.hosts[i],5,110,12);
  }
  static long award(long current,int i){
     long first=1L<<(13+i);
@@ -57,7 +57,8 @@ final class Adventure {
         if(!available(p)||h.stat(p,"day."+i)==day())return;
         clear(r);h.put(p,"bellTrack",0);h.put(p,"storyTrack",i+1);r.mode=0;r.goal=null;
         if(i==4)h.put(p,"story.4",0);
-        p.sendTitle("§6"+titles[i],"§fRead the clues • search the landscape",3,35,5);
+        p.sendMessage("§6"+titles[i]+" §f"+hints[i]);
+        p.sendTitle("§6"+titles[i],"§fRead the clues • search the landscape",5,110,12);
     },"§f"+hints[i],"§aStart or resume");h.open(p);
  }
  static final String[] rituals={"Wake the old oak","The queen’s round","Spore chorus","Echo chamber","Avalanche bells","Orbit of Nyx","Lotus lullaby"};
@@ -87,7 +88,7 @@ final class Adventure {
  void bonus(Player p,int i){
     if(h.stat(p,"bells."+i)==day())return;
     h.put(p,"bells."+i,day());h.put(p,"bellTrack",0);h.earn(p,18);
-    p.sendTitle("§6"+tasks[i],"§a+18 Acorns",3,38,6);
+    p.sendTitle("§6"+tasks[i],"§a+18 Acorns",5,90,12);
  }
  void tick(Player p,Hop.Run r,Location l){
     int i=h.stat(p,"storyTrack")-1;

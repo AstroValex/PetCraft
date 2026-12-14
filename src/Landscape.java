@@ -895,13 +895,13 @@ final class Landscape {
         int xx=sites[i][0],zz=sites[i][1];double len=Math.hypot(xx,zz);
         int x=(int)Math.round(xx*106/len),z=(int)Math.round(zz*106/len);
         if(i==0){x=-119;z=-22;}if(i==5){x=127;z=54;}
-        if(i==6){x=54;z=99;}
+        if(i==6){x=54;z=99;}if(i==4){x=161;z=-126;}
         for(int j=-1;j<=1;j++){
             int u=x+(int)Math.round(zz*12*j/len),v=z-(int)Math.round(xx*12*j/len);
             if(Wilds.roadGap(u,v)<6)continue;
             int y=Wilds.height(u,v)-99,top=y+32-Math.abs(j)*10;
             if(i==3||i==4){
-                for(int q=y-10;q<top;q++)disc(u,q,v,Math.max(1,(top-q)/5),q>top-9?(i==3?AMETHYST_BLOCK:SNOW_BLOCK):i==3?DEEPSLATE:BLUE_ICE);
+                for(int q=y-10;q<top;q++)disc(u,q,v,Math.max(0,(top-q)/(i==4?4:5)),q>top-9?(i==3?AMETHYST_BLOCK:SNOW_BLOCK):i==3?DEEPSLATE:BLUE_ICE);
             }else{
                 box(u-1,y-9,v-1,u+1,top,v+1,Wilds.bark[i]);
                 for(int q=-4;q<=4;q++)disc(u,top+q,v,10-Math.abs(q),Wilds.crown[i]);
@@ -1007,19 +1007,101 @@ final class Landscape {
         b(x,0,29,CHERRY_STAIRS);
         for(int j:new int[]{-1,1}){b(x+j,0,29,FLOWERING_AZALEA_LEAVES);b(x+j,1,29,LANTERN);}
     }
-    // Inlaid arrows keep pointing east from every camera angle.
-    for(int x=17;x<=54;x+=12){
-        box(x-4,-1,24,x+3,-1,24,SEA_LANTERN);
-        for(int j=-3;j<=3;j++)b(x+4-Math.abs(j),-1,24+j,j==0?OCHRE_FROGLIGHT:ORANGE_CONCRETE);
+    // A continuous brass-edged promenade linking both courts and the piano.
+    for(int x=13;x<=122;x++){
+        int mid=x>=49?24:6+(int)Math.round(18*Wilds.smooth((x-15)/34.));
+        for(int off=-4;off<=4;off++){
+            int z=mid+off;
+            if(x<22&&z<9||x>=65&&x<=100&&Math.abs(off)<=1)continue;
+            int side=Math.abs(off);
+            b(x,-1,z,side==4?DARK_PRISMARINE:side==3?(x%6==0?SEA_LANTERN:CUT_COPPER):
+                (x/4+Math.floorDiv(off+2,3))%2==0?SMOOTH_SANDSTONE:BIRCH_PLANKS);
+        }
     }
-    for(int i=1;i<3;i++)for(int j=21;j>=17;j-=4)for(int k=-2;k<=2;k++)b(gx(i)+k,-1,j+Math.abs(k),SEA_LANTERN);
+    for(int i=1;i<3;i++){
+        int c=gx(i);
+        for(int z=15;z<=22;z++)for(int dx=-3;dx<=3;dx++)
+            b(c+dx,-1,z,Math.abs(dx)==3?(z%2==0?OCHRE_FROGLIGHT:DARK_PRISMARINE):
+                Math.abs(dx)==2?(i==1?ORANGE_TERRACOTTA:LIGHT_BLUE_TERRACOTTA):SMOOTH_SANDSTONE);
+        for(int d:new int[]{-1,1}){
+            int a=c+d*5;
+            box(a,0,19,a,3,19,STRIPPED_SPRUCE_LOG);
+            b(a,4,19,OCHRE_FROGLIGHT);
+            disc(a,5,19,2,i==1?CHERRY_LEAVES:FLOWERING_AZALEA_LEAVES);
+            for(int z=18;z<=20;z++)b(a+d,0,z,AZALEA_LEAVES);
+        }
+    }
     for(int i=1;i<3;i++){
         int X=gx(i)+4;box(X,0,16,X,1,16,DARK_PRISMARINE);b(X,2,16,TARGET);
     }
     for(int y=105;y<125;y++)disc(0,y,0,Math.max(3,(y-108)/2),y%6==0?CHERRY_LEAVES:DARK_OAK_LOG);
     hall();stadium();
     boutique();
+    for(int side:new int[]{-1,1})for(int off:new int[]{-18,-11,11,18}){
+        int x=-174+side*26,z=178+off;
+        box(x,0,z,x,6,z,OAK_LOG);
+        disc(x,6,z,3,OAK_LEAVES);disc(x,7,z,2,HONEYCOMB_BLOCK);
+        box(x,4,z+1,x,5,z+1,HONEYCOMB_BLOCK);b(x,3,z+1,BEEHIVE);
+        b(x,3,z+2,AIR);b(x+side,5,z,SHROOMLIGHT);
+    }
+    pyramid();
     plan=null;
+ }
+ void pyramid(){
+    int x=92,z=-122;
+    for(int j=0;j<16;j++){
+        int radius=15-j;
+        box(x-radius,j,z-radius,x+radius,j,z+radius,j==15?GOLD_BLOCK:j%4==3?CUT_SANDSTONE:SMOOTH_SANDSTONE);
+        for(int dx:new int[]{-radius,radius})for(int dz:new int[]{-radius,radius})
+            b(x+dx,j,z+dz,j%4==3?OCHRE_FROGLIGHT:CHISELED_SANDSTONE);
+    }
+    box(x-2,0,z+8,x+2,4,z+15,AIR);
+    box(x-2,4,z+8,x+2,4,z+10,SHROOMLIGHT);
+    for(int v=8;v<=25;v++)for(int u=-2;u<=2;u++)b(x+u,-1,z+v,Math.abs(u)==2?RED_SANDSTONE:CUT_SANDSTONE);
+    b(x,0,z+13,LECTERN);
+    for(int d:new int[]{-1,1}){
+        int a=x+d*5;
+        box(a,0,z+16,a,5,z+16,CHISELED_SANDSTONE);b(a,6,z+16,OCHRE_FROGLIGHT);
+        disc(a,7,z+16,1,CUT_SANDSTONE);
+        disc(x+20*d,-1,z+5,4,CUT_SANDSTONE);disc(x+20*d,-1,z+5,3,WATER);
+        box(x+20*d,-2,z+2,x+20*d,-2,z+8,PRISMARINE);
+        int palm=x+18*d;
+        box(palm,0,z+9,palm,5,z+9,JUNGLE_LOG);
+        for(int i=-4;i<=4;i++){
+            b(palm+i,7-Math.abs(i)/2,z+9,JUNGLE_LEAVES);
+            b(palm,7-Math.abs(i)/2,z+9+i,JUNGLE_LEAVES);
+        }
+        b(palm,6,z+9,SHROOMLIGHT);
+    }
+    // Sun seals on the north ridge and both oasis banks.
+    for(int[] p:Wilds.seals){
+        int a=p[0],c=p[1];disc(a,-1,c,2,RED_SANDSTONE);
+        b(a,0,c,CHISELED_SANDSTONE);b(a,1,c,LODESTONE);
+        for(int side:new int[]{-1,1})b(a+side,0,c,LANTERN);
+    }
+    // Carve a perfect maze on a 9 by 9 grid with two-block passages.
+    boolean[][] open=new boolean[19][19];
+    var stack=new ArrayDeque<int[]>();stack.push(new int[]{1,1});open[1][1]=true;
+    Random rng=new Random(351);
+    while(!stack.isEmpty()){
+        int[] cur=stack.peek();int a=cur[0],c=cur[1];
+        int start=rng.nextInt(4);boolean moved=false;
+        for(int j=0;j<4;j++){
+            int u=Wilds.rx((j+start)%4,1,0),v=Wilds.rz((j+start)%4,1,0);
+            int i=a+2*u,k=c+2*v;
+            if(i<1||k<1||i>17||k>17||open[i][k])continue;
+            open[i][k]=open[a+u][c+v]=true;stack.push(new int[]{i,k});moved=true;break;
+        }
+        if(!moved)stack.pop();
+    }
+    Material[] panes={CYAN_STAINED_GLASS,PURPLE_STAINED_GLASS,MAGENTA_STAINED_GLASS,ORANGE_STAINED_GLASS};
+    for(int i=0;i<19;i++)for(int j=0;j<19;j++){
+        int a=x-18+i*2,c=z-18+j*2;
+        Material base=i==17&&j==17?GOLD_BLOCK:i==1&&j==1?DIAMOND_BLOCK:POLISHED_BLACKSTONE;
+        box(a,-13,c,a+1,-13,c+1,base);
+        box(a,-12,c,a+1,-9,c+1,open[i][j]?AIR:panes[(i/5+j/5)%4]);
+        box(a,-8,c,a+1,-8,c+1,(i+j)%3==0?SEA_LANTERN:CHISELED_SANDSTONE);
+    }
  }
  void sanctuary(){
     b(-6,2,-5,AMETHYST_BLOCK);
