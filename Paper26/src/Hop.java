@@ -64,7 +64,7 @@ public class Hop extends JavaPlugin implements Listener {
     Archive.Hunt hunt;
     int rotation,collection,cursor; Nest.Change undo; TextDisplay needs; Interaction lumi; ItemDisplay spirit; int face=-1,puff; UUID dressingHome;
     int festival=-1,steps,jumpAt,lastKey;
-    boolean personal,confirmBuy;int song,shopPage,dev,tab,recharge=80;java.math.BigInteger testWear;String kind="RABBIT";int preview=-1,angle,ready,hop=-20,mode,queued=-1,edit,page,delay;
+    boolean personal,confirmBuy;int song,shopPage,dev,tab,recharge=80;java.math.BigInteger testWear;String kind="RABBIT";int testColor=-1,preview=-1,angle,ready,hop=-20,mode,queued=-1,edit,page,delay;
     Rig sample=new Rig();Location returnTo;int selection,quote=-1,quoteUntil;
     TextDisplay bubble;int expiry;Set<UUID> readers=Set.of();
     final Map<Entity,Integer> controls=new HashMap<>();
@@ -99,7 +99,7 @@ public class Hop extends JavaPlugin implements Listener {
  }
  void put(Player p,String name,Object value){getConfig().set(k(p)+name,value);dirty=true;}
  boolean chosen(Player p){return getConfig().contains(k(p)+"species");}
- int tone(Player p,Run r){return r.preview>=0?r.preview:stat(p,"color");}
+ int tone(Player p,Run r){return r.preview>=0?r.preview:r.dev>0&&r.testColor>=0?r.testColor:stat(p,"color");}
  boolean dirty;
  void removePet(Run r){
     if(r.avatar!=null){r.avatar.remove();r.avatar=null;}
@@ -212,7 +212,7 @@ public class Hop extends JavaPlugin implements Listener {
     removePet(r);
     Location l=body(p);
     r.resting=r.seat!=null;
-    var wear=worn(p);
+    var wear=chosen(p)?worn(p):java.math.BigInteger.ZERO;
     if(r.mirror&&r.tryOn>=0&&!wear.testBit(r.tryOn))wear=toggle(wear,r.tryOn);
     int i=Math.max(0,Math.min(tone(p,r),colorsFor(r.kind).length-1));
     String[] slots={String.valueOf(i),"stand","","","","",""};
@@ -274,7 +274,7 @@ public class Hop extends JavaPlugin implements Listener {
         carry=Entity.class.getMethod("teleport",Location.class,flags.getClass());
     }catch(ReflectiveOperationException ignored){carry=null;}
  }
- double zoom(Player p,Run r){return r.mirror?(chosen(p)?(r.grid?.80:1.08):1.55):1;}
+ double zoom(Player p,Run r){return r.mirror?(chosen(p)?(r.grid?.80:1.08):1.55):(r.kind.equals("RABBIT")?.86:1);}
  // Paper exposes body yaw separately from look direction. The compile API is Spigot.
  java.lang.reflect.Method torso;
  void face(LivingEntity mob,float yaw){
@@ -311,11 +311,26 @@ public class Hop extends JavaPlugin implements Listener {
             ?p.getHeight():r.seatHeight;
     }
     boolean running=p.isSprinting();
+    boolean hopper=r.kind.equals("RABBIT")||r.kind.equals("FROG");
     String next="stand";
-    if(r.resting||r.ride>=0)next="sit";
-    else if(!r.mirror&&!p.isOnGround())next="jump";
-    else if(!r.mirror&&r.walking){
-        next=(running?"run":"step")+((r.stride++/(running?2:3))%2==0?"L":"R");
+    float bob=0f,squash=1f;
+    if(r.resting||r.ride>=0){next="sit";squash=hopper?.88f:1f;}
+    else if(!r.mirror){
+        if(p.isSneaking()){next="sit";squash=hopper?.78f:.89f;}
+        else if(!p.isOnGround()){next="jump";squash=hopper?1.04f:1f;}
+        else if(r.walking){
+            if(hopper){
+                int period=running?8:12;
+                float phase=(r.stride++%period)/(float)period;
+                float arc=(float)Math.sin(Math.PI*phase);
+                bob=arc*(r.kind.equals("RABBIT")?(running?.19f:.13f):(running?.14f:.10f));
+                squash=.86f+.18f*arc;
+                next=phase<.17f||phase>.83f?"sit":"jump";
+            }else next=(running?"run":"step")+((r.stride++/(running?2:3))%2==0?"L":"R");
+        }else{
+            r.stride=0;
+            if(hopper)squash=.96f+(float)Math.sin(t*.13)*.018f;
+        }
     }
     if(!next.equals(r.frame)){d.setItemStack(r.frames.get(next));r.frame=next;}
     var tr=d.getTransformation();
@@ -323,13 +338,15 @@ public class Hop extends JavaPlugin implements Listener {
     float yaw=(float)Math.toRadians(-pose.getYaw());
     var rotation=new org.joml.Quaternionf().rotationY(yaw);
     if(QuaternionCompat.dot(rotation,tr.getLeftRotation())<0)QuaternionCompat.scale(rotation,-1f);
-    float height=-(float)lift;
-    if(Math.abs(tr.getTranslation().y-height)>.0001||tr.getScale().x!=size||
+    float height=-(float)lift+bob;
+    float sy=size*squash,sx=size*(1f+(1f-squash)*.18f);
+    if(Math.abs(tr.getTranslation().y-height)>.0001||Math.abs(tr.getScale().x-sx)>.0001||
+       Math.abs(tr.getScale().y-sy)>.0001||Math.abs(tr.getScale().z-sx)>.0001||
        QuaternionCompat.dot(tr.getLeftRotation(),rotation)<.9999999f||tr.getRightRotation().w==1f){
         tr.getTranslation().set(0,height,0);
         tr.getLeftRotation().set(rotation);
         tr.getRightRotation().rotationY((float)Math.PI);
-        tr.getScale().set(size);
+        tr.getScale().set(sx,sy,sx);
         d.setInterpolationDelay(0);d.setTransformation(tr);
     }
     if(r.mob!=null){r.mob.teleport(pose);face(r.mob,pose.getYaw());}
@@ -841,10 +858,14 @@ public class Hop extends JavaPlugin implements Listener {
     button(p,18,ARROW,"§fChange animal",()->choose(p));
     if(r.preview>=0)button(p,24,LIME_DYE,"§aConfirm "+r.kind+" • "+labels[r.preview],()->{
         if(chosen(p)||r.preview<0)return;
-        put(p,"species",r.kind);put(p,"color",r.preview);put(p,"acorns",25);put(p,"owned",16);
-        put(p,"door",getConfig().getInt("nextDoor"));getConfig().set("nextDoor",stat(p,"door")+1);
+        put(p,"species",r.kind);put(p,"color",r.preview);
+        if(stat(p,"petInitialized")==0){
+            put(p,"acorns",25);put(p,"owned",16);
+            put(p,"door",getConfig().getInt("nextDoor"));getConfig().set("nextDoor",stat(p,"door")+1);
+        }
+        put(p,"petInitialized",1);
         saveConfig();lobby(p);p.sendTitle("§6The Great Tree","Compass → Rooms • #"+commons.number(p),8,68,8);
-    },"§cPermanent animal and color","§7Accessories can change anytime");
+    },"§cAnimal selection is permanent unless staff reset it","§7Change color later with /pet recolor");
     button(p,4,REDSTONE_TORCH,r.preview<0?"§ePick a color":"§a"+r.kind+" • "+labels[r.preview],()->colors(p),"§7Only Confirm saves your choice");
     if(r.preview>=0)thumbnail(p,4,r.kind,r.preview);
     open(p);
@@ -1637,7 +1658,50 @@ public class Hop extends JavaPlugin implements Listener {
     r.surveying=true;p.setAllowFlight(true);p.setFlying(true);p.setFlySpeed(speed*.10f);
     toast(p,"Flight "+speed+"/5 • /pet fly off");
  }
+ int colorIndex(String kind,String value){
+    String[] names=colorsFor(kind);
+    try{int n=Integer.parseInt(value)-1;return n>=0&&n<names.length?n:-1;}
+    catch(NumberFormatException ignored){}
+    for(int i=0;i<names.length;i++)if(names[i].equalsIgnoreCase(value))return i;
+    return -1;
+ }
+ void listColors(CommandSender sender,String kind,String command){
+    String[] names=colorsFor(kind);
+    sender.sendMessage("§e"+kind+" colors:");
+    for(int i=0;i<names.length;i++)sender.sendMessage("§f"+(i+1)+". "+names[i]);
+    sender.sendMessage("§7"+command+" <number>");
+ }
+ void resetPet(Player p){
+    Run r=users.get(p);
+    if(chosen(p))put(p,"petInitialized",1);
+    arcade.cancel(p);r.dev=0;r.testColor=-1;r.testWear=null;
+    // Only avatar selection is cleared. Never clear the profile, room, or inventory backup.
+    put(p,"species",null);put(p,"color",null);
+    r.kind="RABBIT";r.preview=-1;r.spinStart=-1;r.pickerTicket++;
+    lobby(p);saveConfig();choose(p);
+    p.sendMessage("§aPet selection reset. Progress, room, Acorns and outfits are safe.");
+ }
  public boolean onCommand(CommandSender sender,Command c,String label,String[] args){
+    if(args.length>0&&args[0].equalsIgnoreCase("animals")){
+        for(int i=0;i<pets.length;i++)sender.sendMessage("§e"+pets[i]+" §7• "+abilities[i]+" • "+String.join(", ",colorsFor(pets[i])));
+        return true;
+    }
+    if(args.length>0&&args[0].equalsIgnoreCase("reset")){
+        if(!(sender instanceof Player who?designer(who):sender.isOp())){sender.sendMessage("§cOnly staff can reset an animal.");return true;}
+        Player target=args.length==1&&sender instanceof Player self?self:args.length==2?Bukkit.getPlayerExact(args[1]):null;
+        if(target==null||!users.containsKey(target)){sender.sendMessage("§e/pet reset [online player]");return true;}
+        resetPet(target);if(sender!=target)sender.sendMessage("§aPet selector reopened for "+target.getName());return true;
+    }
+    if(args.length>0&&args[0].equalsIgnoreCase("recolor")&&sender instanceof Player p&&users.containsKey(p)){
+        Run r=users.get(p);
+        if(!chosen(p)||r.match!=null||r.ride>=0||r.mirror){p.sendMessage("§eChoose an animal or leave the game and fitting room first.");return true;}
+        String kind=r.dev>0?r.kind:getConfig().getString(k(p)+"species","RABBIT");
+        if(args.length==1){listColors(p,kind,"/pet recolor");return true;}
+        int n=colorIndex(kind,String.join(" ",Arrays.copyOfRange(args,1,args.length)));
+        if(n<0){listColors(p,kind,"/pet recolor");return true;}
+        if(r.dev>0)r.testColor=n;else{put(p,"color",n);saveConfig();}
+        pet(p,r);p.sendMessage("§a"+kind+" • "+colorsFor(kind)[n]);return true;
+    }
     if(args.length>0&&Set.of("season","defend","dev","fly").contains(args[0].toLowerCase(Locale.ROOT))&&!(sender instanceof Player who?designer(who):sender.isOp())){
         sender.sendMessage("§cRequires an operator or the authenticated snqpe account on an online-mode server.");return true;
     }
@@ -1662,10 +1726,13 @@ public class Hop extends JavaPlugin implements Listener {
         if(args[0].equalsIgnoreCase("dev")&&designer(p)){
             Run r=users.get(p);
             if(!chosen(p)||r.match!=null||r.mirror){p.sendMessage("Leave the match or wardrobe and choose your animal first.");return true;}
-            if(args.length>1&&args[1].equalsIgnoreCase("off")){r.dev=0;restoreSpecies(p,r);}
-            else if(args.length==2&&Arrays.asList(pets).contains(args[1].toUpperCase(Locale.ROOT))){
+            if(args.length>1&&args[1].equalsIgnoreCase("off")){r.dev=0;r.testColor=-1;restoreSpecies(p,r);}
+            else if(args.length>=2&&Arrays.asList(pets).contains(args[1].toUpperCase(Locale.ROOT))){
+                String species=args[1].toUpperCase(Locale.ROOT);
+                int color=args.length>2?colorIndex(species,String.join(" ",Arrays.copyOfRange(args,2,args.length))):0;
+                if(color<0){listColors(p,species,"/pet dev "+species);return true;}
                 if(r.dev==0){r.testWear=worn(p);r.dev=10;}
-                r.kind=args[1].toUpperCase(Locale.ROOT);put(p,"showAnimal",1);r.clipped=false;p.sendMessage("§aModel visible • F5 for third person • /pet view to hide");
+                r.kind=species;r.testColor=color;put(p,"showAnimal",1);r.clipped=false;p.sendMessage("§aModel visible • F5 for third person • /pet view to hide");
             }
             else{
                 int level=10;
@@ -1680,7 +1747,7 @@ public class Hop extends JavaPlugin implements Listener {
     if(args.length==1&&args[0].equalsIgnoreCase("defend")){
         sender.sendMessage(watch.start()?"Heartwood defense started":"Requires a chosen animal near the plaza and no active event or curse");return true;
     }
-    if(args.length>0){sender.sendMessage("§eUse /pet, /pet view or /pet pack. Staff commands include /pet defend and /pet season blossom.");return true;}
+    if(args.length>0){sender.sendMessage("§eUse /pet, /pet animals, /pet recolor, /pet view or /pet pack. Staff: /pet reset, /pet dev <animal> [color].");return true;}
     if(sender instanceof Player p&&users.containsKey(p))book(p);return true;
  }
  void tick(){
