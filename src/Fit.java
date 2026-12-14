@@ -8,7 +8,7 @@ final class Fit {
     }
     double eyewear(String species){
         return switch(species){
-            case "RABBIT","CHICKEN"->.91;
+            case "RABBIT"->.91;case "CHICKEN"->.99;
             case "FOX","PIG"->.95;
             case "CAT"->.99;case "FROG"->.94;
             case "WOLF"->.92;
@@ -25,8 +25,8 @@ final class Fit {
     }
     double lenses(String species){
         return face-switch(species){
-            case "WOLF" -> .089; case "CAT" -> -.022; case "FOX" -> .026;
-            case "PIG" -> -.021;case "RABBIT" -> .012; case "CHICKEN" -> .021; case "FROG" -> .02; default -> .03;
+            case "WOLF" -> .089; case "CAT" -> -.022; case "FOX" -> .003;
+            case "PIG" -> -.021;case "RABBIT" -> .012; case "CHICKEN" -> .004; case "FROG" -> .02; default -> .03;
         };
     }
     Fit pose(String species,boolean seated){
@@ -43,7 +43,7 @@ final class Fit {
     }
     record Anchor(double x,double y,double z,double scale){}
     Anchor anchor(String kind,boolean seated,int style,boolean coat){
-        double rear=seated&&kind.equals("FOX")?-.105:seated&&kind.equals("CAT")?-.073:kind.equals("CHICKEN")?-.013:-.037;
+        double rear=seated&&kind.equals("FOX")?-.105:seated&&kind.equals("CAT")?-.073:kind.equals("CHICKEN")?0:-.037;
         return switch(Hop.category[style]){
             case 0->new Anchor(0,brim(kind,style),headZ,hat*(style==7?1.16:1.02));
             case 1->new Anchor(0,eye-.004,lenses(kind),eyewear(kind));
@@ -65,10 +65,10 @@ final class Fit {
             // brim height, lens plane, eye line, torso top, brim size, head center, wing size
             case "FROG"    -> new Fit(.564,.335,.462,.443,.49,.123,.57);
             case "RABBIT"  -> new Fit(.563,.352,.466,.408,.30,.212,.47);
-            case "FOX"     -> new Fit(.459,.481,.363,.405,.335,.325,.49);
+            case "FOX"     -> new Fit(.368,.318,.253,.419,.335,.195,.49);
             case "WOLF"    -> new Fit(.542,.481,.446,.503,.348,.31,.56);
             case "CAT"     -> new Fit(.435,.462,.355,.379,.266,.324,.45);
-            case "CHICKEN" -> new Fit(.681,.307,.571,.461,.249,.184,.39);
+            case "CHICKEN" -> new Fit(.688,.289,.586,.509,.229,.183,.39);
             case "PIG"     -> new Fit(.567,.564,.421,.55,.385,.384,.64);
             default -> throw new IllegalArgumentException(kind);
         };

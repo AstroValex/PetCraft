@@ -9,13 +9,13 @@ import static hop.Hop.*;
 final class Nest {
  final Hop h;
  Nest(Hop plugin){h=plugin;}
- static final String[] groups={"Living room","Tables & desks","Kitchen","Bedroom","Rugs","Paintings","Plants","Lighting","Music & collections","Keepsakes","Toys & plush","Little details"};
+ static final String[] groups={"Living room","Tables & desks","Kitchen","Bedroom","Rugs","Wall gallery","Plants","Lighting","Music & collections","Keepsakes","Toys & plush","Little details"};
  static final int[][] catalog={
     {84,13,89,0,12,14,15,16,17,18,19,1,40,44},
     {87,88,4,28,29,30,31,32,33,34,35,42,43},
     {90,91,36,37,38,39,10},{20,6,21,22,23,24,25,26,27,41},
-    {85,86,2,60,61,62,63,64,65,66,67,111,112,113},{92,93,94},{95,96,52,53,54,3,55,56,57,58,59},
-    {5,8,45,46,47,48,49,50,51},{76,77,9,79,80,7,78,81,82},
+    {85,86,2,60,61,62,63,64,65,66,67,111,112,113},{92,93,94,119,120,121,122,123,124},{95,96,52,53,54,3,55,56,57,58,59},
+    {5,8,45,46,47,48,49,50,51,125,126,127},{76,77,9,79,80,7,78,81,82},
     {68,69,70,71,72,73,74,75,83,11},
     {97,98,99,100,101,102,103,104,105,106,107,108,109,110},{114,115,116,117,118}};
  static int cycle(int pos,int delta,int count){return Math.floorMod(pos+delta,count);}
@@ -37,7 +37,7 @@ final class Nest {
         bag.setItem(3,h.item(p,CLOCK,"§6Undo last edit",null));
     }
     bag.setItem(5,h.item(p,BUNDLE,"§dMy outfit",null));
-    bag.setItem(6,h.item(p,ALLAY_SPAWN_EGG,"§bLumi",null));
+    h.life.shortcut(p);
     bag.setItem(7,h.item(p,NAME_TAG,"§eFriends",null));
     bag.setItem(8,h.item(p,OAK_DOOR,"§6Leave home",null));
  }
@@ -70,7 +70,7 @@ final class Nest {
     else if(slot==1&&h.builder(p)){h.aimDecor(p,true);return true;}
     else if(slot==3&&h.builder(p))undo(p);
     else if(slot==5)h.studio(p,true);
-    else if(slot==6)h.life.menu(p);
+
     else if(slot==7)h.social(p);
     else if(slot==8)h.lobby(p);
     else return false;
@@ -78,9 +78,10 @@ final class Nest {
  }
  static final Material[] fish={ORANGE_CONCRETE,CYAN_CONCRETE,YELLOW_CONCRETE,LIGHT_BLUE_CONCRETE,BLUE_CONCRETE,RED_CONCRETE,MAGENTA_CONCRETE,WHITE_CONCRETE};
  static int index(Material m){return Arrays.asList(blocks).indexOf(m);}
- static boolean switchable(Material m){int n=index(m);return n==118||n==89||n==90||n==91||n==5||n==8||n>=44&&n<52;}
+ static boolean switchable(Material m){int n=index(m);return n>=119&&n<=121||n>=125||n==118||n==89||n==90||n==91||n==5||n==8||n>=44&&n<52;}
  static boolean plant(Material m){int n=index(m);return m==MOSS_BLOCK||n>=52&&n<60;}
  static double height(int i){
+    if(i>=119)return i>=125?.41:i>=122?1.95:.9;
     if(i>=111&&i<=113)return .029;
     if(i>=97)return new double[]{.66,.785,.704,.66,.65,.66,.58,.565,.71,.52,.729,.11,.571,.503,0,0,0,.218,.364,.372,.631,.575}[i-97];
     if(i>=84)return switch(i){
@@ -181,13 +182,13 @@ final class Nest {
     h.button(p,18,ARROW,"§fBack",()->menu(p));
     h.button(p,22,GOLD_NUGGET,"§6"+h.stat(p,"acorns")+" Acorns • Level "+Plaza.level(h.stat(p,"xp")),()->browse(p,group));h.open(p);
  }
- static final Material[] floors={OAK_PLANKS,CHERRY_PLANKS,DARK_OAK_PLANKS,BIRCH_PLANKS,DARK_PRISMARINE,SPRUCE_PLANKS};
- static final Material[] walls={SMOOTH_SANDSTONE,PINK_TERRACOTTA,LIGHT_BLUE_TERRACOTTA,CALCITE,WARPED_PLANKS,BOOKSHELF};
+ static final Material[] floors={OAK_PLANKS,CHERRY_PLANKS,DARK_OAK_PLANKS,BIRCH_PLANKS,DARK_PRISMARINE,SPRUCE_PLANKS,BAMBOO_MOSAIC,POLISHED_ANDESITE,QUARTZ_BRICKS};
+ static final Material[] walls={SMOOTH_SANDSTONE,PINK_TERRACOTTA,LIGHT_BLUE_TERRACOTTA,CALCITE,WARPED_PLANKS,BOOKSHELF,WHITE_TERRACOTTA,MUD_BRICKS,PALE_OAK_PLANKS};
  void finishes(Player p){
     h.begin(p,"Floor • top / Walls • bottom");
     for(int row=0;row<2;row++)for(int i=0;i<floors.length;i++){
         int n=i;String key=row==0?"floor":"wall";Material m=(row==0?floors:walls)[i];
-        h.button(p,1+i+9*row,m,"§e"+key+" • "+m.name().replace('_',' '),()->{
+        h.button(p,i+9*row,m,"§e"+key+" • "+m.name().replace('_',' '),()->{
             if(!h.builder(p))return;
             Hop.Run r=h.users.get(p);Player host=Bukkit.getPlayer(r.home);if(host==null)return;
             h.put(host,"finish."+key,n);
@@ -208,9 +209,9 @@ final class Nest {
         }
     }
  }
- static boolean painting(int i){return i>=92&&i<=94;}
+ static boolean painting(int i){return i>=92&&i<=94||i>=119&&i<=124;}
  static boolean rug(int i){return i>=111&&i<=113|| i==85||i==86||i==2||i>=60&&i<=67;}
- static boolean small(int i){return toy(i)||i>=114|| i==95||i==96||i==77||i==79||i==68||i>=55&&i<=59;}
+ static boolean small(int i){return toy(i)||i>=114&&!painting(i)|| i==95||i==96||i==77||i==79||i==68||i>=55&&i<=59;}
  static boolean surface(int i){return i==4||i==87||i==88||i>=28&&i<=37||i==41||i==42;}
  static int span(int i,int turn,boolean x){
     boolean longAxis=x==((turn&1)==0);
@@ -244,9 +245,52 @@ final class Nest {
     if(!(Math.abs(u)==8&&v>=25&&v<=33||v==24&&Math.abs(u)>1&&Math.abs(u)<=7))return -1;
     return (4+b.getY()-167)*1000+v*20+u+8;
  }
+ static int[] footprint(int id,int i){
+    if(i<122||i>124)return new int[]{id};
+    int u=id%20-8,v=id%1000/20;
+    if(id>=7000||(v==24?Math.abs(u)<3||Math.abs(u)>6:v<26||v>32))return new int[0];
+    int gap=v==24?1:20;
+    return new int[]{id-gap,id,id+gap,id+1000-gap,id+1000,id+1000+gap};
+ }
+ int wallCover(Hop.Run r,int id){
+    if(id<4000)return -1;
+    for(var e:r.decor.cells.entrySet())if(e.getKey()>=4000)
+        for(int cell:footprint(e.getKey(),index(e.getValue().tile)))if(id==cell)return e.getKey();
+    return -1;
+ }
+ boolean space(Hop.Run r,int id,int i){
+    int[] cells=footprint(id,i);
+    for(int c:cells)if(wallCover(r,c)>=0)return false;
+    return cells.length>0;
+ }
  void frame(Hop.Rig a,Location l,Material m,int side,int u,int v){
     int turn=side+(v==24?0:u>0?1:3);
     l.setYaw(turn*90);l.add(l.getDirection().multiply(.51));
+    int i=index(m);
+    if(i>=119&&i<=121){
+        Material trim=i==119?CUT_COPPER:i==120?DARK_PRISMARINE:POLISHED_BLACKSTONE;
+        a.add(l,trim,0,.20,.05,.26,.56,.1);
+        a.add(l,trim,0,.72,.2,.08,.08,.4);
+        for(double y:new double[]{.24,.65})a.add(l,trim,0,y,.36,.38,.07,.38);
+        a.add(l,a.stage==1?GRAY_STAINED_GLASS:i==119?OCHRE_FROGLIGHT:i==120?SEA_LANTERN:PEARLESCENT_FROGLIGHT,0,.31,.36,.29,.34,.29);
+        for(int sign:new int[]{-1,1})a.add(l,GOLD_BLOCK,.15*sign,.31,.5,.025,.34,.025);
+        if(a.stage!=1)for(BlockDisplay d:a.parts)d.setBrightness(new Display.Brightness(15,15));
+        return;
+    }
+    if(i>=122&&i<=124){
+        int k=i-122;
+        a.add(l,DARK_OAK_PLANKS,0,.035,0,2.94,1.93,.08);
+        a.add(l,BIRCH_PLANKS,0,.10,.05,2.82,1.8,.025);
+        a.add(l,new Material[]{LIGHT_BLUE_CONCRETE,BLUE_TERRACOTTA,PINK_TERRACOTTA}[k],0,.17,.075,2.68,1.66,.028);
+        a.add(l,k==2?ORANGE_CONCRETE:END_STONE,.65-k*.6,1.29,.105,.32,.32,.025);
+        for(int j=-6;j<=6;j++){
+            double x=j*.20,y=.48+.33*Math.cos(j*.85+k)+.08*Math.sin(j*3);
+            a.add(l,k==2?RED_TERRACOTTA:DARK_PRISMARINE,x,.17,.13,.201,y+.24,.03);
+            if(k==1)a.add(l,SNOW_BLOCK,x,y+.30,.155,.201,.12,.027);
+            a.add(l,k==0?CYAN_CONCRETE:k==1?SPRUCE_PLANKS:BROWN_TERRACOTTA,x,.17,.19,.201,.17+.11*Math.cos(j*.65),.03);
+        }
+        return;
+    }
     a.add(l,DARK_OAK_PLANKS,0,.025,0,.95,.95,.07);
     a.add(l,BIRCH_PLANKS,0,.072,.041,.86,.856,.02);
     int theme=index(m)-92;
@@ -405,6 +449,73 @@ final class Nest {
  }
  boolean model(Hop.Rig a,Location l,Material m){
     int i=index(m);
+    if(i>=125){
+        a.add(l,POLISHED_BLACKSTONE,0,0,0,.49,.04,.37);
+        a.add(l,GOLD_BLOCK,0,.04,0,.46,.015,.34);
+        for(int j=-1;j<=1;j++){
+            if(i==125&&j!=0)continue;
+            double x=j*.135,y=.26-.055*Math.abs(j)+.024*j,z=j==0?-.065:.05;
+            a.add(l,i==125?BIRCH_PLANKS:i==126?RED_TERRACOTTA:LIGHT_BLUE_CONCRETE,x,.055,z,.113,y-.055,.113);
+            a.add(l,BLACK_CONCRETE,x,y,z,.018,.052,.018);
+            if(a.stage!=1)a.add(l,i==127?SEA_LANTERN:SHROOMLIGHT,x,y+.03,z,.052,.094,.052);
+        }
+        if(a.stage!=1)for(BlockDisplay d:a.parts)d.setBrightness(new Display.Brightness(15,15));
+        return true;
+    }
+    if(i>=36&&i<=39){
+        boolean bake=i==39,cook=i>=38;
+        Material wood=bake?CUT_COPPER:i==38?POLISHED_BLACKSTONE:i==37?STRIPPED_OAK_LOG:SPRUCE_PLANKS;
+        a.add(l,DARK_OAK_PLANKS,0,0,0,.8,.09,.68);
+        a.add(l,wood,0,.09,0,.94,.68,.82);
+        a.add(l,SMOOTH_QUARTZ,0,.77,0,.97,.075,.87);
+        if(!cook){
+            for(int j:new int[]{-1,1}){
+                a.add(l,i==37?BIRCH_PLANKS:STRIPPED_SPRUCE_LOG,j*.216,.134,.43,.403,.58,.045);
+                a.add(l,GOLD_BLOCK,j*.064,.48,.47,.034,.14,.043);
+            }
+        }else{
+            a.add(l,BLACK_CONCRETE,0,.16,.42,.76,.42,.036);
+            a.add(l,bake?ORANGE_TERRACOTTA:GRAY_CONCRETE,0,.21,.45,.62,.30,.03);
+            for(int j=-1;j<=1;j++){
+                a.add(l,bake?HONEYCOMB_BLOCK:POLISHED_BLACKSTONE,j*.17,.23,.473,.135,bake?.12:.036,.026);
+                a.add(l,GOLD_BLOCK,j*.26,.67,.44,.083,.08,.06);
+            }
+            a.add(l,IRON_BLOCK,0,.55,.48,.78,.045,.065);
+            if(!bake)for(int x:new int[]{-1,1})for(int z:new int[]{-1,1}){
+                a.add(l,BLACK_CONCRETE,x*.23,.845,z*.195,.31,.018,.29);
+                a.add(l,GRAY_CONCRETE,x*.23,.863,z*.195,.19,.014,.17);
+            }
+        }
+        return true;
+    }
+    if(i==81){
+        for(int j=0;j<5;j++)for(int sign:new int[]{-1,1}){
+            a.add(l,DARK_OAK_PLANKS,sign*(.32-j*.063),j*.096,.21-j*.042,.083,.12,.095);
+            if(sign==1)a.add(l,SPRUCE_PLANKS,0,j*.096,-.32+j*.064,.087,.12,.11);
+        }
+        a.add(l,CUT_COPPER,0,.48,0,.22,.20,.2);
+        for(int j=0;j<8;j++){
+            double d=.116+j*.014;
+            a.add(l,j%3==0||j==7?GOLD_BLOCK:DARK_PRISMARINE,0,.53+j*.035,.35-j*.10,d,d,.11);
+        }
+        a.add(l,LIGHT_BLUE_STAINED_GLASS,0,.798,-.42,.166,.166,.04);
+        return true;
+    }
+    if(i==82){
+        a.add(l,DARK_OAK_PLANKS,0,0,0,.82,.09,.37);
+        a.add(l,CUT_COPPER,0,.09,0,.94,.87,.085);
+        a.add(l,BLUE_TERRACOTTA,0,.135,.055,.86,.78,.034);
+        double last=.48;
+        for(int j=0;j<7;j++){
+            double x=(j-3)*.113,y=.49+.19*Math.sin(j*1.5);
+            if(j>0){
+                a.add(l,BIRCH_PLANKS,x-.058,last,.09,.12,.014,.02);
+                a.add(l,BIRCH_PLANKS,x,Math.min(last,y),.09,.014,Math.abs(last-y)+.01,.02);
+            }
+            a.add(l,j%2==0?SEA_LANTERN:GOLD_BLOCK,x,y-.026,.115,.058,.058,.025);last=y;
+        }
+        return true;
+    }
     if(toy(i)||i>=114){collectible(a,l,i);return true;}
     if(rug(i)){
         double depth=a.legacyMat?.96:span(i,0,false)==1?2.94:.96;
@@ -818,11 +929,19 @@ final class Nest {
     if(i==40){h.book(p);return true;}
     if(i==41){h.studio(p,true);return true;}
     if(i==42){h.map(p);return true;}
-    if(i>=36&&i<=39||i==10){h.life.menu(p);return true;}
+    if(i==38||i==39){
+        p.playSound(l,Sound.BLOCK_FURNACE_FIRE_CRACKLE,.8f,1.2f);
+        if(h.stat(p,"hungry")>=60){h.put(p,"hungry",0);h.toast(p,i==38?"Lumi enjoyed warm porridge":"Lumi enjoyed a fresh roll");}
+        else h.toast(p,"Lumi is full");return true;
+    }
+    if(i==36||i==37||i==10){h.life.menu(p);return true;}
     if(i>=69&&i<=75){h.toast(p,Wilds.names[i-69]+" • "+Adventure.titles[i-69]);h.playTune(p,(i-69)%6);return true;}
     if(i==79){h.toast(p,host.getName()+" • "+h.stat(host,"lumiWins")+" victories");return true;}
     if(i==78||i==83){h.life.menu(p);return true;}
-    if(i==81){h.toast(p,"Skywatch • "+Wilds.names[h.event()]+" has the firefly");return true;}
+    if(i==81){
+        p.getInventory().setItem(4,new org.bukkit.inventory.ItemStack(SPYGLASS));p.getInventory().setHeldItemSlot(4);
+        h.toast(p,"Hold use to zoom • switch slots to put away");return true;
+    }
     if(i==82){h.map(p);return true;}
     if(i==43){menu(p);return true;}
     return false;

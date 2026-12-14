@@ -13,6 +13,20 @@ public class TestLife {
     int drops=0;
     for(int roll=0;roll<100;roll++)if(Archive.rare(roll))drops++;
     assert drops==5;
+    assert java.util.stream.IntStream.range(0,100).filter(RootWatch::drop).count()==2;
+    for(int x=-103;x<=138;x++)for(int z=-72;z<=96;z++)assert RootWatch.region(x,z)==-1;
+    for(int i=0;i<7;i++)assert RootWatch.region(Wilds.sites[i][0],Wilds.sites[i][1])==i;
+    assert RootWatch.region(92,-122)==7;
+    assert Nest.footprint(4490,122).length==0;
+    assert Nest.footprint(4492,122).length==6;
+    assert Nest.footprint(7492,122).length==0;
+    assert Arrays.equals(Nest.footprint(4520,124),new int[]{4500,4520,4540,5500,5520,5540});
+    assert Nest.footprint(4500,124).length==0;
+    assert Nest.footprint(4500,119).length==1;
+    assert Nest.floors.length==9&&Nest.walls.length==9;
+    assert Math.abs(Fit.of("FOX").anchor("FOX",false,1,false).y()-.249)<.001;
+    assert Math.abs(Fit.of("CHICKEN").anchor("CHICKEN",false,1,false).z()-.285)<.001;
+    System.out.println("Patrol exclusions, eight regions, crown odds, mural clearances and lens anchors passed");
     for(String species:Hop.pets)for(boolean seated:new boolean[]{false,true}){
         Fit fit=Fit.of(species).pose(species,seated);
         for(int style=0;style<Hop.styles.length;style++)if(Hop.category[style]!=5){
@@ -33,7 +47,7 @@ public class TestLife {
     for(int x=224;x<=258;x++)for(int z=59;z<=63;z++)assert Wilds.height(x,z)==99;
     System.out.println("Mood thresholds, 5/100 library rolls, seven species pose ranges and Moonfall east approach passed");
     int n=Hop.blocks.length;
-    assert n==119&&n==Hop.furniture.length&&n==Hop.required.length&&n==Hop.cost.length;
+    assert n==128&&n==Hop.furniture.length&&n==Hop.required.length&&n==Hop.cost.length;
     assert new HashSet<>(Arrays.asList(Hop.blocks)).size()==n;
     assert new HashSet<>(Arrays.asList(Hop.furniture)).size()==n;
     var data=new org.bukkit.configuration.file.YamlConfiguration();
@@ -81,7 +95,7 @@ public class TestLife {
         if(i>=12)assert Nest.height(i)>0&&Nest.height(i)<=2;
         assert Nest.plant(Hop.blocks[i])==(i==3||i>=52&&i<60);
     }
-    assert Hop.styles.length==80&&Hop.prices.length==80&&Hop.icons.length==80&&Hop.category.length==80&&Hop.modelsByStyle.length==80;
+    assert Hop.styles.length==81&&Hop.prices.length==81&&Hop.icons.length==81&&Hop.category.length==81&&Hop.modelsByStyle.length==81;
     for(int bits=0;bits<=127;bits++){
         long owned=((long)bits<<13)|0xff000000000000L|0x1fff;
         assert Life.fragments(owned)==bits;
@@ -97,6 +111,6 @@ public class TestLife {
         }
         assert seen==511;
     }
-    System.out.println("119 unique furnishings, growth types, 80 style records, 128 shard combinations and 9000 event windows passed");
+    System.out.println("128 unique furnishings, growth types, 81 style records, 128 shard combinations and 9000 event windows passed");
  }
 }

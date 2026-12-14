@@ -24,7 +24,7 @@ final class Archive {
             data.setFacing(org.bukkit.block.BlockFace.SOUTH);desk.setBlockData(data,false);
         }
         clear();sage=h.actor(spot(),Rabbit.class,1.52);sage.setRabbitType(Rabbit.Type.SALT_AND_PEPPER);
-        sage.setRotation(30,0);sage.setCustomName("§dFolio • lost books");sage.setCustomNameVisible(true);
+        sage.setRotation(30,0);sage.setCustomName("§dFolio");sage.setCustomNameVisible(true);
         ItemStack it=new ItemStack(LEATHER_HELMET);var meta=it.getItemMeta();meta.setItemModel(new NamespacedKey("petcraft","nightcap"));it.setItemMeta(meta);
         hat=display(spot().add(0,1.02,0),it,.55f,null);
     }
@@ -73,6 +73,7 @@ final class Archive {
             if(Wilds.shore(x,z)<16||Wilds.vent(x,z)<43||y<99||!h.w.isChunkLoaded(x>>4,z>>4))continue;
             var b=h.w.getBlockAt(x,y,z);
             if(!b.getType().isSolid()||!b.getRelative(0,1,0).isPassable()||!b.getRelative(0,2,0).isPassable())continue;
+            r.goal=null;r.mode=0;
             r.hunt=new Hunt(desk,h.at(x,y-98.55,z));
             p.sendMessage("§dFolio » My enchanted volume fell outside! Walk over it, then return to me on foot. Fast travel ends the search. One daily return • 32 Acorns & XP • 5% Runes of Ink.");
             return true;

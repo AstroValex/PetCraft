@@ -59,45 +59,76 @@ final class Commons implements CommandExecutor {
  int track=6,start,change;
  static final Material[] lights={CYAN_CONCRETE,PURPLE_CONCRETE,PINK_CONCRETE,LIGHT_BLUE_CONCRETE};
  static final int[][] stars={{6,13},{13,6},{13,-6},{6,-13},{-6,-13},{-13,-6},{-13,6},{-6,13}};
- int lit,deadline,encore;
+ int lit,deadline;
  final java.util.Set<java.util.UUID> helpers=new java.util.HashSet<>();
  static boolean onFloor(Location l,int y){
     double r=Math.hypot(l.getX()-.5,l.getZ()-.5);
     return r>=8&&r<=18.5&&l.getY()>=y-.5&&l.getY()<y+6;
  }
+ final java.util.Set<java.util.UUID> team=new java.util.HashSet<>();
+ final int[] tune=new int[4];
+ int mode,goal,step,show;
+ void endGarden(){team.clear();helpers.clear();lit=step=0;}
+ void join(Player p,int game){
+    if(!ready(p)||!onFloor(p.getLocation(),110)||h.users.get(p).flat||h.festival.active.containsKey(p))return;
+    if(team.isEmpty()){
+        endGarden();mode=game;deadline=h.t+1200;
+        goal=0;while(Integer.bitCount(goal)<4)goal|=1<<(int)(Math.random()*8);
+        for(int j=0;j<4;j++)tune[j]=(int)(Math.random()*8);
+        show=h.t+90;
+    }
+    team.add(p.getUniqueId());
+    p.sendMessage(mode==0?"§bCollect the four aqua stars. Pink resets your progress!":"§eFace the eight note blocks at Z 10. Repeat the four notes from left (X -3) to right (X 4).");
+ }
+ void offer(Player p){
+    h.begin(p,"Piper • Sky Garden");
+    if(team.isEmpty()){
+        h.button(p,11,PRISMARINE_CRYSTALS,"§bStar hunt",()->join(p,0),"§fFind four aqua stars • avoid pink");
+        h.button(p,15,NOTE_BLOCK,"§eEcho keys",()->join(p,1),"§fRepeat a four-note melody");
+    }else{
+        h.button(p,13,NETHER_STAR,mode==0?"§bJoin star hunt":"§eJoin echo keys",()->join(p,mode));
+        if(team.contains(p.getUniqueId()))h.button(p,22,BARRIER,"§cLeave",()->team.remove(p.getUniqueId()));
+    }
+    h.open(p);
+ }
  void garden(){
-    if(h.t<encore)return;
-    if(lit!=0&&h.t>=deadline){lit=0;helpers.clear();}
-    for(Player p:h.users.keySet()){
-        var l=p.getLocation();
-        if(!onFloor(l,110)||!ready(p)||h.users.get(p).flat)continue;
-        int next=-1;double best=Double.MAX_VALUE;
-        for(int i=0;i<8;i++){
-            int[] a=stars[i];var pos=h.at(a[0],10.1,a[1]);
-            if((lit&(1<<i))!=0){
-                if(h.t%20==0)p.spawnParticle(Particle.GLOW,pos.clone().add(0,1,0),4,.26,.4,.26,0);
-                continue;
+    if(team.isEmpty())return;
+    team.removeIf(id->{Player p=Bukkit.getPlayer(id);return p==null||!ready(p)||!onFloor(p.getLocation(),110)||h.users.get(p).flat;});
+    if(h.t>=deadline||team.isEmpty()){
+        for(var id:team)h.toast(Bukkit.getPlayer(id),"Time up • tap Piper to try again");
+        endGarden();return;
+    }
+    for(var id:team){
+        Player p=Bukkit.getPlayer(id);Location l=p.getLocation();
+        if(mode==1){
+            int age=h.t-show,j=age/15;
+            if(age<0&&h.t%20==0)h.toast(p,"Find the piano at X 0 Z 10 • listen soon");
+            if(age>=0&&j<4&&age%15<5){
+                int key=tune[j];Location pos=h.at(key-3,11.1,10);
+                p.spawnParticle(Particle.END_ROD,pos,12,.12,.18,.12,.012);
+                p.playSound(p.getLocation(),Sound.BLOCK_NOTE_BLOCK_HARP,.8f,Nest.pitch(new int[]{0,2,4,5,7,9,11,12}[key]));
+                h.toast(p,"Listen • key "+(key+1));
             }
-            double d=pos.distanceSquared(l);
-            if(d<best){best=d;next=i;}
-            p.spawnParticle(Particle.END_ROD,pos,2,.25,.15,.25,.008);
-            if(d>1.55)continue;
-            if(lit==0)deadline=h.t+1200;
-            lit|=1<<i;helpers.add(p.getUniqueId());
+            if(age>=60&&h.t%20==0)h.toast(p,"Repeat on piano • "+step+"/4 • "+((deadline-h.t+19)/20)+"s");
+            continue;
+        }
+        for(int i=0;i<8;i++){
+            int bit=1<<i;if((lit&bit)!=0)continue;
+            boolean good=(goal&bit)!=0;
+            Location pos=h.at(stars[i][0],10.35,stars[i][1]);
+            p.spawnParticle(Particle.DUST,pos,12,.26,.25,.26,0,new Particle.DustOptions(good?Color.AQUA:Color.FUCHSIA,1.5f));
+            if(pos.distanceSquared(l)>1.6)continue;
+            if(!good){if(lit!=0){lit=0;helpers.clear();h.toast(p,"Pink star • try again");}continue;}
+            lit|=bit;helpers.add(id);
             h.w.playSound(pos,Sound.BLOCK_NOTE_BLOCK_CHIME,.85f,Nest.pitch(4+Integer.bitCount(lit)*2));
-            h.w.spawnParticle(Particle.GLOW,pos,32,.42,.66,.42,.09);
-            if(lit==255){celebrate();return;}
+            if(lit==goal){celebrate();return;}
         }
-        if(next>=0&&best>2){
-            int[] a=stars[next];var v=h.at(a[0],10.2,a[1]).subtract(l).toVector().normalize();
-            for(int j=1;j<=4;j++)p.spawnParticle(Particle.DUST,l.clone().add(v.clone().multiply(.42*j)).add(0,.3,0),1,0,0,0,0,new Particle.DustOptions(Color.AQUA,.84f));
-        }
-        if(h.t%20==0)h.toast(p,lit==0?"Lumi • run over the eight stars":"★ "+Integer.bitCount(lit)+"/8 • "+((deadline-h.t+19)/20)+"s");
+        if(h.t%20==0)h.toast(p,"Aqua stars • "+Integer.bitCount(lit)+"/4 • "+((deadline-h.t+19)/20)+"s");
     }
  }
  void celebrate(){
     for(Player p:h.users.keySet()){
-        if(!onFloor(p.getLocation(),110)||!ready(p)||h.users.get(p).flat)continue;
+        if(!team.contains(p.getUniqueId())||!onFloor(p.getLocation(),110)||!ready(p)||h.users.get(p).flat)continue;
         String msg="Constellation complete";
         if(helpers.contains(p.getUniqueId())){
             h.life.fun(p);int n=h.stat(p,"lights");
@@ -117,7 +148,7 @@ final class Commons implements CommandExecutor {
             h.w.spawnParticle(Particle.END_ROD,pos,1,.02,.02,.02,.012);
         }
     }
-    helpers.clear();lit=0;encore=h.t+160;
+    endGarden();
  }
  final java.util.Map<Integer,LivingEntity> schools=new java.util.HashMap<>();
  void water(){
@@ -158,7 +189,7 @@ final class Commons implements CommandExecutor {
     }
     if(h.t%80==0)for(int i=0;i<2;i++)if(guides[i]==null||!guides[i].isValid()){
         LivingEntity a=i==0?h.actor(h.at(-7,10,11),Rabbit.class,1.45):h.actor(h.at(5,20,12),Fox.class,1.12);
-        a.setRotation(i==0?-70:70,0);a.setCustomName(i==0?"§aPiper • island tips":"§dDJ Fig • music tips");a.setCustomNameVisible(true);
+        a.setRotation(i==0?-70:70,0);a.setCustomName(i==0?"§aPiper • play together":"§dDJ Fig • music tips");a.setCustomNameVisible(true);
         guides[i]=a;h.props.add(a);
     }
     int dt=h.t-start,step=Nest.tempo[track],beat=dt/step;
@@ -185,7 +216,7 @@ final class Commons implements CommandExecutor {
     }
  }
  boolean guide(Player p,Entity e){
-    if(e==guides[0])p.sendMessage("§aPiper » Run across all eight stars in 60 seconds. Share the route with friends or go solo! Each win lights up a new Lumi gift until you have four.");
+    if(e==guides[0])offer(p);
     else if(e==guides[1])p.sendMessage("§dFig » Tap the mixer to change our song. Find seven jukeboxes for the Melody trail. Try slipping under the west side of the mill.");
     else return false;
     return true;
@@ -196,6 +227,11 @@ final class Commons implements CommandExecutor {
     if(b.getType()!=NOTE_BLOCK)return false;
     int x=b.getX(),z=b.getZ();
     if(b.getY()==110&&z==10&&x>=-3&&x<=4){
+        if(mode==1&&team.contains(p.getUniqueId())&&h.t<deadline&&onFloor(p.getLocation(),110)){
+            if(h.t<show+60)return true;
+            if(tune[step]!=x+3){step=0;helpers.clear();show=h.t+30;h.toast(p,"Listen again");return true;}
+            helpers.add(p.getUniqueId());if(++step==4)celebrate();
+        }
         int note=new int[]{0,2,4,5,7,9,11,12}[x+3];
         h.w.playSound(b.getLocation(),Sound.BLOCK_NOTE_BLOCK_HARP,.65f,Nest.pitch(note));
         h.w.spawnParticle(Particle.NOTE,b.getLocation().add(.5,1.18,.5),0,note/24.,0,0,1);return true;

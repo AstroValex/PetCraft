@@ -4,7 +4,7 @@ import java.util.*;
 /** Use walkable ground, independent of the animal picked. No chunk loads at startup. */
 final class LanternRoute {
  record Step(int x,int y,int z){}
- interface Ground { boolean clear(int x,int y,int z); }
+
  static List<Step> lamps(){
     List<Step> lights=new ArrayList<>();
     for(int a=-30;a<=30;a++)for(int b=-30;b<=30;b++){
@@ -15,30 +15,57 @@ final class LanternRoute {
     }
     return lights;
  }
- static List<Step> path(Step start,Ground world){
-    for(int d=-1;d<=1;d++)if(!world.clear(start.x+d,start.y,start.z))return List.of();
-    var prev=new HashMap<Step,Step>();prev.put(start,null);
-    var q=new ArrayDeque<Step>();q.add(start);
-    Step end=start;
-    while(!q.isEmpty()&&prev.size()<1450){
-        Step p=q.removeFirst();
-        int distance=Math.abs(p.x-start.x)+Math.abs(p.z-start.z);
-        if(distance>Math.abs(end.x-start.x)+Math.abs(end.z-start.z))end=p;
-        if(distance>=28)break;
-        for(int dir=0;dir<4;dir++){
-            int x=p.x+Wilds.rx(dir,0,1),z=p.z+Wilds.rz(dir,0,1);
-            if(Wilds.hub(x,z)<5||Wilds.shore(x,z)<6)continue;
-            for(int dy:new int[]{0,1,-1}){
-                var next=new Step(x,p.y+dy,z);
-                if(prev.containsKey(next))break;
-                if(!world.clear(x,p.y+dy,z))continue;
-                prev.put(next,p);q.addLast(next);break;
+ // Build on the exact generated terrain at package time, never load a chain
+ // of distant chunks on the main server thread during a race invitation.
+ interface Surface {int at(int x,int z);}
+ static int cell(int x,int z){return (x+320)*640+z+320;}
+ static Step step(int id,int[] height){return new Step(id/640-320,height[id],id%640-320);}
+ static int id(Step s){return cell(s.x,s.z);}
+ static List<List<Step>> courses(List<Step> lamps,Surface map){
+    int[] y=new int[640*640],q=new int[y.length],prev=new int[y.length];
+    for(int x=-296;x<=296;x++)for(int z=-296;z<=296;z++)
+        if(Wilds.hub(x,z)>5&&Wilds.shore(x,z)>6)y[cell(x,z)]=map.at(x,z);
+    var gates=lamps.stream().filter(s->y[id(s)]==s.y&&y[id(s)+640]==s.y&&y[id(s)-640]==s.y).toList();
+    var legs=new LinkedHashMap<Step,Map<Step,List<Step>>>();
+    int[] offsets={1,-1,640,-640};
+    for(Step a:gates){
+        Arrays.fill(prev,-1);int head=0,tail=1;
+        q[0]=id(a);prev[id(a)]=0;
+        while(head<tail){
+            int i=q[head++];
+            for(int d:offsets){
+                int j=i+d;
+                if(prev[j]==-1&&Math.abs(y[i]-y[j])<=1){
+                    prev[j]=i;q[tail++]=j;
+                }
             }
         }
+        var edges=new LinkedHashMap<Step,List<Step>>();
+        legs.put(a,edges);
+        for(Step b:gates)if(b!=a&&prev[id(b)]!=-1){
+            List<Step> path=new ArrayList<>();
+            for(int i=id(b);i!=0&&path.size()<=360;i=prev[i])path.add(step(i,y));
+            if(path.size()>360||path.size()<34)continue;
+            Collections.reverse(path);edges.put(b,path);
+        }
     }
-    var route=new ArrayList<Step>();
-    for(Step s=end;s!=null;s=prev.get(s))route.add(s);
-    Collections.reverse(route);
-    return route.size()<20?List.of():route;
+    var out=new ArrayList<List<Step>>();
+    for(Step a:gates){
+        int best=Integer.MAX_VALUE;List<Step> route=null;
+        for(var first:legs.get(a).entrySet())for(var second:legs.get(first.getKey()).entrySet()){
+            Step c=second.getKey();
+            if(Wilds.area(a.x,a.z)==Wilds.area(c.x,c.z))continue;
+            int n=first.getValue().size()+second.getValue().size()-1;
+            if(n<220||n>420)continue;
+            int score=Math.abs(310-n);
+            if(score>=best)continue;
+            var path=new ArrayList<>(first.getValue());
+            path.addAll(second.getValue().subList(1,second.getValue().size()));
+            score+=(n-new HashSet<>(path).size())*6;
+            if(score<best){best=score;route=path;}
+        }
+        if(route!=null)out.add(route);
+    }
+    return out;
  }
 }

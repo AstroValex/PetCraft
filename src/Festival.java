@@ -17,7 +17,25 @@ final class Festival {
  final Map<Player,Race> active=new HashMap<>();
  final Set<Player> vault=new HashSet<>();
  Skeleton keeper;
- void start(){gates.removeIf(s->s.y()<99);}
+ final Map<Step,List<Step>> courses=new LinkedHashMap<>();
+ void start(){
+    try(var input=new java.io.DataInputStream(new java.io.BufferedInputStream(h.getResource("hop/courses.bin")))){
+        int count=input.readInt();
+        for(int i=0;i<count;i++){
+            int n=input.readInt();var line=new ArrayList<Step>(n);
+            for(int j=0;j<n;j++)line.add(new Step(input.readShort(),input.readShort(),input.readShort()));
+            courses.put(line.getFirst(),List.copyOf(line));
+        }
+    }catch(java.io.IOException e){throw new IllegalStateException("Race routes",e);}
+ }
+ int checkpoint(List<Step> path,int index){
+    for(int i=index+1;i<path.size();i++)if(gates.contains(path.get(i)))return i;
+    return path.size()-1;
+ }
+ Fox bot(Player p,Location l){
+    Fox fox=h.actor(l,Fox.class,.74);fox.setVisibleByDefault(false);p.showEntity(h,fox);
+    fox.setCustomName("§6Ember");fox.setCustomNameVisible(true);bots.put(p,fox);return fox;
+ }
  void close(){if(keeper!=null)keeper.remove();for(Fox fox:bots.values())fox.remove();bots.clear();}
  final Map<Player,Fox> bots=new HashMap<>();
  void practiceButton(Player p){
@@ -30,7 +48,7 @@ final class Festival {
  void removeBot(Player p){Fox fox=bots.remove(p);if(fox!=null)fox.remove();}
  boolean pace(Player p,Race race,int time){
     Fox fox=bots.get(p);
-    if(fox==null||!fox.isValid()){cancel(p);return true;}
+
     if(time<0)return false;
     var path=race.path;double distance=progress(time,path.size());
     int i=(int)distance;
@@ -39,6 +57,8 @@ final class Festival {
         p.sendTitle("§6Ember wins","Try again • Compass → Arcade",5,65,10);return true;
     }
     var from=point(path.get(i));var step=point(path.get(i+1)).subtract(from).toVector();
+    if(from.distanceSquared(p.getLocation())>48*48){removeBot(p);return false;}
+    if(fox==null||!fox.isValid())fox=bot(p,from);
     double phase=distance-i;
     from.setDirection(step.clone().setY(0));
     from.add(step.clone().multiply(phase));
@@ -86,31 +106,19 @@ final class Festival {
     },"§fStart at the nearest usable lantern arch");
  }
  Location point(Step s){return h.at(s.x(),s.y()-100,s.z());}
- boolean clear(int x,int y,int z){
-    var b=h.w.getBlockAt(x,y,z);
-    var floor=b.getRelative(0,-1,0);
-    return floor.getType().isOccluding()&&!floor.isLiquid()&&floor.getType()!=MAGMA_BLOCK&&
-        b.isPassable()&&!b.isLiquid()&&b.getRelative(0,1,0).isPassable()&&b.getRelative(0,2,0).isPassable();
- }
  void begin(Player a,Player b){
     Location origin=a.getLocation();
-    for(Step start:gates.stream().sorted(Comparator.comparingDouble(s->point(s).distanceSquared(origin))).limit(5).toList()){
+    for(Step start:courses.keySet().stream().sorted(Comparator.comparingDouble(s->point(s).distanceSquared(origin))).limit(5).toList()){
         if(point(start).add(0,2,0).getBlock().getType()!=OCHRE_FROGLIGHT)continue;
-        List<Step> path=LanternRoute.path(start,(x,y,z)->Math.abs(x-start.x())<=1&&z==start.z()&&y==start.y()?
-            h.w.getBlockAt(x,y-1,z).getType().isSolid()&&h.w.getBlockAt(x,y,z).isPassable()&&h.w.getBlockAt(x,y+1,z).isPassable():clear(x,y,z));
-        if(path.isEmpty())continue;
+        List<Step> path=courses.get(start);
         var race=new Race(a,b,path,h.t+60,new HashMap<>());
         Location spawn=point(start);
         spawn.setDirection(point(path.get(2)).subtract(spawn).toVector().setY(0));
-        if(b==null){
-            Fox fox=h.actor(spawn.clone().add(.54,0,0),Fox.class,.74);
-            fox.setVisibleByDefault(false);a.showEntity(h,fox);
-            fox.setCustomName("§6Ember");fox.setCustomNameVisible(true);bots.put(a,fox);
-        }
+        if(b==null)bot(a,spawn.clone().add(.54,0,0));
         for(Player p:b==null?List.of(a):List.of(a,b)){
             h.travel(p,spawn.clone().add(p==a?-.54:.54,0,0));
-            active.put(p,race);race.next.put(p,6);h.users.get(p).ready=h.t;
-            p.sendMessage("§6Lantern sprint • follow the sparks through each ring. Travel to leave.");
+            active.put(p,race);race.next.put(p,checkpoint(path,0));h.users.get(p).ready=h.t;
+            p.sendMessage("§6Lantern rally • "+(path.size()-1)+" steps • follow sparks through the lantern arches. Travel to leave.");
         }
         return;
     }
@@ -128,13 +136,13 @@ final class Festival {
  }
  boolean waiting(Player p){return active.containsKey(p)&&h.t<active.get(p).go;}
  void run(Player p,Race race,Location l){
-    if(!outdoors(p)||h.t-race.go>1800){cancel(p);return;}
+    if(!outdoors(p)||h.t-race.go>3600){cancel(p);return;}
     int time=h.t-race.go;
     if(race.b==null&&pace(p,race,time))return;
     if(time<=0&&time%20==0)p.sendTitle(time==0?"§aGO!":"§6"+(-time/20),"Follow the rings",0,16,3);
     var path=race.path;int index=race.next.get(p);
     Location target=point(path.get(index));
-    if(time>=0&&l.distanceSquared(target)<3.4){
+    if(time>=0&&Math.abs(l.getX()-target.getX())<1.52&&Math.abs(l.getZ()-target.getZ())<.94&&Math.abs(l.getY()-target.getY())<1.55){
         p.playSound(l,Sound.BLOCK_AMETHYST_BLOCK_CHIME,1,1.5f);
         if(index==path.size()-1){
             active.remove(race.a);
@@ -147,17 +155,30 @@ final class Festival {
             }
             return;
         }
-        race.next.put(p,Math.min(path.size()-1,index+6));return;
+        race.next.put(p,checkpoint(path,index));return;
     }
     if(h.t%5!=0)return;
-    int dx=path.get(index).x()-path.get(index-1).x();
-    for(int j=0;j<20;j++){
-        double angle=j*Math.PI/10,side=1.15*Math.cos(angle);
-        p.spawnParticle(Particle.DUST,target.clone().add(dx==0?side:0,1.15+1.1*Math.sin(angle),dx==0?0:side),1,0,0,0,0,
+    int prior=0,number=0,total=0;
+    for(int k=1;k<path.size();k++)if(gates.contains(path.get(k))){
+        total++;if(k<=index)number++;if(k<index)prior=k;
+    }
+    int nearest=prior;double best=Double.MAX_VALUE;
+    for(int k=prior;k<=index;k++){
+        double dist=point(path.get(k)).distanceSquared(l);
+        if(dist<best){nearest=k;best=dist;}
+    }
+    if(best>9){
+        var back=point(path.get(nearest)).subtract(l).toVector().normalize();
+        for(int j=1;j<=9;j++)p.spawnParticle(Particle.END_ROD,l.clone().add(back.clone().multiply(j*.42)).add(0,.4,0),1,0,0,0,0);
+    }
+    for(int k=nearest;k<=Math.min(index,nearest+18);k++)
+        p.spawnParticle(Particle.DUST,point(path.get(k)).add(0,.23,0),1,0,0,0,0,new Particle.DustOptions(k%4==h.t/5%4?Color.YELLOW:Color.AQUA,1.24f));
+    if(l.distanceSquared(target)<40*40)for(int j=0;j<24;j++){
+        double angle=j*Math.PI/12;
+        p.spawnParticle(Particle.DUST,target.clone().add(1.36*Math.cos(angle),1+.97*Math.sin(angle),0),1,0,0,0,0,
             new Particle.DustOptions(index==path.size()-1?Color.YELLOW:Color.AQUA,1.25f));
     }
-    for(int i=index-5;i<=index;i++)p.spawnParticle(Particle.END_ROD,point(path.get(i)).add(0,.18,0),1,0,0,0,0);
-    if(time>=0)h.toast(p,"Ring "+((index+5)/6)+" / "+((path.size()+4)/6)+" • "+(90-time/20)+"s");
+    if(time>=0)h.toast(p,"Arch "+number+"/"+total+" • "+(index-nearest)+" steps • "+(180-time/20)+"s");
  }
  int day(){return h.adventure.day();}
  int seals(Player p){return h.stat(p,"sealDay")==day()?h.stat(p,"sunSeals"):0;}

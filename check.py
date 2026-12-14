@@ -2,8 +2,8 @@
 import hashlib, json, re, subprocess, zipfile, tempfile
 from pathlib import Path
 h=Path("src/Hop.java").read_text()
-assert hashlib.sha1(Path("Grove-11.zip").read_bytes()).hexdigest() in h
-with zipfile.ZipFile("Grove-11.zip") as z:
+assert hashlib.sha1(Path("Grove-12.zip").read_bytes()).hexdigest() in h
+with zipfile.ZipFile("Grove-12.zip") as z:
     for p in z.namelist():
         if p.endswith('.png'):
             assert z.read(p).startswith(bytes.fromhex("89504e470d0a1a0a"))
@@ -377,24 +377,34 @@ with tempfile.TemporaryDirectory() as d:
     if(visited.size()!=161*4||!visited.contains(key(108,-106))||world.get(108,87,-106)!=GOLD_BLOCK||world.get(76,87,-138)!=DIAMOND_BLOCK)throw new AssertionError("maze disconnected");
     if(world.get(92,100,-109)!=LECTERN||world.get(92,100,-103)!=AIR||world.get(93,100,-108)!=AIR)throw new AssertionError("pyramid access");
     for(int[] seal:seals)if(world.get(seal[0],101,seal[1])!=LODESTONE)throw new AssertionError("seal");
-    int usable=0,total=0;
-    for(var gate:LanternRoute.lamps()){
-        world.chunks.clear();total++;
-        if(world.get(gate.x(),gate.y()+2,gate.z())!=OCHRE_FROGLIGHT)continue;
-        var path=LanternRoute.path(gate,(x,y,z)->{
-            int floor=world.get(x,y-1,z);
-            return floor!=AIR&&floor!=WATER&&world.get(x,y,z)==AIR&&world.get(x,y+1,z)==AIR&&
-                (world.get(x,y+2,z)==AIR||z==gate.z()&&Math.abs(x-gate.x())<=1);
-        });
-        if(path.isEmpty())continue;
-        usable++;
-        for(int i=1;i<path.size();i++){
-            var a=path.get(i-1);var b=path.get(i);
-            if(Math.abs(a.x()-b.x())+Math.abs(a.z()-b.z())!=1||Math.abs(a.y()-b.y())>1)throw new AssertionError("race gap");
+    var lamps=LanternRoute.lamps();
+    lamps.removeIf(g->world.get(g.x(),g.y()+2,g.z())!=OCHRE_FROGLIGHT);
+    var routes=LanternRoute.courses(lamps,(x,z)->{
+        int y=height(x,z)+1;
+        int floor=world.get(x,y-1,z),feet=world.get(x,y,z),top=world.get(x,y+2,z);
+        if(floor==WATER||floor==AIR||world.get(x,y+1,z)!=AIR)return 0;
+        if(feet!=AIR&&feet!=SHORT_GRASS&&feet!=FERN&&feet!=SNOW&&feet!=MOSS_CARPET)return 0;
+        return top==AIR||top==OCHRE_FROGLIGHT?y:0;
+    });
+    int min=999,max=0;
+    try(var stream=new DataOutputStream(new BufferedOutputStream(new FileOutputStream(System.getenv().getOrDefault("COURSES","/dev/null"))))){
+        stream.writeInt(routes.size());
+        for(var path:routes){
+            int arches=0;
+            min=Math.min(min,path.size());max=Math.max(max,path.size());
+            stream.writeInt(path.size());
+            for(int i=0;i<path.size();i++){
+                var b=path.get(i);if(lamps.contains(b))arches++;
+                stream.writeShort(b.x());stream.writeShort(b.y());stream.writeShort(b.z());
+                if(i==0)continue;
+                var a=path.get(i-1);
+                if(Math.abs(a.x()-b.x())+Math.abs(a.z()-b.z())!=1||Math.abs(a.y()-b.y())>1)throw new AssertionError("race gap");
+            }
+            if(arches<3||area(path.getFirst().x(),path.getFirst().z())==area(path.getLast().x(),path.getLast().z()))throw new AssertionError("race missing arches or second biome");
         }
-    }
-    System.out.println("Prism Vault 644 walkable tiles and 3 seals passed. Sample routes "+usable+" of "+total);
-    if(usable<4)throw new AssertionError("too few courses");
+    }catch(IOException e){throw new UncheckedIOException(e);}
+    System.out.println("Prism Vault, "+routes.size()+" cross-biome courses through 3+ arches, "+min+" to "+max+" positions");
+    if(routes.size()<4||min<220)throw new AssertionError("too few courses");
  }
  public static void main""").replace("new Builder().prepare(w);","new Builder().prepare(w);festival(w);")
     src.write_text(s)
@@ -411,6 +421,7 @@ mesh+=section(nest," static final Material[] fish"," static boolean switchable")
 mesh+=section(nest," static double height"," boolean available")
 mesh+=section(nest," static boolean painting"," static boolean covers")
 mesh+=section(nest," static boolean toy"," void playToy")
+mesh+=" void gallery(Hop.Rig a,Location l,Material m){"+section(nest,"    int i=index(m);\n    if(i>=119&&i<=121)", "    a.add(l,DARK_OAK_PLANKS,0,.025,0,.95")+"}\n"
 mesh+=section(nest," boolean model(Hop.Rig"," boolean blocked")
 mesh=re.sub(r'if\(a.stage!=1\)for\(BlockDisplay d:a.parts\).*','',mesh)
 mesh=mesh.replace("Hop.Rig","Rig").replace("Location","Object")
@@ -431,7 +442,13 @@ class FurnitureCheck {
  public static void main(String[] args){
     FurnitureCheck check=new FurnitureCheck();
     for(int n=0;n<blocks.length;n++)for(int phase=0;phase<3;phase++){
-        if(painting(n))continue;
+        if(painting(n)){
+            if(n>=119){
+                Rig wall=new Rig();wall.stage=phase;check.gallery(wall,null,blocks[n]);
+                if(wall.parts.size()<(n>=122?30:6))throw new AssertionError("sparse wall "+n);
+            }
+            continue;
+        }
         Rig a=new Rig();a.stage=phase;
         if(!check.model(a,null,blocks[n])){
             if(n>=12)throw new AssertionError("missing "+n);

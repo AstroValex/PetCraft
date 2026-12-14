@@ -32,7 +32,7 @@ public class Hop extends JavaPlugin implements Listener {
  Archive archive=new Archive(this);
  class Run {
     Archive.Hunt hunt;
-    int rotation,collection,cursor; Nest.Change undo; Interaction lumi; ItemDisplay spirit; int face=-1,puff; UUID dressingHome;
+    int rotation,collection,cursor; Nest.Change undo; TextDisplay needs; Interaction lumi; ItemDisplay spirit; int face=-1,puff; UUID dressingHome;
     int festival=-1,steps,jumpAt,lastKey;
     boolean personal,confirmBuy;int song,shopPage,dev,tab,recharge=80;java.math.BigInteger testWear;String kind="RABBIT";int preview=-1,angle,ready,hop=-20,mode,queued=-1,edit,page,delay;
     Rig sample=new Rig();Location returnTo;int selection,quote=-1,quoteUntil;
@@ -61,6 +61,7 @@ public class Hop extends JavaPlugin implements Listener {
  }
  boolean hasStyle(Player p,int i){
     if(i<60)return (owned(p)&(1L<<i))!=0;
+    if(i==80)return stat(p,"briar")==1;
     return i>=76?stat(p,"lights")>=i-75:stat(p,"fashion."+i)==1;
  }
  void put(Player p,String name,Object value){getConfig().set(k(p)+name,value);dirty=true;}
@@ -225,14 +226,14 @@ public class Hop extends JavaPlugin implements Listener {
     for(var d:r.outfit)d.teleport(r.headwear.contains(d)?head:pose);
     for(var d:r.rig.parts)d.teleport(pose);
  }
- static final String PACK="9ad1563d031f831fce077eba3898dddb5cd666c2";
+ static final String PACK="76f229e7c1f85170eda0c57620456a69689c14f2";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
  final Set<UUID> dressed=new HashSet<>();
  void welcomePack(Player p){
     if((Boolean.getBoolean("petcraft.manualPack")||getConfig().getBoolean("manual-pack",false))){
-        p.sendMessage("§eEnable Grove-11.zip in Resource Packs, then use /pet pack.");return;
+        p.sendMessage("§eEnable Grove-12.zip in Resource Packs, then use /pet pack.");return;
     }
-    p.setResourcePack(PACK_ID,"https://raw.githubusercontent.com/AstroValex/PetCraft/main/Grove-11.zip",HexFormat.of().parseHex(PACK),"PetCraft • animal accessories and controls",false);
+    p.setResourcePack(PACK_ID,"https://raw.githubusercontent.com/AstroValex/PetCraft/main/Grove-12.zip",HexFormat.of().parseHex(PACK),"PetCraft • animal accessories and controls",false);
  }
  @EventHandler public void status(PlayerResourcePackStatusEvent e){
     if(!PACK_ID.equals(e.getID()))return;
@@ -334,10 +335,11 @@ public class Hop extends JavaPlugin implements Listener {
     r.resting=r.seat!=null;
     if(r.resting&&m instanceof Sittable sitter)sitter.setSitting(true);
     f=f.pose(r.kind,r.resting);
-    if(m instanceof Chicken||m instanceof Pig){
+    long coats=(1L<<2)|(1L<<9)|(7L<<20)|(15L<<32)|(1L<<49)|(1L<<52)|(1L<<54)|(1L<<57);
+    if((m instanceof Chicken||m instanceof Pig)&&!((worn(p).longValue()&coats)!=0||r.mirror&&r.tryOn>=0&&category[r.tryOn]==2)){
         Material cloth=new Material[]{PINK_CONCRETE,LIME_CONCRETE,YELLOW_CONCRETE,LIGHT_BLUE_CONCRETE,PURPLE_CONCRETE}[i];
-        double width=m instanceof Chicken?.231:.358;
-        r.rig.add(l,cloth,0,f.back-.041,f.face*.6,width,.052,.135);
+        double width=m instanceof Chicken?.204:.358;
+        r.rig.add(l,cloth,0,f.back-.041,f.face*.6,width,.039,m instanceof Chicken?.077:.135);
         r.rig.add(l,cloth,width/2,f.back-.09,f.face*.55,.056,.10,.096);
     }
     accessories(p,r,l,f);
@@ -349,11 +351,11 @@ public class Hop extends JavaPlugin implements Listener {
  }
  static final String[] pets={"RABBIT","CAT","FOX","WOLF","FROG","PIG","CHICKEN"};
  static final String[] abilities={"Double jump","Pounce","Blink","Lone wolf sprint","High leap","Charge","Flutter"};
- static final String[] styles={"Starlight hat","Moon shades","Berry jacket","Firefly wings","Daisy","Emerald crown","Toadstool cap","Sun halo","Rose lenses","Winter coat","Orchid wings","Petal trail","Soul trail","Tiny sprout","Bumble wings","Spore trail","Geode crown","Glacier wings","Stardust trail","Lotus bonnet","Starweaver robes","Greenwood ranger","Harbor sailor","Feathered cap","Sundae crown","Sailor cap","Forest antlers","Astral tiara","Pumpkin grin","Mint whiskers","Owl mask","Night guard","Rescue vest","Trail pack","Comet tails","Night armor","Ember wings","Jade wings","Dusk wings","Aurora wings","Heart pin","Sky bow","Sprout pin","Star brooch","Honey sparks","Sea mist","Moon dust","Northern lights","Acorn clasp","Honeybee suit","Mushroom pin","Captain’s compass","Polar parka","Pixel glints","Lotus gown","Melody trail","Halo mist","Rootkeeper mantle","Runes of Ink","Mirage trail","Vinyl DJ","Strawberry","Bamboo raft","Cloud nine","Sunflower","Sugar chef","Peacock","Rosebud","Shooting star","Blue flame","Piano key","Lucky fish","Phoenix wings","Petal fan","Kite sails","Stingray","Lumi heart","Lumi crown","Moon moth","Wish lantern"};
- static final int[] prices={65,40,75,0,0,95,55,85,60,80,120,45,75,0,0,0,0,0,0,0,110,90,70,45,45,85,145,240,45,85,145,240,45,85,145,240,45,85,145,240,45,85,145,240,45,85,145,240,0,0,0,0,0,0,0,0,0,0,0,0,40,75,110,145,40,75,110,145,40,75,110,145,40,75,110,145,0,0,0,0};
- static final Material[] icons={AMETHYST_SHARD,SPYGLASS,LEATHER_CHESTPLATE,ELYTRA,OXEYE_DAISY,GOLDEN_HELMET,RED_MUSHROOM,SUNFLOWER,PINK_DYE,LEATHER_CHESTPLATE,ELYTRA,CHERRY_LEAVES,SOUL_LANTERN,OAK_SAPLING,HONEYCOMB,SPORE_BLOSSOM,AMETHYST_CLUSTER,BLUE_ICE,NETHER_STAR,LILY_PAD,PURPLE_WOOL,GREEN_WOOL,BLUE_WOOL,FEATHER,CAKE,WHITE_WOOL,STICK,AMETHYST_SHARD,ORANGE_DYE,LIME_DYE,PURPLE_DYE,BLACK_DYE,ORANGE_WOOL,GREEN_WOOL,PURPLE_WOOL,BLACK_WOOL,ELYTRA,ELYTRA,ELYTRA,ELYTRA,RED_DYE,BLUE_DYE,OAK_SAPLING,NETHER_STAR,HONEYCOMB,PRISMARINE_CRYSTALS,AMETHYST_SHARD,GLOW_INK_SAC,OAK_SAPLING,HONEYCOMB,RED_MUSHROOM,COMPASS,BLUE_ICE,SPYGLASS,LILY_PAD,JUKEBOX,ECHO_SHARD,DIAMOND_CHESTPLATE,ENCHANTED_BOOK,SUNFLOWER,NOTE_BLOCK,NOTE_BLOCK,NOTE_BLOCK,NOTE_BLOCK,NOTE_BLOCK,NOTE_BLOCK,NOTE_BLOCK,NOTE_BLOCK,NETHER_STAR,NETHER_STAR,NETHER_STAR,NETHER_STAR,ELYTRA,ELYTRA,ELYTRA,ELYTRA,GLOWSTONE_DUST,GLOWSTONE_DUST,GLOWSTONE_DUST,GLOWSTONE_DUST};
- static final String[] modelsByStyle={"nightcap","shades_","coat_","left","flower","royal","cap","halo","rose_","winter_","orchid_left",null,null,"sprout","bee_left",null,"crystal","frost_left",null,"lotus","mage_","ranger_","skipper_","woodcap","sundae","sailcap","antlers","astral","lens0_","lens1_","lens2_","lens3_","suit0_","suit1_","suit2_","suit3_","glide0_left","glide1_left","glide2_left","glide3_left","heartpin","bowpin","leafpin","starpin",null,null,null,null,"oakpin","hive_","sporepin","compasspin","icecoat_","pixel0_","lotuscoat_",null,null,"suit3_",null,null,"decks","berrycap","raft","cloudhat","sunhat","chef","peacock","rosebud","cometpin","firepin","keypin","fishpin","phoenix_left","petal_left","kite_left","ray_left","lumipin","lumicrown","moth_left","lanternpin"};
- static final int[] category={0,1,2,3,4,0,0,0,1,2,3,5,5,0,3,5,0,3,5,0,2,2,2,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,4,2,4,4,2,1,2,5,5,2,5,5,0,0,0,0,0,0,0,0,4,4,4,4,3,3,3,3,4,0,3,4};
+ static final String[] styles={"Starlight hat","Moon shades","Berry jacket","Firefly wings","Daisy","Emerald crown","Toadstool cap","Sun halo","Rose lenses","Winter coat","Orchid wings","Petal trail","Soul trail","Tiny sprout","Bumble wings","Spore trail","Geode crown","Glacier wings","Stardust trail","Lotus bonnet","Starweaver robes","Greenwood ranger","Harbor sailor","Feathered cap","Sundae crown","Sailor cap","Forest antlers","Astral tiara","Pumpkin grin","Mint whiskers","Owl mask","Night guard","Rescue vest","Trail pack","Comet tails","Night armor","Ember wings","Jade wings","Dusk wings","Aurora wings","Heart pin","Sky bow","Sprout pin","Star brooch","Honey sparks","Sea mist","Moon dust","Northern lights","Acorn clasp","Honeybee suit","Mushroom pin","Captain’s compass","Polar parka","Pixel glints","Lotus gown","Melody trail","Halo mist","Rootkeeper mantle","Runes of Ink","Mirage trail","Vinyl DJ","Strawberry","Bamboo raft","Cloud nine","Sunflower","Sugar chef","Peacock","Rosebud","Shooting star","Blue flame","Piano key","Lucky fish","Phoenix wings","Petal fan","Kite sails","Stingray","Lumi heart","Lumi crown","Moon moth","Wish lantern","Briar crown"};
+ static final int[] prices={65,40,75,0,0,95,55,85,60,80,120,45,75,0,0,0,0,0,0,0,110,90,70,45,45,85,145,240,45,85,145,240,45,85,145,240,45,85,145,240,45,85,145,240,45,85,145,240,0,0,0,0,0,0,0,0,0,0,0,0,40,75,110,145,40,75,110,145,40,75,110,145,40,75,110,145,0,0,0,0,0};
+ static final Material[] icons={AMETHYST_SHARD,SPYGLASS,LEATHER_CHESTPLATE,ELYTRA,OXEYE_DAISY,GOLDEN_HELMET,RED_MUSHROOM,SUNFLOWER,PINK_DYE,LEATHER_CHESTPLATE,ELYTRA,CHERRY_LEAVES,SOUL_LANTERN,OAK_SAPLING,HONEYCOMB,SPORE_BLOSSOM,AMETHYST_CLUSTER,BLUE_ICE,NETHER_STAR,LILY_PAD,PURPLE_WOOL,GREEN_WOOL,BLUE_WOOL,FEATHER,CAKE,WHITE_WOOL,STICK,AMETHYST_SHARD,ORANGE_DYE,LIME_DYE,PURPLE_DYE,BLACK_DYE,ORANGE_WOOL,GREEN_WOOL,PURPLE_WOOL,BLACK_WOOL,ELYTRA,ELYTRA,ELYTRA,ELYTRA,RED_DYE,BLUE_DYE,OAK_SAPLING,NETHER_STAR,HONEYCOMB,PRISMARINE_CRYSTALS,AMETHYST_SHARD,GLOW_INK_SAC,OAK_SAPLING,HONEYCOMB,RED_MUSHROOM,COMPASS,BLUE_ICE,SPYGLASS,LILY_PAD,JUKEBOX,ECHO_SHARD,DIAMOND_CHESTPLATE,ENCHANTED_BOOK,SUNFLOWER,NOTE_BLOCK,NOTE_BLOCK,NOTE_BLOCK,NOTE_BLOCK,NOTE_BLOCK,NOTE_BLOCK,NOTE_BLOCK,NOTE_BLOCK,NETHER_STAR,NETHER_STAR,NETHER_STAR,NETHER_STAR,ELYTRA,ELYTRA,ELYTRA,ELYTRA,GLOWSTONE_DUST,GLOWSTONE_DUST,GLOWSTONE_DUST,GLOWSTONE_DUST,EMERALD};
+ static final String[] modelsByStyle={"nightcap","shades_","coat_","left","flower","royal","cap","halo","rose_","winter_","orchid_left",null,null,"sprout","bee_left",null,"crystal","frost_left",null,"lotus","mage_","ranger_","skipper_","woodcap","sundae","sailcap","antlers","astral","lens0_","lens1_","lens2_","lens3_","suit0_","suit1_","suit2_","suit3_","glide0_left","glide1_left","glide2_left","glide3_left","heartpin","bowpin","leafpin","starpin",null,null,null,null,"oakpin","hive_","sporepin","compasspin","icecoat_","pixel0_","lotuscoat_",null,null,"suit3_",null,null,"decks","berrycap","raft","cloudhat","sunhat","chef","peacock","rosebud","cometpin","firepin","keypin","fishpin","phoenix_left","petal_left","kite_left","ray_left","lumipin","lumicrown","moth_left","lanternpin","briar"};
+ static final int[] category={0,1,2,3,4,0,0,0,1,2,3,5,5,0,3,5,0,3,5,0,2,2,2,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,4,2,4,4,2,1,2,5,5,2,5,5,0,0,0,0,0,0,0,0,4,4,4,4,3,3,3,3,4,0,3,4,0};
  static final String[] groups={"Head","Masks","Coat","Wings","Pins","Trail"};
  String model(Run r,int i){
     String m=modelsByStyle[i];return m!=null&&m.endsWith("_")?m+r.kind.toLowerCase(Locale.ROOT):m;
@@ -460,13 +462,14 @@ public class Hop extends JavaPlugin implements Listener {
     BLUE_TERRACOTTA,PINK_TERRACOTTA,GREEN_TERRACOTTA,FLOWERING_AZALEA,BLUE_ORCHID,
     BROWN_WOOL,WHITE_TERRACOTTA,ORANGE_TERRACOTTA,PINK_CONCRETE,LIGHT_BLUE_WOOL,LIME_CONCRETE,YELLOW_CONCRETE,
     POWERED_RAIL,OAK_FENCE,YELLOW_TERRACOTTA,RED_CONCRETE,PURPLE_CONCRETE,SANDSTONE,SNOW_BLOCK,
-    MAGENTA_CARPET,LIME_CARPET,LIGHT_BLUE_CARPET,BROWN_TERRACOTTA,CAKE,LECTERN,CHERRY_LOG,END_ROD};
+    MAGENTA_CARPET,LIME_CARPET,LIGHT_BLUE_CARPET,BROWN_TERRACOTTA,CAKE,LECTERN,CHERRY_LOG,END_ROD,
+    LANTERN,SOUL_LANTERN,AMETHYST_CLUSTER,CYAN_CONCRETE,BLUE_CONCRETE,BLACK_TERRACOTTA,CANDLE,RED_CANDLE,CYAN_CANDLE};
  static final String[] furniture={"Rose loveseat","Reading nook","Ocean rug","Tiny garden","Tea table","Firefly lamp",
     "Cloud bed","Moon aquarium","Geode lamp","Berry piano","Honey cabinet","Star pavilion",
     "Oak stool","Fireside chair","Birch ottoman","Club chair","Sunset stool","Canopy rocker","Velvet corner","Lagoon throne",
     "Cotton cot","Lake daybed","Fox den","Bee bunk","Meadow nest","Pine bed","Wizard canopy","Royal suite",
     "Breakfast table","Writer desk","Low coffee table","Study desk","Sunroom table","Explorer desk","Dining table","Vanity",
-    "Pantry","Honey counter","Range","Brick oven","Bookcase","Linen drawer","Map cabinet","Art station",
+    "Pantry","Honey counter","Bistro range","Copper bakery","Bookcase","Linen drawer","Map cabinet","Art station",
     "Hearth fire","Lily lantern","Pearl sconce","Mushroom light","Sun pendant","Copper lantern","Reading light","Harvest lantern",
     "Carrot patch","Berry patch","Wheat box","Azalea bowl","Blooming bush","Sakura tree","Rainforest fern","Mangrove garden",
     "Cloud rug","Berry runner","Sun medallion","Moss mat","Tide rug","Blossom mat","Amethyst rug","Midnight star",
@@ -476,8 +479,9 @@ public class Hop extends JavaPlugin implements Listener {
     "Dusk at sea","Blossom moon","Pine valley","Star jasmine","Moon orchid",
     "Cocoa bear","Marshmallow bun","Ember fox","Peach pig","Pocket Lumi","Pond frog","Bumble buddy",
     "Whistle train","Regatta boat","Rubber duck","Rocket ship","Xylophone","Pocket castle","Snow globe",
-    "Rose lattice","Fern path","Glacier peaks","Cocoa for two","Berry cake","Bedtime stories","Sakura bonsai","Orbit lamp"};
- static final int[] required={1,1,1,1,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,1,1,1,1,1,1,1,1,1,2,3,4,5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,3,1,1,1,2,1,2,3,1,1,1,1,1,1,1,1},cost={0,0,0,0,0,0,0,25,0,55,0,90,0,15,0,30,0,55,0,85,0,15,0,30,0,55,0,85,0,15,0,30,0,55,0,85,0,15,0,30,0,55,0,85,0,15,0,30,0,55,0,85,0,15,0,30,0,55,0,85,0,15,0,30,0,55,0,85,0,0,0,0,0,0,0,0,0,15,0,0,25,0,45,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,10,20,10,15,0,0,0,10,0,15,20,0,0,0,0,0,0,0,0};
+    "Rose lattice","Fern path","Glacier peaks","Cocoa for two","Berry cake","Bedtime stories","Sakura bonsai","Orbit lamp",
+    "Amber wall lamp","Tide sconce","Starlit sconce","Lagoon mural","Alpine mural","Dawn mural","Ivory votive","Rose trio","Glacier trio"};
+ static final int[] required={1,1,1,1,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,1,1,1,1,1,1,1,1,1,2,3,4,5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,3,1,1,1,2,1,2,3,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1},cost={0,0,0,0,0,0,0,25,0,55,0,90,0,15,0,30,0,55,0,85,0,15,0,30,0,55,0,85,0,15,0,30,0,55,0,85,0,15,0,30,0,55,0,85,0,15,0,30,0,55,0,85,0,15,0,30,0,55,0,85,0,15,0,30,0,55,0,85,0,0,0,0,0,0,0,0,0,15,0,0,25,0,45,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,10,20,10,15,0,0,0,10,0,15,20,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
  boolean freePiece(Player p,int i){return users.get(p).dev>0|| (i<12?(stat(p,"furnish")&(1<<i))!=0:stat(p,"pieces."+i)>0)||nest.available(p,i)&&cost[i]==0&&Plaza.level(stat(p,"xp"))>=required[i];}
  String caption(Player p,int i){
     if(freePiece(p,i))return "§a"+furniture[i];
@@ -567,7 +571,7 @@ public class Hop extends JavaPlugin implements Listener {
     bag.setItem(1,item(p,FISHING_ROD,"§bFishing • cast into water","fishing_rod"));
     bag.setItem(3,item(p,BUNDLE,"§dBackpack • My Outfit","bundle"));
     bag.setItem(8,chart.item());
-    bag.setItem(6,item(p,ALLAY_SPAWN_EGG,"§bLumi • missions & mood","lumi"+life.feeling(p)));
+    life.shortcut(p);
 
  }
  void travel(Player p,Location dest){
@@ -667,7 +671,7 @@ public class Hop extends JavaPlugin implements Listener {
     }
     if(erase){
         if(!builder(p))return;
-        if(selected==null&&target!=null)hitId=nest.wallId(r,target);
+        if(selected==null&&target!=null)hitId=nest.wallCover(r,nest.wallId(r,target));
         Player host=Bukkit.getPlayer(r.home);
         if(host==null||hitId<0||!r.decor.cells.containsKey(hitId)){toast(p,"Aim at a piece or its wall panel");return;}
         if(hitId<2000&&r.decor.cells.containsKey(hitId+1000)){toast(p,"Remove the item on top first");return;}
@@ -679,6 +683,7 @@ public class Hop extends JavaPlugin implements Listener {
         toast(p,"Removed • use the clock to undo");return;
     }
     if(r.edit<0){
+        if(selected==null&&target!=null){hitId=nest.wallCover(r,nest.wallId(r,target));selected=r.decor.cells.get(hitId);}
         if(selected==null)return;
         Player host=Bukkit.getPlayer(r.home);if(host==null)return;
         r.delay=t+6;Location l=selected.parts.get(0).getLocation();
@@ -714,8 +719,8 @@ public class Hop extends JavaPlugin implements Listener {
     String error=null;
     if(wall){
         id=wallKey;
-        if(!Nest.painting(i))error="Select a painting for this wall";
-        else if(r.decor.cells.containsKey(id))error="Use shears to remove this frame first";
+        if(!Nest.painting(i))error="Choose a wall piece";
+        else if(!nest.space(r,id,i))error="Clear the full wall space • murals need 3 × 2";
     }else if(Nest.painting(i))error="Aim at the side or entrance wall";
     else if(b.getY()!=165||!Nest.valid(i,r.rotation,u,v))error="Keep the whole piece inside and the entry clear";
     else if(Nest.rug(i)){
@@ -839,6 +844,7 @@ public class Hop extends JavaPlugin implements Listener {
         r.tryOn=-1;pet(p,r);plaza.label(p,r);return;
     }
     if(n==58&&!hasStyle(p,n)&&r.dev==0){toast(p,"Return an enchanted book • 5% chance each day");return;}
+    if(n==80&&!hasStyle(p,n)&&r.dev==0){toast(p,"Briar crown • 2% from biome monsters or tree defense");return;}
     if(n>=76&&!hasStyle(p,n)&&r.dev==0){toast(p,"Light "+(n-75)+" sky gardens with Lumi");return;}
     if(n>=56&&n<60&&!hasStyle(p,n)&&r.dev==0){toast(p,n==59?"Escape the Prism Vault":n==58?"Return a lost volume":"Enter the Root Sanctuary");return;}
     if(n==55&&!hasStyle(p,n)&&r.dev==0){toast(p,"Find all seven jukeboxes • Lumi");return;}
@@ -1197,7 +1203,7 @@ public class Hop extends JavaPlugin implements Listener {
     }
     if(Wilds.exists(a,b)&&Wilds.hash(a,b)%5==1&&Wilds.dist(x,z,Wilds.pointX(a,b),Wilds.pointZ(a,b))<9)
         toast(p,"Folio • daily book hunt   ✦   Lectern • riddle");
-    if(r.goal!=null){
+    else if(r.goal!=null){
         int tx=Wilds.pointX(r.goal[0],r.goal[1]),tz=Wilds.pointZ(r.goal[0],r.goal[1]);
         toast(p,"Search "+Wilds.names[Wilds.area(tx,tz)]+" • "+(Wilds.dist(x,z,tx,tz)<26?"nearby":(tz<z?"north":"south")+(tx<x?"west":"east")));
     }
@@ -1239,7 +1245,11 @@ public class Hop extends JavaPlugin implements Listener {
     }catch(ReflectiveOperationException ex){travel(p,dest);}
  }
  void explore(Player p,Run r,Location l){
-    wildTick(p,r,l);adventure.tick(p,r,l);
+    if(r.hunt!=null||commons.team.contains(p.getUniqueId()))return;
+    wildTick(p,r,l);
+    int cellX=Wilds.cell(l.getBlockX()),cellZ=Wilds.cell(l.getBlockZ());
+    if(Wilds.exists(cellX,cellZ)&&Wilds.hash(cellX,cellZ)%5==1&&Wilds.dist(l.getBlockX(),l.getBlockZ(),Wilds.pointX(cellX,cellZ),Wilds.pointZ(cellX,cellZ))<9)return;
+    adventure.tick(p,r,l);
     int tileX=l.getBlockX();
     if(l.getBlockY()==100&&l.getBlockZ()==24&&tileX>=65&&tileX<=103){
         int key=tileX-65;
@@ -1360,7 +1370,7 @@ public class Hop extends JavaPlugin implements Listener {
         return;
     }
     if(r.ride>=0)return;
-    if(slot==6){book(p);return;}
+
     if(slot==2){destinations(p);return;}
     if(slot==8&&!r.flat){map(p);return;}
     if(slot==3){studio(p,true);return;}
@@ -1384,6 +1394,10 @@ public class Hop extends JavaPlugin implements Listener {
     Player p=e.getPlayer();Run r=users.get(p);if(r==null)return;
     e.setCancelled(true);
     if(e.getHand()!=EquipmentSlot.HAND)return;
+    if(r.flat&&r.edit<0&&p.getInventory().getItemInMainHand().getType()==SPYGLASS&&e.getAction().name().startsWith("RIGHT")){
+        e.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);
+        e.setUseItemInHand(org.bukkit.event.Event.Result.ALLOW);return;
+    }
     var b=e.getClickedBlock();
     if(e.getAction().name().startsWith("RIGHT")){
         if(r.mirror&&chosen(p)){if(p.isSneaking())style(p,8);return;}
@@ -1506,6 +1520,9 @@ public class Hop extends JavaPlugin implements Listener {
  @EventHandler public void click(InventoryClickEvent e){
     if(!(e.getWhoClicked() instanceof Player p))return;
     Run r=users.get(p);if(r==null)return;e.setCancelled(true);
+    if(e.getClickedInventory() instanceof org.bukkit.inventory.PlayerInventory&&e.getSlot()==17&&e.getCurrentItem()!=null&&e.getCurrentItem().getType()==ALLAY_SPAWN_EGG){
+        Bukkit.getScheduler().runTask(this,()->{if(users.get(p)==r&&(!r.flat||r.edit<0)){p.closeInventory();life.menu(p);}});return;
+    }
     Inventory inv=e.getView().getTopInventory();
     if(!inv.equals(r.panel)||e.getRawSlot()<0||e.getRawSlot()>=inv.getSize())return;
     var action=r.buttons.get(e.getRawSlot());if(action==null)return;
@@ -1704,7 +1721,7 @@ public class Hop extends JavaPlugin implements Listener {
  @EventHandler public void quit(PlayerQuitEvent e){leave(e.getPlayer());}
  public void onDisable(){
     for(Player p:new ArrayList<>(users.keySet()))leave(p);
-    for(var desk:archive.desks)desk.clear();for(var fish:commons.schools.values())fish.remove();watch.stop();village.stop();festival.close();for(Entity e:props)e.remove();
+    for(var desk:archive.desks)desk.clear();for(var fish:commons.schools.values())fish.remove();watch.cleanup();watch.stop();village.stop();festival.close();for(Entity e:props)e.remove();
     for(Entity e:guides)if(e!=null)e.remove();for(Entity e:caps)if(e!=null)e.remove();
     for(Arcade.Match m:arcade.live)for(Entity e:m.parts)e.remove();
     if(w!=null)w.removePluginChunkTickets(this);saveConfig();

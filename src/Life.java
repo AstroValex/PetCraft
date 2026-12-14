@@ -83,9 +83,13 @@ final class Life {
         h.begin(p,"Stories & collections");h.missions(p);h.back(p);h.open(p);
     },"§fDaily tasks • fish • songs • riddles");
     h.button(p,25,NETHER_STAR,"§bSky Garden • "+h.stat(p,"lights")+"/4",()->{
-        p.sendMessage("§bLumi » Take the south ladder at X -4 Z 12 to Y 110. Run across the eight lights in one minute!");
+        p.sendMessage("§bLumi » Take the south ladder at X -4 Z 12 to Y 110. Tap Piper for a star hunt or a piano challenge!");
     },h.stat(p,"lights")>=4?"§aAll gifts collected":"§eNext • "+Hop.styles[76+h.stat(p,"lights")],"§7First win daily • 15 Acorns");
-    h.button(p,22,quiet==0?FEATHER:quiet==1?RED_BED:GRAY_DYE,quiet==0?"§bFollow → Home":quiet==1?"§eHome → Hide":"§7Hidden → Follow",()->{h.put(p,"quiet",(quiet+1)%3);menu(p);});
+    h.button(p,22,quiet==0?FEATHER:ALLAY_SPAWN_EGG,quiet==0?"§bHide Lumi":"§aFly beside me",()->{
+        h.put(p,"quiet",quiet==0?2:0);shortcut(p);menu(p);
+    },"§7Find me in your inventory anytime");
+    h.button(p,21,EMERALD,"§aGrove patrol • "+h.watch.progress(p)+"/3",()->p.sendMessage("§aFind roaming monsters outside Heartwood or defend the south gate. Punch to clear them!"),
+        "§fThree defeats daily • +20 Acorns","§6Briar crown • 2% per defeat");
     int e=event(),next=destination(p),w=window();
     h.button(p,14,CLOCK,done(p)?"§a✓ Event": "§6"+events[e],()->{
         if(w!=window()||done(p))return;
@@ -121,7 +125,10 @@ final class Life {
  boolean near(Player p,int region){
     int[] a=Wilds.sites[region];return p.getLocation().distanceSquared(h.at(a[0],0,a[1]))<25;
  }
- void remove(Hop.Run r){if(r.spirit!=null){r.spirit.remove();r.spirit=null;}r.face=-1;if(r.lumi!=null){r.lumi.remove();r.lumi=null;}}
+ void shortcut(Player p){
+    p.getInventory().setItem(17,h.item(p,ALLAY_SPAWN_EGG,h.stat(p,"quiet")==0?"§bLumi • quests & mood":"§aLumi • show or check quests","lumi"+feeling(p)));
+ }
+ void remove(Hop.Run r){if(r.needs!=null){r.needs.remove();r.needs=null;}if(r.spirit!=null){r.spirit.remove();r.spirit=null;}r.face=-1;if(r.lumi!=null){r.lumi.remove();r.lumi=null;}}
  void tick(Player p,Hop.Run r){
     int quiet=h.stat(p,"quiet");
     if(!h.chosen(p)||r.match!=null||r.mirror||r.ride>=0||r.edit>=0&&r.flat){remove(r);return;}
@@ -131,8 +138,8 @@ final class Life {
         if(p.getLocation().distanceSquared(mark)<900&&e!=5){
             p.spawnParticle(new Particle[]{Particle.END_ROD,Particle.CHERRY_LEAVES,Particle.WAX_ON,Particle.GLOW,Particle.ENCHANT,Particle.HAPPY_VILLAGER,Particle.NAUTILUS,Particle.GLOW,Particle.SPORE_BLOSSOM_AIR}[e],mark.add(0,1,0),16,1,.4,1,.025);
             if(near(p,region)){
-                if(e==6&&h.t%60==0)h.toast(p,"Seek the pool southeast of the marker");
-                if(e==2&&h.t%60==0)h.toast(p,"Wandering trader • Lumi → Clock");
+                if(r.hunt==null&&e==6&&h.t%60==0)h.toast(p,"Seek the pool southeast of the marker");
+                if(r.hunt==null&&e==2&&h.t%60==0)h.toast(p,"Wandering trader • Lumi → Clock");
                 if(e==0||e==1||e==4||e==7)advance(p);
             }
         }
@@ -143,7 +150,7 @@ final class Life {
             if(d<225)p.spawnParticle(Particle.GLOW,pearl,24,.6,.8,.6,.02);
             if(d<12)reward(p);
         }
-    if(quiet==2||quiet==1&&(!r.flat||!p.getUniqueId().equals(r.home))){remove(r);return;}
+    if(quiet!=0){remove(r);return;}
     if(h.t%20==0){
         h.put(p,"hungry",Math.min(1800,h.stat(p,"hungry")+1));
         h.put(p,"bored",Math.min(1800,h.stat(p,"bored")+1));
@@ -151,12 +158,16 @@ final class Life {
     int mood=feeling(p);
     Location l=flight(p,r,mood);
     if(l==null){remove(r);return;}
-    if(r.lumi==null||!r.lumi.isValid()||r.spirit==null||!r.spirit.isValid()){
+    if(r.lumi==null||!r.lumi.isValid()||r.spirit==null||!r.spirit.isValid()||r.needs==null||!r.needs.isValid()){
         remove(r);
         r.lumi=h.w.spawn(l,Interaction.class,a->{
-            a.setVisibleByDefault(false);a.setPersistent(false);a.setInteractionWidth(.76f);a.setInteractionHeight(.76f);
+            a.setVisibleByDefault(false);a.setPersistent(false);a.setInteractionWidth(.98f);a.setInteractionHeight(1f);
             a.setResponsive(true);a.addScoreboardTag("petcraft_lumi");
         });p.showEntity(h,r.lumi);
+        r.needs=h.w.spawn(l,TextDisplay.class,d->{
+            d.setVisibleByDefault(false);d.setPersistent(false);d.setBillboard(Display.Billboard.CENTER);d.setTeleportDuration(5);
+            var tr=d.getTransformation();tr.getScale().set(.58f);d.setTransformation(tr);
+        });p.showEntity(h,r.needs);
         r.spirit=h.w.spawn(l,ItemDisplay.class,d->{
             d.setVisibleByDefault(false);d.setPersistent(false);d.setBillboard(Display.Billboard.CENTER);
             d.setBrightness(new Display.Brightness(15,15));d.setTeleportDuration(5);d.setViewRange(.48f);
@@ -167,13 +178,14 @@ final class Life {
     if(h.t%40==0)for(Player other:h.users.keySet()){
         if(h.canSee(other,p))other.showEntity(h,r.spirit);else other.hideEntity(h,r.spirit);
     }
-    r.lumi.teleport(l.clone().subtract(0,.38,0));r.spirit.teleport(l);
+    r.needs.teleport(l.clone().add(0,.35,0));
+    if(r.face!=mood||h.t%20==0)r.needs.setText("§bLumi §f• "+(h.stat(p,"hungry")>=600?"Cookie?":h.stat(p,"bored")>=600?"Let's play!":"Tap me"));
+    r.lumi.teleport(l.clone().subtract(0,.48,0));r.spirit.teleport(l);
     if(r.face!=mood){
         ItemStack it=new ItemStack(new Material[]{CYAN_STAINED_GLASS,LIME_STAINED_GLASS,ORANGE_STAINED_GLASS,RED_STAINED_GLASS}[mood]);
         var meta=it.getItemMeta();meta.setItemModel(new NamespacedKey("petcraft","lumi"+mood));it.setItemMeta(meta);r.spirit.setItemStack(it);
         if(r.face>=0&&mood>=2)h.toast(p,"Lumi feels "+moods[mood]+" • right-click for needs");
-        if(!r.flat&&r.match==null&&!r.mirror&&h.chosen(p)&&p.getInventory().getItem(6)!=null)
-            p.getInventory().setItem(6,h.item(p,ALLAY_SPAWN_EGG,"§bLumi • "+moods[mood]+" • missions","lumi"+mood));
+        shortcut(p);
         r.face=mood;
     }
  }
@@ -182,11 +194,10 @@ final class Life {
     if(r.spirit!=null&&r.spirit.isValid()){
         Location old=r.spirit.getLocation();
         var v=old.toVector().subtract(origin.toVector());
-        if(v.lengthSquared()<5&&v.normalize().dot(origin.getDirection())>.96&&clear(origin,old))return old;
+        if(v.lengthSquared()>1.2&&v.lengthSquared()<6.25&&v.normalize().dot(origin.getDirection())>.89&&clear(origin,old))return old;
     }
-    double phase=h.t*.027+Math.floorMod(p.getUniqueId().hashCode(),360);
-    double angle=r.walking?Math.toRadians(p.getLocation().getYaw())+.98+.22*Math.sin(phase):phase;
-    double radius=r.walking?1.22:1.62+.31*Math.sin(phase*1.7);
+    double phase=h.t*.012+Math.floorMod(p.getUniqueId().hashCode(),360);
+    double angle=phase,radius=1.85+.19*Math.sin(phase*1.7);
     if(!r.walking&&h.t%240<90)for(Player q:h.users.keySet()){
         var other=h.users.get(q);
         if(q==p||other.spirit==null||!other.spirit.isValid()||!h.canSee(p,q)||q.getWorld()!=p.getWorld())continue;
@@ -198,7 +209,15 @@ final class Life {
     for(int i=0;i<9;i++){
         double a=angle+i*2.4,d=i<5?radius:.84;
         Location dest=origin.clone().add(-d*Math.sin(a),.22+.21*Math.sin(phase*3+i),d*Math.cos(a));
-        if(clear(origin,dest))return dest;
+        if(!clear(origin,dest))continue;
+        if(r.spirit!=null&&r.spirit.isValid()){
+            Location old=r.spirit.getLocation();var delta=dest.toVector().subtract(old.toVector());
+            if(delta.lengthSquared()>.09&&old.distanceSquared(origin)<6.25){
+                Location step=old.add(delta.normalize().multiply(.30));
+                if(step.distanceSquared(origin)>1.15&&clear(origin,step))return step;
+            }
+        }
+        return dest;
     }
     return null;
  }

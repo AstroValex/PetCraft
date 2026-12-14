@@ -63,14 +63,17 @@ for sign,side in [(-1,'left'),(1,'right')]:
 # lens width and height, temple reach, head width.
 for animal,(w,l,h,g,a,b,r,head) in {
     'cat':(.199,.29,.111,.134,.101,.079,.165,.233),
-    'chicken':(.324,.207,.113,.148,.092,.079,.122,.196),
-    'fox':(.265,.31,.125,.184,.124,.088,.15,.31),
+    'chicken':(.356,.275,.139,.134,.091,.078,.121,.191),
+    'fox':(.265,.321,.125,.193,.109,.078,.129,.31),
     'rabbit':(.294,.20,.108,.205,.097,.086,.127,.24),
     'frog':(.522,.27,.135,.31,.16,.112,.22,.55),
     'wolf':(.336,.29,.156,.151,.11,.096,.16,.243),
     'pig':(.419,.36,.17,.225,.13,.098,.22,.326)
 }.items():
     def model(name,boxes):
+        if animal=="chicken" and name.startswith(("coat","mage","ranger","skipper","suit","hive","icecoat","lotuscoat")):
+            # Wrap the breast below the wattle and join the side panels.
+            boxes=boxes+[(0,-.205,.19,.31,.078,.021,boxes[0][-1]),(0,-.208,.202,.318,.016,.013,gold)]
         make(name+'_'+animal,[(*(16*v for v in row[:-1]),row[-1]) for row in boxes])
     l*=1.28
     h*=1.27
@@ -267,6 +270,7 @@ for mood,color in enumerate(['cyan_concrete','lime_concrete','orange_concrete','
         if mood>=2:ghost.append((d*2.6,2.4,3,2,.8,1,ink))
         if mood==1:ghost.append((d,-1,3,1,.8,1,ink))
     ghost.extend([(0,-2,3,2,.9,1,ink),(0,-4,0,2,1,5,color)])
+    ghost += [(x,y,-z,w,h,d,m) for x,y,z,w,h,d,m in ghost if z>=3]
     make('lumi'+str(mood),ghost)
 white='white_concrete';leaf='lime_concrete';ruby='red_concrete';ice='diamond_block'
 make('decks',[(0,4,0,13,1,2,ink),(0,5,0,9,.7,2,ice)]+[(s*x,y,0,w,h,d,c) for s in [-1,1] for x,y,w,h,d,c in [(6,0,1,5,2,ink),(6,-2,3,4,5,navy),(6.5,-1.5,3,3,3,ice)]])
@@ -285,12 +289,14 @@ make('lumipin',[(0,-2,0,6,4,2,ice),(0,-3,0,3,1,1,sky)]+[(x,2,0,2,1,2,ice) for x 
 make('lumicrown',[(0,0,0,12,1,9,ice)]+[(x,1,-2,2,6-abs(x)*.6,2,white) for x in [-5,-2.5,0,2.5,5]]+[(0,2,4,3,3,2,gold)])
 make('lanternpin',[(0,-3,0,4,6,3,'sea_lantern'),(0,3,0,6,1,4,navy),(0,-4,0,5,1,4,gold),(0,4,0,1,2,1,gold)])
 
+make('briar',[(0,0,0,12,1,10,'dark_oak_planks')]+[(x,1,z,1.5,2+(abs(x)==5),1.5,'emerald_block') for x in (-5,-2,2,5) for z in (-4,4)]+[(0,1,z,2,3,2,gold) for z in (-5,5)]+[(0,4,z,1,1,1,ruby) for z in (-5,5)])
 for path,data in list(assets.items()):
     if '/models/item/' not in path:continue
     name=path.split('/')[-1].split('.')[0]
     if name in ['football','vacuum','acorn']:continue
     scale=2.5 if name.startswith(('pixel','hive','icecoat','lotuscoat','suit','lens','rose_','shades_','winter_','coat_','mage_','ranger_','skipper_')) else .78
     data['display']={'gui':{'rotation':[20,145,0],'translation':[0,0 if scale>1 else -2,0],'scale':[scale]*3}}
+    if name.startswith('lumi') and name[-1].isdigit():data['display']['gui']={'rotation':[0,0,0],'scale':[.93]*3}
 # Small woven swatches shared across fitted pieces, with a diamond stitch.
 import zlib,struct
 def chunk(t,b):
@@ -311,9 +317,9 @@ for path,data in assets.items():
             key=tex.split('/')[-1]
             assert key in cloth,key
             data['textures'][k]='petcraft:item/weave_'+key
-with zipfile.ZipFile('Grove-11.zip','w',zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile('Grove-12.zip','w',zipfile.ZIP_DEFLATED) as z:
     for key,rgb in cloth.items():
         z.writestr(zipfile.ZipInfo('assets/petcraft/textures/item/weave_'+key+'.png',(2026,1,1,0,0,0)),swatch(rgb))
     for file,data in assets.items():
         z.writestr(zipfile.ZipInfo(file,(2026,1,1,0,0,0)),json.dumps(data,separators=(',',':')),compress_type=zipfile.ZIP_DEFLATED)
-print(hashlib.sha1(Path('Grove-11.zip').read_bytes()).hexdigest())
+print(hashlib.sha1(Path('Grove-12.zip').read_bytes()).hexdigest())
