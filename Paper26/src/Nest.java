@@ -1,0 +1,949 @@
+package hop;
+import java.util.*;
+import org.bukkit.*;
+import org.bukkit.entity.*;
+import org.bukkit.block.Block;
+import static org.bukkit.Material.*;
+import static hop.Hop.*;
+
+final class Nest {
+ final Hop h;
+ Nest(Hop plugin){h=plugin;}
+ static final String[] groups={"Living room","Tables & desks","Kitchen","Bedroom","Rugs","Wall gallery","Plants","Lighting","Music & collections","Keepsakes","Toys & plush","Little details"};
+ static final int[][] catalog={
+    {84,13,89,0,12,14,15,16,17,18,19,1,40,44},
+    {87,88,4,28,29,30,31,32,33,34,35,42,43},
+    {90,91,36,37,38,39,10},{20,6,21,22,23,24,25,26,27,41},
+    {85,86,2,60,61,62,63,64,65,66,67,111,112,113},{92,93,94,119,120,121,122,123,124},{95,96,52,53,54,3,55,56,57,58,59},
+    {5,8,45,46,47,48,49,50,51,125,126,127},{76,77,9,79,80,7,78,81,82},
+    {68,69,70,71,72,73,74,75,83,11},
+    {97,98,99,100,101,102,103,104,105,106,107,108,109,110},{114,115,116,117,118}};
+ static int cycle(int pos,int delta,int count){return Math.floorMod(pos+delta,count);}
+ void tools(Player p,Hop.Run r){
+    var bag=p.getInventory();
+    if(h.builder(p)&&r.edit>=0){
+        bag.setItem(0,h.item(p,blocks[r.edit],"§aPlace • "+h.caption(p,r.edit),null));
+        bag.setItem(1,h.item(p,ARROW,"§bPrevious design",null));
+        bag.setItem(2,h.item(p,SPECTRAL_ARROW,"§bNext design",null));
+        bag.setItem(3,h.item(p,COMPASS,"§eTurn 90°",null));
+        bag.setItem(4,h.item(p,SHEARS,"§cRemove • aim at a piece",null));
+        bag.setItem(5,h.item(p,CLOCK,"§6Undo",null));
+        bag.setItem(6,h.item(p,BOOK,"§eCatalogue",null));
+        bag.setItem(8,h.item(p,LIME_DYE,"§aFinish editing",null));return;
+    }
+    if(h.builder(p)){
+        bag.setItem(0,h.item(p,BRUSH,"§aDecorate • catalogue",null));
+        bag.setItem(1,h.item(p,SHEARS,"§cRemove • aim and use",null));
+        bag.setItem(3,h.item(p,CLOCK,"§6Undo last edit",null));
+    }
+    bag.setItem(5,h.item(p,BUNDLE,"§dMy outfit",null));
+    h.life.shortcut(p);
+    bag.setItem(7,h.item(p,NAME_TAG,"§eFriends",null));
+    bag.setItem(8,h.item(p,OAK_DOOR,"§6Leave home",null));
+ }
+ void done(Player p,Hop.Run r){
+    r.edit=-1;r.quote=-1;r.sample.clear();h.bar(p);p.getInventory().setHeldItemSlot(2);
+    h.toast(p,"Use furniture with an empty paw");
+ }
+ void choose(Player p,int group,int slot){
+    if(!h.builder(p))return;
+    Hop.Run r=h.users.get(p);h.stand(r);r.collection=group;r.cursor=slot;
+    r.edit=catalog[group][slot];r.rotation=0;r.quote=-1;r.sample.clear();
+    h.bar(p);p.getInventory().setHeldItemSlot(0);
+    h.toast(p,h.caption(p,r.edit)+(painting(r.edit)?" • aim at a wall":" • aim to preview"));
+ }
+ boolean tool(Player p,Hop.Run r){
+    int slot=p.getInventory().getHeldItemSlot();
+    if(h.t<r.delay)return true;
+    if(r.edit>=0&&h.builder(p)){
+        switch(slot){
+            case 0->{return false;}
+            case 1,2->choose(p,r.collection,cycle(r.cursor,slot==1?-1:1,catalog[r.collection].length));
+            case 3->{r.rotation=(r.rotation+1)%4;r.sample.clear();p.getInventory().setHeldItemSlot(0);}
+            case 4->{h.aimDecor(p,true);return true;}
+            case 5->undo(p);
+            case 6->menu(p);
+            case 8->done(p,r);
+            default->{}
+        }
+    }else if(slot==0&&h.builder(p))menu(p);
+    else if(slot==1&&h.builder(p)){h.aimDecor(p,true);return true;}
+    else if(slot==3&&h.builder(p))undo(p);
+    else if(slot==5)h.studio(p,true);
+
+    else if(slot==7)h.social(p);
+    else if(slot==8)h.lobby(p);
+    else return false;
+    r.delay=h.t+3;return true;
+ }
+ static final Material[] fish={ORANGE_CONCRETE,CYAN_CONCRETE,YELLOW_CONCRETE,LIGHT_BLUE_CONCRETE,BLUE_CONCRETE,RED_CONCRETE,MAGENTA_CONCRETE,WHITE_CONCRETE};
+ static int index(Material m){return Arrays.asList(blocks).indexOf(m);}
+ static boolean switchable(Material m){int n=index(m);return n>=119&&n<=121||n>=125||n==118||n==89||n==90||n==91||n==5||n==8||n>=44&&n<52;}
+ static boolean plant(Material m){int n=index(m);return m==MOSS_BLOCK||n>=52&&n<60;}
+ static double height(int i){
+    if(i>=119)return i>=125?.41:i>=122?1.95:.9;
+    if(i>=111&&i<=113)return .029;
+    if(i>=97)return new double[]{.66,.785,.704,.66,.65,.66,.58,.565,.71,.52,.729,.11,.571,.503,0,0,0,.218,.364,.372,.631,.575}[i-97];
+    if(i>=84)return switch(i){
+        case 84->1;case 85,86->.029;case 87->.48;case 88->.82;case 89->1.6;
+        case 90->1.96;case 91->1.2;case 95,96->.55;default->.9;};
+    if(i==76||i==77||i==79||i==80)return switch(i){case 76->.79;case 77->.56;case 79->.86;default->1.24;};
+    if(i>=60&&i<=67)return .029;
+    if(i>=52&&i<=54)return .79;
+    int n=(i-12)%8;
+    return switch((i-12)/8){
+        case 0 -> n%2==0?.45:.94;
+        case 1 -> n>=6?1.55:.62;
+        case 2 -> n==2?.38:.68;
+        case 3 -> n<4?.88:1.42;
+        case 4 -> .60+n*.09;
+        case 5 -> 1.12;
+        case 6 -> .06;
+        case 7 -> .78;
+        default -> .98;
+    };
+ }
+ boolean available(Player p,int i){
+    if(i==83)return h.stat(p,"sanctuary")>0;
+    return i<69||i>75||(h.owned(p)&(1L<<(13+i-69)))!=0;
+ }
+ String source(int i){return i==83?"Enter the Sanctuary":Wilds.names[i-69]+" story";}
+ void init(Player p){
+    if(h.stat(p,"studio36")!=0)return;
+    // Preserve both original layouts. Start the new studio with a clear floor.
+    if(h.getConfig().contains(h.k(p)+"decor")||h.getConfig().contains(h.k(p)+"finish"))h.put(p,"oldRoom",1);
+    swap(p,"before36");h.put(p,"studio36",1);h.saveConfig();
+ }
+ void swap(Player p,String name){
+    swapSections(h.getConfig(),h.k(p),name);h.dirty=true;
+ }
+ static void swapSections(org.bukkit.configuration.ConfigurationSection data,String prefix,String name){
+    for(String key:List.of("decor","turn","water","off","finish")){
+        String active=prefix+key,archive=prefix+name+"."+key;
+        var current=data.getConfigurationSection(active);
+        var reserve=data.getConfigurationSection(archive);
+        Map<String,Object> saved=current==null?Map.of():current.getValues(false);
+        Map<String,Object> next=reserve==null?Map.of():reserve.getValues(false);
+        data.set(active,null);data.set(archive,null);
+        for(var e:saved.entrySet())data.set(archive+"."+e.getKey(),e.getValue());
+        for(var e:next.entrySet())data.set(active+"."+e.getKey(),e.getValue());
+    }
+ }
+ record Change(int id,String material,int turn,int water,int off,int revision){}
+ void remember(Player host,Hop.Run r,int id){
+    int version=h.stat(host,"revision")+1;
+    h.put(host,"revision",version);
+    r.undo=new Change(id,h.getConfig().getString(h.k(host)+"decor."+id),h.stat(host,"turn."+id),h.stat(host,"water."+id),h.stat(host,"off."+id),version);
+ }
+ void undo(Player p){
+    Hop.Run r=h.users.get(p);Change c=r.undo;Player host=Bukkit.getPlayer(r.home);
+    if(!h.builder(p)||host==null||c==null||h.stat(host,"revision")!=c.revision){h.toast(p,"No recent edit to undo");return;}
+    stopSource(host,c.id);h.put(host,"revision",c.revision+1);r.undo=null;
+    h.put(host,"decor."+c.id,c.material);h.put(host,"turn."+c.id,c.turn);h.put(host,"water."+c.id,c.water);h.put(host,"off."+c.id,c.off);
+    h.refreshFlat(r);p.getInventory().setHeldItemSlot(r.edit<0?2:0);h.toast(p,"Edit undone • purchases stay unlocked");
+ }
+ // Swap two independent sets of flat configuration sections. Never copy
+ // ownership, harvest counters, permissions or guest state with the furniture.
+ void switchRoom(Player p,String name){
+    Hop.Run r=h.users.get(p);
+    if(!p.getUniqueId().equals(r.home)||!r.flat)return;
+    for(var entry:h.users.entrySet())if(r.home.equals(entry.getValue().home)&&entry.getKey()!=p){
+        h.toast(p,"Switch layouts when the room is empty of visitors");return;
+    }
+    swap(p,name);h.put(p,"revision",h.stat(p,"revision")+1);
+    h.home(p,p);
+    h.saveConfig();
+ }
+ void menu(Player p){
+    if(!h.builder(p)){h.toast(p,"Ask the host for build permission");return;}
+    Hop.Run r=h.users.get(p);r.edit=-1;r.quote=-1;r.sample.clear();h.bar(p);
+    h.begin(p,"Decorate • "+h.stat(p,"acorns")+" Acorns");
+    for(int i=0;i<groups.length;i++){
+        int g=i;h.button(p,i<6?i+1:i+4,blocks[catalog[i][0]],"§e"+groups[i],()->browse(p,g));
+    }
+    if(p.getUniqueId().equals(r.home)){
+        h.button(p,20,CHERRY_DOOR,"§aSwap with second layout",()->switchRoom(p,"reserve"),"§7Both are saved • switch when alone");
+        if(h.getConfig().contains(h.k(p)+"before36")||h.stat(p,"oldRoom")==1)
+            h.button(p,24,CHEST,"§6Swap with saved 3.5 layout",()->switchRoom(p,"before36"),"§7Stores current room in its place");
+    }
+    h.button(p,18,BRUSH,"§aFloor & wall finishes",()->finishes(p));
+    h.button(p,22,BOOK,"§bHow to decorate",()->h.roomGuide(p),"§fPick a design • right-click to place","§fUse shears to remove • clock to undo");
+    h.button(p,26,LIME_DYE,"§aDone",()->done(p,r));h.open(p);
+ }
+ void browse(Player p,int group){
+    if(!h.builder(p))return;
+    h.begin(p,groups[group]+" • "+h.stat(p,"acorns")+" Acorns");
+    for(int j=0;j<catalog[group].length;j++){
+        int i=catalog[group][j],slot=j;
+        String state=h.freePiece(p,i)?"§aReady to place":!available(p,i)?"§d"+source(i):"§eLevel "+required[i]+" • "+(cost[i]==0?"Free":cost[i]+" Acorns");
+        h.button(p,1+j%7+9*(j/7),blocks[i],"§f"+furniture[i],()->choose(p,group,slot),
+            state,painting(i)?"§7Hang on an interior wall":rug(i)?"§7One click • "+(span(i,0,false)==1?"5 × 3":"5 × 1"):small(i)?"§7Floor or tabletop":"§7Select to preview • paid unlocks ask twice");
+    }
+    h.button(p,18,ARROW,"§fBack",()->menu(p));
+    h.button(p,22,GOLD_NUGGET,"§6"+h.stat(p,"acorns")+" Acorns • Level "+Plaza.level(h.stat(p,"xp")),()->browse(p,group));h.open(p);
+ }
+ static final Material[] floors={OAK_PLANKS,CHERRY_PLANKS,DARK_OAK_PLANKS,BIRCH_PLANKS,DARK_PRISMARINE,SPRUCE_PLANKS,BAMBOO_MOSAIC,POLISHED_ANDESITE,QUARTZ_BRICKS};
+ static final Material[] walls={SMOOTH_SANDSTONE,PINK_TERRACOTTA,LIGHT_BLUE_TERRACOTTA,CALCITE,WARPED_PLANKS,BOOKSHELF,WHITE_TERRACOTTA,MUD_BRICKS,PALE_OAK_PLANKS};
+ void finishes(Player p){
+    h.begin(p,"Floor • top / Walls • bottom");
+    for(int row=0;row<2;row++)for(int i=0;i<floors.length;i++){
+        int n=i;String key=row==0?"floor":"wall";Material m=(row==0?floors:walls)[i];
+        h.button(p,i+9*row,m,"§e"+key+" • "+m.name().replace('_',' '),()->{
+            if(!h.builder(p))return;
+            Hop.Run r=h.users.get(p);Player host=Bukkit.getPlayer(r.home);if(host==null)return;
+            h.put(host,"finish."+key,n);
+            for(Player g:h.users.keySet())if(r.home.equals(h.users.get(g).home))finish(g,false);
+        },"§aFree • apply to room");
+    }
+    h.button(p,18,ARROW,"§fBack",()->menu(p));h.open(p);
+ }
+ void finish(Player p,boolean reset){
+    Hop.Run r=h.users.get(p);Player host=Bukkit.getPlayer(r.home);if(host==null&&!reset)return;
+    int floor=reset?0:h.stat(host,"finish.floor"),wall=reset?0:h.stat(host,"finish.wall");
+    for(int u=-8;u<=8;u++)for(int v=24;v<=34;v++){
+        boolean edge=Math.abs(u)==8||v==24;
+        for(int y=edge?67:65;y<=(edge?70:65);y++){
+            Location l=h.at(Wilds.rx(r.side,u,v),y,Wilds.rz(r.side,u,v));
+            if(l.getBlock().getType()==(edge?SMOOTH_SANDSTONE:OAK_PLANKS))
+                p.sendBlockChange(l,(edge?walls[wall]:floors[floor]).createBlockData());
+        }
+    }
+ }
+ static boolean painting(int i){return i>=92&&i<=94||i>=119&&i<=124;}
+ static boolean rug(int i){return i>=111&&i<=113|| i==85||i==86||i==2||i>=60&&i<=67;}
+ static boolean small(int i){return toy(i)||i>=114&&!painting(i)|| i==95||i==96||i==77||i==79||i==68||i>=55&&i<=59;}
+ static boolean surface(int i){return i==4||i==87||i==88||i>=28&&i<=37||i==41||i==42;}
+ static int span(int i,int turn,boolean x){
+    boolean longAxis=x==((turn&1)==0);
+    if(rug(i))return longAxis?2:i==86||i==61?0:1;
+    return longAxis&&(i==84||i>=87&&i<=89)?1:0;
+ }
+ static boolean covers(int id,int i,int turn,int u,int v){
+    return Math.abs(id%20-8-u)<=span(i,turn,true)&&Math.abs(id%1000/20-v)<=span(i,turn,false);
+ }
+ static boolean valid(int i,int turn,int u,int v){
+    int x=span(i,turn,true),z=span(i,turn,false);
+    return Math.abs(u)+x<=7&&v-z>=25&&v+z<=39&&(rug(i)||Math.abs(u)>x||v-z>28);
+ }
+ int covering(Hop.Run r,int u,int v,boolean carpet,int skip){
+    for(var e:r.decor.cells.entrySet()){
+        int id=e.getKey();if(id>=4000||id==skip)continue;
+        var a=e.getValue();int n=index(a.tile);
+        if(a.legacyMat)n=-1;
+        if(rug(n)==carpet&&covers(id,n,a.turn,u,v))return id;
+    }
+    return -1;
+ }
+ boolean overlap(Hop.Run r,int i,int turn,int u,int v,boolean carpet){
+    int x=span(i,turn,true),z=span(i,turn,false);
+    for(int a=u-x;a<=u+x;a++)for(int b=v-z;b<=v+z;b++)if(covering(r,a,b,carpet,-1)>=0)return true;
+    return false;
+ }
+ int wallId(Hop.Run r,Block b){
+    int u=Wilds.rx(-r.side&3,b.getX(),b.getZ()),v=Wilds.rz(-r.side&3,b.getX(),b.getZ());
+    if(b.getY()<167||b.getY()>170)return -1;
+    if(!(Math.abs(u)==8&&v>=25&&v<=33||v==24&&Math.abs(u)>1&&Math.abs(u)<=7))return -1;
+    return (4+b.getY()-167)*1000+v*20+u+8;
+ }
+ static int[] footprint(int id,int i){
+    if(i<122||i>124)return new int[]{id};
+    int u=id%20-8,v=id%1000/20;
+    if(id>=7000||(v==24?Math.abs(u)<3||Math.abs(u)>6:v<26||v>32))return new int[0];
+    int gap=v==24?1:20;
+    return new int[]{id-gap,id,id+gap,id+1000-gap,id+1000,id+1000+gap};
+ }
+ int wallCover(Hop.Run r,int id){
+    if(id<4000)return -1;
+    for(var e:r.decor.cells.entrySet())if(e.getKey()>=4000)
+        for(int cell:footprint(e.getKey(),index(e.getValue().tile)))if(id==cell)return e.getKey();
+    return -1;
+ }
+ boolean space(Hop.Run r,int id,int i){
+    int[] cells=footprint(id,i);
+    for(int c:cells)if(wallCover(r,c)>=0)return false;
+    return cells.length>0;
+ }
+ void frame(Hop.Rig a,Location l,Material m,int side,int u,int v){
+    int turn=side+(v==24?0:u>0?1:3);
+    l.setYaw(turn*90);l.add(l.getDirection().multiply(.51));
+    int i=index(m);
+    if(i>=119&&i<=121){
+        Material trim=i==119?CUT_COPPER:i==120?DARK_PRISMARINE:POLISHED_BLACKSTONE;
+        a.add(l,trim,0,.20,.05,.26,.56,.1);
+        a.add(l,trim,0,.72,.2,.08,.08,.4);
+        for(double y:new double[]{.24,.65})a.add(l,trim,0,y,.36,.38,.07,.38);
+        a.add(l,a.stage==1?GRAY_STAINED_GLASS:i==119?OCHRE_FROGLIGHT:i==120?SEA_LANTERN:PEARLESCENT_FROGLIGHT,0,.31,.36,.29,.34,.29);
+        for(int sign:new int[]{-1,1})a.add(l,GOLD_BLOCK,.15*sign,.31,.5,.025,.34,.025);
+        if(a.stage!=1)for(BlockDisplay d:a.parts)d.setBrightness(new Display.Brightness(15,15));
+        return;
+    }
+    if(i>=122&&i<=124){
+        int k=i-122;
+        a.add(l,DARK_OAK_PLANKS,0,.035,0,2.94,1.93,.08);
+        a.add(l,BIRCH_PLANKS,0,.10,.05,2.82,1.8,.025);
+        a.add(l,new Material[]{LIGHT_BLUE_CONCRETE,BLUE_TERRACOTTA,PINK_TERRACOTTA}[k],0,.17,.075,2.68,1.66,.028);
+        a.add(l,k==2?ORANGE_CONCRETE:END_STONE,.65-k*.6,1.29,.105,.32,.32,.025);
+        for(int j=-6;j<=6;j++){
+            double x=j*.20,y=.48+.33*Math.cos(j*.85+k)+.08*Math.sin(j*3);
+            a.add(l,k==2?RED_TERRACOTTA:DARK_PRISMARINE,x,.17,.13,.201,y+.24,.03);
+            if(k==1)a.add(l,SNOW_BLOCK,x,y+.30,.155,.201,.12,.027);
+            a.add(l,k==0?CYAN_CONCRETE:k==1?SPRUCE_PLANKS:BROWN_TERRACOTTA,x,.17,.19,.201,.17+.11*Math.cos(j*.65),.03);
+        }
+        return;
+    }
+    a.add(l,DARK_OAK_PLANKS,0,.025,0,.95,.95,.07);
+    a.add(l,BIRCH_PLANKS,0,.072,.041,.86,.856,.02);
+    int theme=index(m)-92;
+    if(theme<0){a.add(l,m,0,.12,.06,.76,.76,.025);return;}
+    Material sky=new Material[]{PURPLE_TERRACOTTA,PINK_TERRACOTTA,LIGHT_BLUE_TERRACOTTA}[theme];
+    a.add(l,sky,0,.12,.06,.76,.76,.02);
+    a.add(l,theme==0?ORANGE_CONCRETE:END_STONE,.16,.62,.08,.14,.14,.02);
+    a.add(l,theme==0?BLUE_TERRACOTTA:GREEN_TERRACOTTA,0,.12,.08,.76,.24,.02);
+    for(int j=-2;j<=2;j++){
+        double y=.36+.055*Math.abs(j);
+        if(theme==0)a.add(l,j==1?YELLOW_TERRACOTTA:LIGHT_BLUE_TERRACOTTA,j*.14,.18+(j%2)*.06,.1,.10,.03,.02);
+        else {
+            a.add(l,DARK_OAK_LOG,j*.14,.29,.1,.03,y-.23,.02);
+            a.add(l,theme==1?PINK_WOOL:GREEN_WOOL,j*.14,y,.12,.14,theme==1?.13:.24,.02);
+        }
+    }
+ }
+ void preview(Player p,Hop.Run r,Block b,boolean wall,int u,double rise){
+    Location l=b.getLocation().add(.5,wall?0:1+rise,.5);Hop.Rig ghost=r.sample;
+    Material m=blocks[r.edit];l.setYaw(90*(r.side+r.rotation));
+    int v=Wilds.rz(-r.side&3,b.getX(),b.getZ());
+    if(wall){
+        if(ghost.tile==m&&!ghost.parts.isEmpty()&&ghost.last!=null&&ghost.last.equals(l))return;
+        ghost.clear();ghost.only=p;ghost.tile=m;ghost.last=l.clone();frame(ghost,l,m,r.side,u,v);return;
+    }
+    if(ghost.tile!=m||ghost.turn!=r.rotation||ghost.parts.isEmpty()){
+        ghost.clear();ghost.only=p;ghost.tile=m;ghost.turn=r.rotation;h.furnish(ghost,l,m);
+    }
+    ghost.follow(l,false,h.t);
+ }
+ static boolean toy(int i){return i>=97&&i<=110;}
+ void collectible(Hop.Rig a,Location l,int i){
+    if(i<=103){
+        // Plush family • paws, muzzle, glass eyes, species-specific silhouette.
+        Material fur=new Material[]{BROWN_WOOL,WHITE_WOOL,ORANGE_WOOL,PINK_WOOL,LIGHT_BLUE_WOOL,GREEN_WOOL,YELLOW_WOOL}[i-97];
+        a.add(l,fur,0,.034,0,.36,.3,.27);
+        a.add(l,fur,0,.29,0,.43,.29,.34);
+        for(int s:new int[]{-1,1}){
+            a.add(l,fur,s*.20,.03,.105,.13,.13,.2);
+            a.add(l,fur,s*.202,.155,.035,.102,.14,.14);
+            a.add(l,BLACK_CONCRETE,s*.102,.437,.176,.047,.053,.018);
+            a.add(l,WHITE_CONCRETE,s*.102,.467,.188,.016,.016,.008);
+            if(i<101){
+                double height=i==98?.225:i==99?.144:.098;
+                a.add(l,fur,s*.143,.56,0,.106,height,.102);
+                a.add(l,i==99?BLACK_WOOL:PINK_WOOL,s*.143,.58,.055,.053,height*.64,.014);
+            }else if(i==102)a.add(l,LIME_WOOL,s*.13,.55,0,.12,.1,.14);
+            else a.add(l,WHITE_WOOL,s*.26,.26,-.06,.18,.16,.074);
+        }
+        if(i==103)a.add(l,BROWN_WOOL,0,.18,0,.38,.07,.28);
+        if(i==101)a.add(l,DIAMOND_BLOCK,0,.585,0,.12,.06,.12);
+        a.add(l,i==100?PINK_TERRACOTTA:WHITE_WOOL,0,.334,.184,.177,.088,.064);
+        a.add(l,BLACK_WOOL,0,.397,.222,.052,.031,.018);
+        a.add(l,i%2==0?CYAN_WOOL:RED_WOOL,0,.254,0,.394,.054,.296);
+        return;
+    }
+    switch(i){
+        case 104 -> {
+            a.add(l,RED_CONCRETE,0,.12,0,.67,.16,.31);
+            a.add(l,BLUE_WOOL,-.16,.28,0,.27,.24,.3);a.add(l,GOLD_BLOCK,-.16,.52,0,.35,.045,.38);
+            a.add(l,BLACK_CONCRETE,.20,.28,0,.084,.18,.084);
+            for(int d:new int[]{-1,1})for(int s:new int[]{-1,1})a.add(l,BLACK_WOOL,s*.2,.01,d*.153,.156,.156,.052);
+        }
+        case 105 -> {
+            a.add(l,DARK_OAK_PLANKS,0,0,0,.68,.135,.27);
+            a.add(l,SPRUCE_LOG,0,.13,0,.035,.58,.035);
+            for(int j=0;j<5;j++)a.add(l,j==3?RED_WOOL:WHITE_WOOL,.029*j,.55-j*.076,0,.08+.059*j,.078,.04);
+            a.add(l,RED_WOOL,-.065,.64,0,.155,.08,.035);
+        }
+        case 106 -> {
+            a.add(l,YELLOW_WOOL,0,.02,0,.49,.24,.34);a.add(l,YELLOW_WOOL,0,.25,.10,.31,.27,.29);
+            a.add(l,ORANGE_CONCRETE,0,.307,.292,.21,.07,.154);
+            for(int d:new int[]{-1,1}){a.add(l,BLACK_WOOL,.097*d,.412,.25,.04,.04,.018);a.add(l,GOLD_BLOCK,.245*d,.107,0,.051,.126,.21);}
+        }
+        case 107 -> {
+            a.add(l,RED_WOOL,0,0,0,.34,.15,.34);a.add(l,QUARTZ_BLOCK,0,.15,0,.24,.38,.24);
+            a.add(l,BLUE_CONCRETE,0,.303,.128,.128,.128,.021);
+            a.add(l,RED_WOOL,0,.53,0,.16,.109,.16);a.add(l,GOLD_BLOCK,0,.639,0,.07,.09,.07);
+        }
+        case 108 -> {
+            a.add(l,SPRUCE_PLANKS,0,0,0,.72,.05,.42);
+            for(int j=0;j<6;j++)a.add(l,new Material[]{RED_WOOL,ORANGE_WOOL,YELLOW_WOOL,LIME_WOOL,CYAN_WOOL,PURPLE_WOOL}[j],(j-2.5)*.11,.05,0,.094,.06,.4-j*.038);
+        }
+        case 109 -> {
+            a.add(l,BLUE_WOOL,0,0,0,.65,.07,.52);
+            for(int j=-1;j<=1;j++){
+                a.add(l,SMOOTH_SANDSTONE,j*.198,.07,0,.17,j==0?.41:.25,.21);
+                a.add(l,RED_WOOL,j*.198,j==0?.48:.32,0,.206,.091,.245);
+            }
+            a.add(l,SPRUCE_PLANKS,0,.07,.115,.09,.154,.015);
+        }
+        case 110 -> {
+            a.add(l,SPRUCE_PLANKS,0,0,0,.54,.073,.45);
+            a.add(l,LIGHT_BLUE_STAINED_GLASS,0,.073,0,.47,.43,.388);
+            for(int j=0;j<3;j++)a.add(l,j==0?WHITE_WOOL:SPRUCE_LEAVES,0,.075+j*.12,0,.39-.107*j,.118,.3-.08*j);
+            a.add(l,GOLD_BLOCK,0,.435,0,.052,.059,.052);
+        }
+        case 114 -> {
+            a.add(l,SMOOTH_QUARTZ,0,.005,0,.65,.039,.36);
+            for(int d:new int[]{-1,1}){
+                a.add(l,d<0?CYAN_TERRACOTTA:PINK_TERRACOTTA,d*.147,.046,0,.182,.16,.18);
+                a.add(l,BROWN_WOOL,d*.147,.206,0,.146,.012,.145);
+                a.add(l,QUARTZ_BLOCK,d*.245,.084,0,.056,.083,.043);
+            }
+        }
+        case 115 -> {
+            a.add(l,QUARTZ_BLOCK,0,0,0,.53,.055,.53);
+            a.add(l,PINK_WOOL,0,.055,0,.42,.18,.42);a.add(l,WHITE_WOOL,0,.235,0,.45,.055,.45);
+            for(int j=-1;j<=1;j++)a.add(l,RED_WOOL,j*.119,.29,j==0?.083:-.062,.087,.074,.087);
+        }
+        case 116 -> {
+            for(int j=0;j<4;j++)a.add(l,new Material[]{CYAN_WOOL,RED_WOOL,GREEN_WOOL,BLUE_WOOL}[j],j%2*.04,j*.085,0,.44,.082,.29);
+            a.add(l,WHITE_WOOL,0,.34,0,.34,.025,.19);a.add(l,RED_WOOL,-.092,.36,.066,.054,.012,.194);
+        }
+        case 117 -> {
+            a.add(l,TERRACOTTA,0,0,0,.39,.148,.31);
+            for(int j=-1;j<2;j++){
+                a.add(l,SPRUCE_LOG,.059*j,.144,.035*j,.056,.25,.05);
+                a.add(l,j==0?FLOWERING_AZALEA_LEAVES:CHERRY_LEAVES,j*.153,.338+(1-Math.abs(j))*.117,0,.254,.176,.247);
+            }
+        }
+        case 118 -> {
+            a.add(l,DARK_OAK_PLANKS,0,0,0,.48,.067,.36);
+            for(int s:new int[]{-1,1}){
+                a.add(l,GOLD_BLOCK,s*.184,.067,0,.024,.48,.025);
+                a.add(l,BLACK_CONCRETE,s*.065,.29,0,.093,.044,.216);
+            }
+            a.add(l,GOLD_BLOCK,0,.542,0,.414,.033,.044);
+            a.add(l,a.stage==1?GRAY_WOOL:PEARLESCENT_FROGLIGHT,0,.191,0,.201,.209,.201);
+        }
+    }
+ }
+ void playToy(Player p,Player host,int i,Location l){
+    h.life.fun(p);
+    for(Player g:h.users.keySet())if(host.getUniqueId().equals(h.users.get(g).home)){
+        Sound sound=switch(i){
+            case 104->Sound.BLOCK_NOTE_BLOCK_FLUTE;case 105->Sound.ENTITY_FISH_SWIM;
+            case 106->Sound.ENTITY_CHICKEN_AMBIENT;case 107->Sound.ENTITY_FIREWORK_ROCKET_LAUNCH;
+            case 108->Sound.BLOCK_NOTE_BLOCK_XYLOPHONE;case 109->Sound.BLOCK_NOTE_BLOCK_BANJO;
+            case 114,115->Sound.ENTITY_GENERIC_EAT;default->Sound.BLOCK_NOTE_BLOCK_CHIME;};
+        g.playSound(l,sound,.48f,Nest.pitch(i==108?h.t%18:9+i%6));
+        g.spawnParticle(i<=103?Particle.HEART:i==110?Particle.SNOWFLAKE:i==107?Particle.FIREWORK:i==105?Particle.SPLASH:Particle.HAPPY_VILLAGER,l.clone().add(0,.75,0),i<=103?2:9,.16,.12,.16,.022);
+    }
+ }
+ void swim(Hop.Run r){
+    for(var a:r.decor.cells.values())if(a.swim>=0){
+        double angle=h.t*.036+a.turn;
+        float x=(float)(.126*Math.sin(angle)),y=(float)(.058*Math.sin(angle*2));
+        for(int i=a.swim;i<a.parts.size();i++){
+            var d=a.parts.get(i);var tr=d.getTransformation();
+            tr.getTranslation().add(x-a.shift,y-a.bob,0);
+            d.setInterpolationDelay(0);d.setInterpolationDuration(8);d.setTransformation(tr);
+        }
+        a.shift=x;a.bob=y;
+    }
+ }
+ boolean model(Hop.Rig a,Location l,Material m){
+    int i=index(m);
+    if(i>=125){
+        a.add(l,POLISHED_BLACKSTONE,0,0,0,.49,.04,.37);
+        a.add(l,GOLD_BLOCK,0,.04,0,.46,.015,.34);
+        for(int j=-1;j<=1;j++){
+            if(i==125&&j!=0)continue;
+            double x=j*.135,y=.26-.055*Math.abs(j)+.024*j,z=j==0?-.065:.05;
+            a.add(l,i==125?BIRCH_PLANKS:i==126?RED_TERRACOTTA:LIGHT_BLUE_CONCRETE,x,.055,z,.113,y-.055,.113);
+            a.add(l,BLACK_CONCRETE,x,y,z,.018,.052,.018);
+            if(a.stage!=1)a.add(l,i==127?SEA_LANTERN:SHROOMLIGHT,x,y+.03,z,.052,.094,.052);
+        }
+        if(a.stage!=1)for(BlockDisplay d:a.parts)d.setBrightness(new Display.Brightness(15,15));
+        return true;
+    }
+    if(i>=36&&i<=39){
+        boolean bake=i==39,cook=i>=38;
+        Material wood=bake?CUT_COPPER:i==38?POLISHED_BLACKSTONE:i==37?STRIPPED_OAK_LOG:SPRUCE_PLANKS;
+        a.add(l,DARK_OAK_PLANKS,0,0,0,.8,.09,.68);
+        a.add(l,wood,0,.09,0,.94,.68,.82);
+        a.add(l,SMOOTH_QUARTZ,0,.77,0,.97,.075,.87);
+        if(!cook){
+            for(int j:new int[]{-1,1}){
+                a.add(l,i==37?BIRCH_PLANKS:STRIPPED_SPRUCE_LOG,j*.216,.134,.43,.403,.58,.045);
+                a.add(l,GOLD_BLOCK,j*.064,.48,.47,.034,.14,.043);
+            }
+        }else{
+            a.add(l,BLACK_CONCRETE,0,.16,.42,.76,.42,.036);
+            a.add(l,bake?ORANGE_TERRACOTTA:GRAY_CONCRETE,0,.21,.45,.62,.30,.03);
+            for(int j=-1;j<=1;j++){
+                a.add(l,bake?HONEYCOMB_BLOCK:POLISHED_BLACKSTONE,j*.17,.23,.473,.135,bake?.12:.036,.026);
+                a.add(l,GOLD_BLOCK,j*.26,.67,.44,.083,.08,.06);
+            }
+            a.add(l,IRON_BLOCK,0,.55,.48,.78,.045,.065);
+            if(!bake)for(int x:new int[]{-1,1})for(int z:new int[]{-1,1}){
+                a.add(l,BLACK_CONCRETE,x*.23,.845,z*.195,.31,.018,.29);
+                a.add(l,GRAY_CONCRETE,x*.23,.863,z*.195,.19,.014,.17);
+            }
+        }
+        return true;
+    }
+    if(i==81){
+        for(int j=0;j<5;j++)for(int sign:new int[]{-1,1}){
+            a.add(l,DARK_OAK_PLANKS,sign*(.32-j*.063),j*.096,.21-j*.042,.083,.12,.095);
+            if(sign==1)a.add(l,SPRUCE_PLANKS,0,j*.096,-.32+j*.064,.087,.12,.11);
+        }
+        a.add(l,CUT_COPPER,0,.48,0,.22,.20,.2);
+        for(int j=0;j<8;j++){
+            double d=.116+j*.014;
+            a.add(l,j%3==0||j==7?GOLD_BLOCK:DARK_PRISMARINE,0,.53+j*.035,.35-j*.10,d,d,.11);
+        }
+        a.add(l,LIGHT_BLUE_STAINED_GLASS,0,.798,-.42,.166,.166,.04);
+        return true;
+    }
+    if(i==82){
+        a.add(l,DARK_OAK_PLANKS,0,0,0,.82,.09,.37);
+        a.add(l,CUT_COPPER,0,.09,0,.94,.87,.085);
+        a.add(l,BLUE_TERRACOTTA,0,.135,.055,.86,.78,.034);
+        double last=.48;
+        for(int j=0;j<7;j++){
+            double x=(j-3)*.113,y=.49+.19*Math.sin(j*1.5);
+            if(j>0){
+                a.add(l,BIRCH_PLANKS,x-.058,last,.09,.12,.014,.02);
+                a.add(l,BIRCH_PLANKS,x,Math.min(last,y),.09,.014,Math.abs(last-y)+.01,.02);
+            }
+            a.add(l,j%2==0?SEA_LANTERN:GOLD_BLOCK,x,y-.026,.115,.058,.058,.025);last=y;
+        }
+        return true;
+    }
+    if(toy(i)||i>=114){collectible(a,l,i);return true;}
+    if(rug(i)){
+        double depth=a.legacyMat?.96:span(i,0,false)==1?2.94:.96;
+        Material wool=switch(i){
+            case 2->BLUE_WOOL;case 60->WHITE_WOOL;case 61->RED_WOOL;case 62->YELLOW_WOOL;
+            case 63->GREEN_WOOL;case 64->CYAN_WOOL;case 65->PINK_WOOL;case 66->PURPLE_WOOL;
+            case 67->BLACK_WOOL;case 85->ORANGE_WOOL;case 86->GRAY_WOOL;case 111->MAGENTA_WOOL;
+            case 112->LIME_WOOL;default->LIGHT_BLUE_WOOL;};
+        Material edge=switch(i){
+            case 60,113,2->LIGHT_GRAY_WOOL;case 61,65,111->PINK_TERRACOTTA;
+            case 63,112->GREEN_TERRACOTTA;case 67,66->BLUE_TERRACOTTA;case 64,86->CYAN_TERRACOTTA;default->BROWN_TERRACOTTA;};
+        Material thread=switch(i){case 67,61,66,85->YELLOW_WOOL;case 60,65->PINK_WOOL;case 112,63->LIME_TERRACOTTA;default->WHITE_WOOL;};
+        if(a.legacyMat){a.add(l,wool,0,.002,0,.99,.024,.99);a.add(l,thread,0,.026,0,.36,.003,.36);return true;}
+        a.add(l,edge,0,.002,0,4.95,.011,depth);
+        a.add(l,thread,0,.013,0,4.79,.004,depth-.13);
+        a.add(l,wool,0,.017,0,4.67,.005,depth-.22);
+        for(int d:new int[]{-1,1}){
+            a.add(l,edge,2.14*d,.022,0,.062,.005,depth-.22);
+            for(int j=-2;j<=2;j++)a.add(l,thread,d*2.396,.022,j*depth*.16,.12,.006,depth*.07);
+        }
+        for(int j=-3;j<=3;j++){
+            double x=j*.55;
+            if(i==64||i==2||i==113||i==112){
+                double z=(Math.abs(j)%2-.5)*depth*.27;
+                for(int side:new int[]{-1,1})a.add(l,thread,x+.14*side,.022,z+side*.05,.282,.006,.15);
+            }else if(i==67||i==62||i==85||i==60){
+                double width=(4-Math.abs(j))*.12;
+                a.add(l,thread,x*.55,.022,0,.315,.006,width*3.6);
+                if(Math.abs(j)<2)a.add(l,edge,x*.55,.028,0,.315,.001,width);
+            }else{
+                a.add(l,thread,x,.022,0,.38,.004,depth*.105);
+                a.add(l,thread,x,.022,0,.135,.004,depth*.35);
+                a.add(l,edge,x,.026,0,.11,.003,depth*.09);
+            }
+        }
+        return true;
+    }
+    if(i==1||i==10){
+        Material wood=i==1?SPRUCE_PLANKS:CHERRY_PLANKS;
+        for(int d:new int[]{-1,1})a.add(l,wood,d*.435,0,0,.082,1.59,.58);
+        for(int j=0;j<4;j++){
+            double y=.04+j*.49;a.add(l,wood,0,y,0,.91,.078,.57);
+            if(j==3)break;
+            if(i==1)for(int k=0;k<5;k++)a.add(l,new Material[]{BLUE_TERRACOTTA,RED_TERRACOTTA,WHITE_WOOL,GREEN_TERRACOTTA,YELLOW_TERRACOTTA}[(k+j)%5],k*.148-.30,y+.078,0,.133,.28+.05*((j+k)%3),.43);
+            else for(int d:new int[]{-1,1}){
+                a.add(l,HONEY_BLOCK,d*.189,y+.08,0,.24,.22,.24);a.add(l,GOLD_BLOCK,d*.189,y+.30,0,.205,.052,.205);
+            }
+        }
+        return true;
+    }
+    if(i==84){
+        a.add(l,SPRUCE_PLANKS,0,.05,0,2.88,.23,.86);
+        for(int j=-1;j<=1;j++){
+            a.add(l,SMOOTH_QUARTZ,j*.87,.28,.07,.85,.22,.74);
+            a.add(l,LIGHT_GRAY_WOOL,j*.87,.34,-.35,.85,.66,.24);
+        }
+        for(int s:new int[]{-1,1}){
+            a.add(l,LIGHT_GRAY_WOOL,1.39*s,.17,0,.2,.46,.94);
+            a.add(l,s==1?CYAN_WOOL:YELLOW_WOOL,1.05*s,.50,-.1,.38,.38,.18);
+        }
+        return true;
+    }
+    if(i==87||i==88){
+        double y=height(i);
+        for(int s:new int[]{-1,1})for(int d:new int[]{-1,1})
+            a.add(l,DARK_OAK_PLANKS,s*1.08,0,d*.32,.11,y-.08,.11);
+        a.add(l,i==87?STRIPPED_SPRUCE_WOOD:BIRCH_PLANKS,0,y-.08,0,2.6,.08,.91);
+        if(i==88){
+            a.add(l,SPRUCE_PLANKS,.81,.12,0,.6,.62,.67);
+            for(int j=0;j<3;j++){
+                a.add(l,OAK_PLANKS,.81,.15+j*.19,.35,.55,.17,.03);
+                a.add(l,GOLD_BLOCK,.81,.22+j*.19,.38,.16,.035,.04);
+            }
+        }else{
+            a.add(l,SPRUCE_PLANKS,0,.10,0,2.2,.045,.69);
+            a.add(l,BOOKSHELF,-.6,.145,0,.62,.18,.6);
+        }
+        return true;
+    }
+    if(i==89){
+        a.add(l,DARK_OAK_PLANKS,0,.04,0,2.88,.33,.66);
+        for(int d:new int[]{-1,1}){
+            a.add(l,STRIPPED_SPRUCE_WOOD,d*.89,.09,.34,.92,.23,.05);
+            a.add(l,BLACK_CONCRETE,d*.64,.37,0,.10,.12,.23);
+        }
+        a.add(l,BLACK_CONCRETE,0,.48,0,2.16,1.12,.10);
+        if(a.stage!=1){
+            a.add(l,LIGHT_BLUE_CONCRETE,0,.54,.065,2.04,.99,.04);
+            a.add(l,YELLOW_CONCRETE,.59,1.14,.09,.27,.27,.02);
+            for(int j=-4;j<=4;j++)a.add(l,j%2==0?CYAN_TERRACOTTA:WARPED_PLANKS,j*.22,.54,.09,.23,.48-.08*Math.abs(j%3),.03);
+            a.add(l,BLUE_TERRACOTTA,0,.54,.115,2.04,.18,.035);
+        }
+        return true;
+    }
+    if(i==90){
+        a.add(l,LIGHT_GRAY_CONCRETE,0,.02,-.06,.92,1.94,.76);
+        a.add(l,WHITE_CONCRETE,0,1.37,.36,.9,.56,.10);
+        if(a.stage!=1){
+            a.add(l,WHITE_CONCRETE,0,.04,.36,.9,1.30,.10);
+            a.add(l,GRAY_CONCRETE,-.32,.78,.45,.06,.47,.07);
+            a.add(l,RED_CONCRETE,.22,1.05,.42,.14,.14,.04);
+        }else{
+            for(int j=0;j<3;j++){
+                a.add(l,QUARTZ_BLOCK,0,.12+j*.4,.35,.81,.04,.28);
+                a.add(l,new Material[]{MELON,RED_WOOL,HONEY_BLOCK}[j],.15*(j-1),.16+j*.4,.36,.28,.23,.2);
+            }
+            a.add(l,WHITE_CONCRETE,.44,.04,.40,.06,1.3,.19);
+        }
+        return true;
+    }
+    if(i==91){
+        a.add(l,STRIPPED_OAK_WOOD,0,0,0,.96,.8,.86);
+        a.add(l,QUARTZ_BLOCK,0,.8,0,1,.09,.9);
+        a.add(l,GRAY_CONCRETE,0,.89,.05,.69,.012,.52);
+        a.add(l,IRON_BLOCK,0,.89,-.32,.06,.29,.06);
+        a.add(l,IRON_BLOCK,0,1.14,-.17,.06,.06,.33);
+        if(a.stage==1)a.add(l,LIGHT_BLUE_STAINED_GLASS,0,.90,0,.055,.24,.055);
+        return true;
+    }
+    if(i==95||i==96){
+        a.add(l,i==95?TERRACOTTA:WHITE_TERRACOTTA,0,0,0,.21,.15,.21);
+        a.add(l,CUT_COPPER,0,.15,0,.25,.035,.25);
+        a.add(l,GREEN_CONCRETE,0,.18,0,.025,.3,.025);
+        for(int s:new int[]{-1,1}){
+            a.add(l,AZALEA_LEAVES,s*.09,.21+.03*s,0,.18,.08,.15);
+            a.add(l,i==95?WHITE_WOOL:PURPLE_WOOL,s*.065,.40+.04*s,0,.13,.105,.12);
+        }
+        a.add(l,i==95?OCHRE_FROGLIGHT:PEARLESCENT_FROGLIGHT,0,.465,.02,.08,.08,.08);
+        return true;
+    }
+    if(i==7||i==80){
+        double offset=(i==7?1.05:height(i))-.8;
+        a.add(l,STRIPPED_DARK_OAK_WOOD,0,.02,0,.98,offset-.02,.72);
+        for(int s:new int[]{-1,1}){
+            a.add(l,s<0?CYAN_STAINED_GLASS:LIGHT_BLUE_STAINED_GLASS,0,offset,s*.323,.94,.72,.016);
+            a.add(l,LIGHT_BLUE_STAINED_GLASS,s*.46,offset,0,.018,.72,.638);
+            a.add(l,GOLD_BLOCK,s*.212,offset*.51,.367,.114,.028,.034);
+            for(int d:new int[]{-1,1})a.add(l,DARK_PRISMARINE,s*.46,offset,d*.325,.027,.73,.028);
+        }
+        a.add(l,SAND,0,offset,0,.9,.067,.61);
+        a.add(l,DARK_PRISMARINE,0,offset+.72,0,1,.08,.72);
+        a.add(l,SEA_LANTERN,0,offset+.68,0,.71,.04,.27);
+        for(int j=-2;j<=2;j++){
+            a.add(l,j%2==0?BRAIN_CORAL_BLOCK:TUBE_CORAL_BLOCK,.155*j,offset+.064,-.14,.151,.104+.024*j,.14);
+            a.add(l,j%2==0?LIME_WOOL:GREEN_WOOL,j*.15,offset+.115,-.20,.043,.20+.065*j,.041);
+        }
+        for(int j=0;j<3;j++)a.add(l,WHITE_STAINED_GLASS,.332-j*.03,offset+.39+j*.088,.14,.037,.037,.037);
+        a.swim=a.parts.size();
+        a.add(l,fish[Math.max(0,a.stage)],0,offset+.33,.086,.26,.14,.10);
+        a.add(l,ORANGE_WOOL,-.182,offset+.30,.086,.096,.203,.072);
+        a.add(l,WHITE_WOOL,-.046,offset+.326,.086,.043,.15,.106);
+        a.add(l,BLACK_WOOL,.084,offset+.413,.14,.03,.03,.03);
+        a.add(l,YELLOW_WOOL,0,offset+.46,.086,.117,.046,.035);
+        return true;
+    }
+    if(i==79){
+        a.add(l,POLISHED_BLACKSTONE,0,0,0,.63,.18,.48);
+        a.add(l,GOLD_BLOCK,0,.05,.25,.34,.08,.02);
+        a.add(l,GOLD_BLOCK,0,.18,0,.11,.26,.11);
+        a.add(l,GOLD_BLOCK,0,.4,0,.32,.16,.32);
+        a.add(l,GOLD_BLOCK,0,.55,0,.49,.28,.49);
+        a.add(l,YELLOW_TERRACOTTA,0,.83,0,.39,.015,.39);
+        for(int d:new int[]{-1,1}){
+            a.add(l,GOLD_BLOCK,d*.38,.53,0,.056,.23,.06);
+            for(double y:new double[]{.51,.75})a.add(l,GOLD_BLOCK,d*.29,y,0,.23,.055,.06);
+        }
+        return true;
+    }
+    if(i==77){
+        a.add(l,CHERRY_PLANKS,0,.02,0,.56,.18,.4);
+        a.add(l,GOLD_BLOCK,0,.2,0,.58,.025,.41);
+        a.add(l,CHERRY_WOOD,0,.21,-.19,.58,.35,.05);
+        a.add(l,AMETHYST_BLOCK,0,.26,-.15,.44,.24,.035);
+        a.add(l,GOLD_BLOCK,0,.22,0,.035,.18,.035);
+        a.add(l,PEARLESCENT_FROGLIGHT,0,.37,0,.12,.12,.12);
+        a.add(l,GOLD_BLOCK,.31,.11,0,.09,.04,.05);
+        return true;
+    }
+    if(i==76){
+        a.add(l,DARK_OAK_PLANKS,0,0,0,.92,.53,.68);
+        for(int d:new int[]{-1,1}){
+            a.add(l,BLACK_TERRACOTTA,.29*d,.08,.35,.26,.37,.04);
+            a.add(l,GOLD_BLOCK,.29*d,.18,.38,.13,.13,.03);
+        }
+        a.add(l,BLACK_CONCRETE,-.10,.53,0,.48,.04,.48);
+        a.add(l,RED_WOOL,-.10,.57,0,.17,.025,.17);
+        a.add(l,GOLD_BLOCK,.29,.53,-.16,.055,.18,.055);
+        a.add(l,QUARTZ_BLOCK,.18,.7,-.16,.27,.045,.05);
+        return true;
+    }
+    if(i==44){
+        a.add(l,POLISHED_BLACKSTONE,0,0,0,.93,.12,.93);
+        for(int d:new int[]{-1,1}){
+            a.add(l,STONE_BRICKS,d*.40,.12,0,.13,.21,.94);a.add(l,STONE_BRICKS,0,.12,d*.4,.68,.21,.13);
+            a.add(l,SPRUCE_LOG,d*.16,.12,0,.16,.17,.66);
+            if(a.stage!=1)a.add(l,d<0?SHROOMLIGHT:OCHRE_FROGLIGHT,d*.09,.25,0,.18,d<0?.25:.35,.34);
+        }
+        return true;
+    }
+    if(i>=52&&i<=54){
+        a.add(l,SPRUCE_PLANKS,0,0,0,.95,.24,.9);a.add(l,DIRT,0,.24,0,.84,.035,.81);
+        for(int x:new int[]{-1,1})for(int z:new int[]{-1,1}){
+            a.add(l,i==54?HAY_BLOCK:LIME_CONCRETE,.2*x,.27,.2*z,.17,.11+Math.max(0,a.stage)*.17,.19);
+            if(a.stage==2)a.add(l,i==52?ORANGE_CONCRETE:i==53?RED_CONCRETE:YELLOW_WOOL,.2*x,.64,.2*z,.2,.15,.2);
+        }
+        return true;
+    }
+    if(i<12)return false;
+    int n=(i-12)%8;double top=height(i);Material wood=blocks[12+n],fabric=blocks[20+n];int[] both={-1,1};
+    switch((i-12)/8){
+        case 0 -> {
+            for(int d:both)a.add(l,wood,d*.32,0,0,.11,.32,.71);
+            a.add(l,fabric,0,.30,0,.87,.15,.78);
+            if(n%2==1){
+                a.add(l,wood,0,.33,-.37,.89,.61,.12);
+                a.add(l,fabric,0,.44,-.26,.72,.41,.13);
+                if(n>2)for(int d:both)a.add(l,wood,d*.41,.4,0,.11,.23,.7);
+            }
+        }
+        case 1 -> {
+            a.add(l,wood,0,0,0,.96,.27,.99);a.add(l,fabric,0,.27,0,.97,.2,.98);
+            a.add(l,WHITE_WOOL,0,.47,-.32,.79,.11,.27);
+            a.add(l,wood,0,.31,-.46,.97,.31,.07);
+            if(n>=6){
+                for(int d:both)for(int f:both)a.add(l,wood,.43*d,.27,.43*f,.07,1.2,.07);
+                a.add(l,fabric,0,1.46,0,1,.09,1);
+            }else if(n%2==1)for(int d:both)a.add(l,wood,.45*d,.27,0,.09,.29,.95);
+        }
+        case 2 -> {
+            for(int d:both)a.add(l,wood,d*.36,0,0,.12,top-.09,.68);
+            if(n%2==1){a.add(l,m,.25,.24,0,.37,.34,.69);a.add(l,GOLD_BLOCK,.25,.39,.36,.12,.05,.04);}
+            a.add(l,m,0,top-.09,0,1,.09,.84);
+        }
+        case 3 -> {
+            a.add(l,m,0,.05,0,.88,top-.14,.73);
+            for(int d:both)a.add(l,wood,d*.44,0,0,.1,top,.81);
+            a.add(l,n==2||n==3?POLISHED_ANDESITE:wood,0,top-.09,0,.97,.09,.82);
+            if(n<2||n>4)for(int d:both)a.add(l,GOLD_BLOCK,d*.12,top*.58,.38,.08,.11,.05);
+        }
+        case 4 -> {
+            a.add(l,wood,0,0,0,.47,.09,.47);a.add(l,GOLD_BLOCK,0,.09,0,.075,top-.45,.075);
+            a.add(l,a.stage==1?GRAY_WOOL:m,0,top-.39,0,.36,.33,.36);
+            a.add(l,n==3?RED_MUSHROOM_BLOCK:wood,0,top-.06,0,n==3?.73:.45,.06,n==3?.73:.45);
+            if(a.stage!=1)for(BlockDisplay d:a.parts)d.setBrightness(new Display.Brightness(15,15));
+        }
+        case 5 -> {
+            double y=.36+Math.max(0,a.stage)*.17;
+            a.add(l,TERRACOTTA,0,0,0,.48,.25,.48);a.add(l,wood,0,.23,0,.55,.06,.55);
+            a.add(l,SPRUCE_LOG,0,.29,0,.1,y-.22,.1);
+            a.add(l,m,0,y,0,n==2?.41:.63,.26,.61);
+            for(int d:both)a.add(l,m,d*.25,y-.06+d*.04,0,.29,.19,.34);
+            if(a.stage==2)a.add(l,fabric,0,.96,0,.2,.16,.2);
+        }
+        case 6 -> {
+            a.add(l,fabric,0,0,0,1,.045,1);
+            for(int d:both)a.add(l,QUARTZ_BLOCK,0,.045,d*.37,.92,.015,.06);
+            if(n%2==0)a.add(l,wood,0,.045,0,.29,.015,.29);
+        }
+        case 7 -> {
+            // Region keepsakes have distinct silhouettes rather than shared plinths.
+            if(n==3){
+                a.add(l,BIRCH_WOOD,0,0,0,.17,.48,.17);
+                a.add(l,RED_MUSHROOM_BLOCK,0,.42,0,.62,.15,.57);
+                a.add(l,RED_MUSHROOM_BLOCK,0,.57,0,.44,.19,.4);
+                for(int d:both)a.add(l,WHITE_WOOL,.15*d,.51,.287,.089,.073,.016);
+            }else if(n==4||n==5){
+                a.add(l,DARK_PRISMARINE,0,0,0,.68,.12,.66);
+                for(int j=-1;j<=1;j++){
+                    double y=j==0?.55:j<0?.28:.36;
+                    a.add(l,n==4?AMETHYST_BLOCK:BLUE_ICE,j*.165,.12,j*.086,.143,y,.156);
+                    a.add(l,n==4?PEARLESCENT_FROGLIGHT:WHITE_STAINED_GLASS,j*.165,.12+y,j*.086,.09,.1,.094);
+                }
+            }else if(n==7){
+                a.add(l,PRISMARINE_BRICKS,0,0,0,.77,.18,.76);
+                a.add(l,LIGHT_BLUE_STAINED_GLASS,0,.18,0,.71,.035,.68);
+                for(int d:both)for(int f:both)a.add(l,PINK_WOOL,d*.121,.22,f*.121,.196,.11,.197);
+                a.add(l,SEA_LANTERN,0,.27,0,.144,.18,.144);
+                a.add(l,LIGHT_BLUE_STAINED_GLASS,0,.45,0,.04,.32,.04);
+            }else{
+                Material clay=n==0?TERRACOTTA:n==1?GREEN_TERRACOTTA:n==2?HONEY_BLOCK:CUT_COPPER;
+                a.add(l,clay,0,0,0,.32,.13,.32);
+                a.add(l,clay,0,.12,0,.47,.32,.47);
+                a.add(l,n==0?WHITE_WOOL:GOLD_BLOCK,0,.21,0,.48,.045,.48);
+                a.add(l,clay,0,.43,0,.24,.18,.24);
+                a.add(l,clay,0,.60,0,.32,.05,.32);
+                for(int d:both)a.add(l,n==0?PINK_WOOL:n==1?AZALEA_LEAVES:n==2?YELLOW_WOOL:SHROOMLIGHT,d*.064,.645,0,.111,d==1?.132:.094,.121);
+            }
+        }
+        default -> {
+            a.add(l,wood,0,0,0,.59,.1,.59);a.add(l,wood,0,.1,0,.18,.43,.18);
+            a.add(l,wood,0,.5,0,.78,.08,.59);
+            if(n==5){a.add(l,COPPER_BLOCK,0,.66,0,.22,.22,.87);a.add(l,BLUE_ICE,0,.63,-.43,.28,.28,.06);}
+            else if(n==3){a.add(l,GOLD_BLOCK,0,.58,0,.2,.17,.2);a.add(l,GOLD_BLOCK,0,.75,0,.5,.23,.5);}
+            else if(n==4){a.add(l,GLASS,0,.58,0,.77,.4,.58);a.add(l,fish[Math.max(0,a.stage)],0,.78,0,.34,.13,.14);}
+            else if(n==7){a.add(l,AMETHYST_BLOCK,0,.58,0,.56,.11,.51);a.add(l,PEARLESCENT_FROGLIGHT,0,.69,0,.29,.29,.29);}
+            else {a.add(l,m,0,.58,0,.65,.39,.52);a.add(l,n==2?BOOKSHELF:GOLD_BLOCK,0,.66,.27,.38,.17,.04);}
+        }
+    }
+    return true;
+ }
+ boolean blocked(Hop.Run r,Location from,double x,double z){
+    for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++){
+        int bx=(int)Math.floor(x)+dx,bz=(int)Math.floor(z)+dz;
+        if(Math.abs(x-bx-.5)>=.63||Math.abs(z-bz-.5)>=.63)continue;
+        if(Math.abs(from.getX()-bx-.5)<.63&&Math.abs(from.getZ()-bz-.5)<.63)continue;
+        int u=Wilds.rx(-r.side&3,bx,bz),v=Wilds.rz(-r.side&3,bx,bz);
+        if(Math.abs(u)>7||v<25||v>39)continue;
+        int base=covering(r,u,v,false,-1);
+        if(base>=0&&h.heightOf(r.decor.cells.get(base).tile)>.1)return true;
+    }
+    return false;
+ }
+ record Song(int source,int track,int start,boolean box){}
+ final Map<UUID,Song> playing=new HashMap<>();
+ static final int[][] melodies={
+    {7,12,16,14,12,9,7,-1,4,7,9,12,7,4,2,-1},
+    {14,9,5,2,9,12,14,-1,17,16,14,9,12,5,2,-1},
+    {19,-1,16,14,12,7,9,12,16,19,21,16,14,12,7,-1},
+    {5,9,12,-1,14,12,9,7,5,7,9,12,16,14,9,-1},
+    {4,7,11,12,16,14,11,7,9,-1,12,16,19,16,12,9},
+    {9,12,16,19,16,12,7,11,14,17,14,11,5,9,12,-1},
+    {0,7,10,12,-1,15,12,7,5,12,10,7,3,5,7,-1}};
+ static final int[] roots={0,5,9,7,0,9,5,7,9,4,5,0,2,5,7,0};
+ static final int[] tempo={7,5,6,5,4,6,4};
+ void depart(Player p,Hop.Run r){if(p.getUniqueId().equals(r.home))playing.remove(r.home);}
+ void stopSource(Player host,int id){
+    var song=playing.get(host.getUniqueId());
+    if(song!=null&&song.source==id)playing.remove(host.getUniqueId());
+ }
+ static float pitch(int n){return (float)(.5*Math.pow(2,n/12.));}
+ void note(Player g,Sound s,int key,float volume){
+    g.playSound(g.getLocation(),s,SoundCategory.RECORDS,volume,pitch(key));
+ }
+ void piano(Player p,Player host,Location l){
+    int n=roots[h.users.get(p).song++%16];
+    for(Player g:h.users.keySet())if(host.getUniqueId().equals(h.users.get(g).home))
+        for(int d:new int[]{0,4,7})note(g,Sound.BLOCK_NOTE_BLOCK_HARP,n+d,.45f);
+ }
+ static int melody(int track,int beat){
+    int n=melodies[track][beat%16];
+    return n<0?n:Math.min(24,n+new int[]{0,2,5,0,0,5,2,0}[beat/16%8]);
+ }
+ void music(){
+    if(playing.isEmpty())return;
+    for(var entry:h.users.entrySet()){
+        UUID room=entry.getValue().home;if(room==null)continue;
+        Song s=playing.get(room);if(s==null)continue;
+        int dt=h.t-s.start,step=tempo[s.track]+(s.box?2:0);
+        if(dt<0||dt%step!=0)continue;
+        Player g=entry.getKey();int beat=dt/step%128,root=roots[beat/8],key=melody(s.track,beat);
+        if(key>=0)note(g,s.box?Sound.BLOCK_NOTE_BLOCK_CHIME:Sound.BLOCK_NOTE_BLOCK_GUITAR,key,s.box?.26f:.47f);
+        if(beat%4==0)note(g,s.box?Sound.BLOCK_NOTE_BLOCK_HARP:Sound.BLOCK_NOTE_BLOCK_BASS,root,.35f);
+        if(beat%4==2)note(g,Sound.BLOCK_NOTE_BLOCK_HARP,root+7,.25f);
+        if(!s.box){
+            if(beat%4==0)note(g,Sound.BLOCK_NOTE_BLOCK_BASEDRUM,6,.38f);
+            if(beat%2==1)note(g,Sound.BLOCK_NOTE_BLOCK_HAT,12,.16f);
+            if(beat%8==4)note(g,Sound.BLOCK_NOTE_BLOCK_SNARE,9,.22f);
+        }
+    }
+ }
+ void records(Player p,Player host,int id,boolean box){
+    h.begin(p,box?"Music box • lullabies":"Record console • full band");
+    for(int j=0;j<melodies.length;j++){
+        int n=j;boolean unlocked=j==0||(h.stat(p,"songs")&(1<<j))!=0;
+        h.button(p,j+10,unlocked?MUSIC_DISC_CAT:GRAY_DYE,unlocked?"§d"+songs[j]:"§7Discover this jukebox",()->{
+            var r=h.users.get(p);
+            if(unlocked&&host.getUniqueId().equals(r.home)&&r.decor.cells.containsKey(id)&&index(r.decor.cells.get(id).tile)==(box?77:76)){
+                playing.put(r.home,new Song(id,n,h.t+1,box));h.life.fun(p);
+                h.toast(p,"Looping • "+songs[n]+" • use the player to stop");
+            }
+        },unlocked?"§aLoop for everyone in the room":clues[j]);
+    }
+    h.button(p,22,RED_DYE,"§cStop room music",()->{if(host.getUniqueId().equals(h.users.get(p).home))playing.remove(host.getUniqueId());});
+    h.open(p);
+ }
+ boolean use(Player p,Player host,Hop.Rig piece,Location l,int id){
+    int i=index(piece.tile);
+    if(toy(i)||i>=114&&i<118){
+        if(i==116)h.book(p);else if(i==117)h.life.menu(p);else playToy(p,host,i,l);
+        return true;
+    }
+    if(i==84||i>=12&&i<28||i==0||i==6){
+        Location seat=l.clone();
+        if(i==84){
+            double yaw=Math.toRadians(l.getYaw());
+            double delta=(p.getLocation().getX()-l.getX())*Math.cos(yaw)+(p.getLocation().getZ()-l.getZ())*Math.sin(yaw);
+            double shift=Math.max(-1,Math.min(1,Math.round(delta)))*.82;
+            seat.add(shift*Math.cos(yaw),0,shift*Math.sin(yaw));
+        }
+        h.mountSeat(p,h.users.get(p),seat.add(0,.39+(i==84?.50:i>=20&&i<28?.47:.45),0));return true;
+    }
+    if(i==7||i==80){
+        h.begin(p,"Aquarium • caught fish");
+        for(int j=0;j<8;j++){
+            int n=j;boolean got=(h.stat(host,"catchBook")&(1<<j))!=0;
+            h.button(p,9+j,got?fish[j]:GRAY_DYE,got?"§b"+h.catches[j]:"§7Undiscovered",()->{
+                if(p==host&&got){h.put(host,"showFish",n);h.refreshFlat(h.users.get(p));}
+            },p==host?"§fSelect to display":"§7Host’s collection");
+        }
+        h.open(p);return true;
+    }
+    if(switchable(piece.tile)){
+        if(!h.builder(p)){h.toast(p,"Only a builder can change this piece");return true;}
+        remember(host,h.users.get(p),id);h.put(host,"off."+id,piece.stage==1?0:1);h.refreshFlat(h.users.get(p));return true;
+    }
+    if(i==76||i==77){records(p,host,id,i==77);return true;}
+    if(i==88){h.book(p);return true;}
+    if(i==87||rug(i))return true;
+    if(i==35){h.studio(p,true);return true;}
+    if(i>=28&&i<35){h.social(p);return true;}
+    if(i==40){h.book(p);return true;}
+    if(i==41){h.studio(p,true);return true;}
+    if(i==42){h.map(p);return true;}
+    if(i==38||i==39){
+        p.playSound(l,Sound.BLOCK_FURNACE_FIRE_CRACKLE,.8f,1.2f);
+        if(h.stat(p,"hungry")>=60){h.put(p,"hungry",0);h.toast(p,i==38?"Lumi enjoyed warm porridge":"Lumi enjoyed a fresh roll");}
+        else h.toast(p,"Lumi is full");return true;
+    }
+    if(i==36||i==37||i==10){h.life.menu(p);return true;}
+    if(i>=69&&i<=75){h.toast(p,Wilds.names[i-69]+" • "+Adventure.titles[i-69]);h.playTune(p,(i-69)%6);return true;}
+    if(i==79){h.toast(p,host.getName()+" • "+h.stat(host,"lumiWins")+" victories");return true;}
+    if(i==78||i==83){h.life.menu(p);return true;}
+    if(i==81){
+        p.getInventory().setItem(4,new org.bukkit.inventory.ItemStack(SPYGLASS));p.getInventory().setHeldItemSlot(4);
+        h.toast(p,"Hold use to zoom • switch slots to put away");return true;
+    }
+    if(i==82){h.map(p);return true;}
+    if(i==43){menu(p);return true;}
+    return false;
+ }
+}

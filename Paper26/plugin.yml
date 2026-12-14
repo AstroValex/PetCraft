@@ -1,0 +1,11 @@
+name: HopAround
+main: hop.Hop
+version: 4.0.3
+api-version: '26.3'
+commands:
+  petbook:
+    aliases: [hop, pet]
+    description: Open the PetBook
+  room:
+    description: Enter a numbered tree apartment or manage your lock
+    usage: /room [number]

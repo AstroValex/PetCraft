@@ -1,0 +1,500 @@
+package hop;
+import java.util.*;
+import org.bukkit.*;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.command.*;
+import org.bukkit.entity.*;
+import org.bukkit.event.*;
+import org.bukkit.event.player.*;
+import org.bukkit.event.entity.*;
+import org.bukkit.event.inventory.*;
+import org.bukkit.generator.ChunkGenerator;
+import org.bukkit.inventory.*;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.util.Vector;
+import static org.bukkit.Material.*;
+final class Arcade {
+ static final String[] names={"Pawball","Cookie Chaos","Freeze Tag"};
+ static final int[] min={8,1,4},max={8,4,4};
+ final Hop h;
+ final List<Match> live=new ArrayList<>();
+ final List<LinkedHashSet<Player>> queues=List.of(new LinkedHashSet<>(),new LinkedHashSet<>(),new LinkedHashSet<>());
+ final int[] start={0,0,0};
+ final TextDisplay[] boards=new TextDisplay[3];
+ Arcade(Hop plugin){h=plugin;}
+ ArmorStand referee;TextDisplay pitchBoard;
+ final ArmorStand[] hosts=new ArmorStand[3];
+ final ItemDisplay[] trophies=new ItemDisplay[3];
+ boolean joinHost(Player p,Entity target){
+    if(target==referee){queue(p,0);return true;}
+    for(int i=1;i<3;i++)if(target==hosts[i]){queue(p,i);return true;}
+    return false;
+ }
+ void setup(){
+    referee=h.actor(h.at(-29,0,0),ArmorStand.class,1.16);referee.setRotation(-90,0);referee.setArms(true);referee.setBasePlate(false);
+    var eq=referee.getEquipment();
+    eq.setHelmet(new ItemStack(PLAYER_HEAD));eq.setChestplate(kit(LEATHER_CHESTPLATE,Color.fromRGB(255,190,38)));
+    eq.setLeggings(kit(LEATHER_LEGGINGS,Color.fromRGB(26,37,65)));eq.setBoots(kit(LEATHER_BOOTS,Color.WHITE));
+    eq.setItemInMainHand(new ItemStack(YELLOW_BANNER));eq.setItemInOffHand(new ItemStack(GOAT_HORN));
+    referee.setCustomName("§eCoach Sunny • join Pawball");referee.setCustomNameVisible(true);h.props.add(referee);
+    pitchBoard=h.w.spawn(h.at(-29,3,0),TextDisplay.class);pitchBoard.setBillboard(Display.Billboard.CENTER);pitchBoard.setPersistent(false);h.props.add(pitchBoard);
+    var scale=pitchBoard.getTransformation();scale.getScale().set(1.7f);pitchBoard.setTransformation(scale);
+    for(int i=1;i<3;i++){
+        int x=h.land.gx(i);
+        ArmorStand host=hosts[i]=h.actor(h.at(x,0,14),ArmorStand.class,1.26);
+        h.props.add(host);host.setArms(true);host.setBasePlate(false);
+        host.getEquipment().setHelmet(new ItemStack(i==1?PIGLIN_HEAD:CARVED_PUMPKIN));
+        host.getEquipment().setItemInMainHand(new ItemStack(i==1?COOKIE:SNOWBALL));
+        host.setCustomName(i==1?"§6Chef Crumble":"§bCoach Flurry");host.setCustomNameVisible(true);
+        for(Material m:new Material[]{LEATHER_CHESTPLATE,LEATHER_LEGGINGS,LEATHER_BOOTS}){
+            var it=new ItemStack(m);var meta=(org.bukkit.inventory.meta.LeatherArmorMeta)it.getItemMeta();
+            meta.setColor(m==LEATHER_LEGGINGS?Color.WHITE:new Color[]{Color.LIME,Color.ORANGE,Color.AQUA}[i]);
+            it.setItemMeta(meta);host.getEquipment().setItem(m.getEquipmentSlot(),it);
+        }
+        var prize=trophies[i]=h.w.spawn(h.at(x-1,1,15),ItemDisplay.class);
+        var token=new ItemStack(new Material[]{SLIME_BALL,COOKIE,BLUE_ICE}[i]);
+        if(i<2){var meta=token.getItemMeta();meta.setItemModel(new NamespacedKey("petcraft",i==0?"football":"cookie"));token.setItemMeta(meta);}
+        prize.setItemStack(token);prize.setPersistent(false);prize.setTeleportDuration(2);h.props.add(prize);
+        boards[i]=h.w.spawn(h.at(x,4,14),TextDisplay.class);
+        boards[i].setPersistent(false);boards[i].setBillboard(Display.Billboard.CENTER);h.props.add(boards[i]);
+        boards[i].setBackgroundColor(Color.fromARGB(235,19,32,47));boards[i].setBrightness(new Display.Brightness(15,15));var tr=boards[i].getTransformation();tr.getScale().set(1.65f);boards[i].setTransformation(tr);
+    }
+ }
+ boolean occupied(){return live.stream().anyMatch(m->m.cx==-64);}
+
+ void schedulePitch(){
+    if(occupied()){start[0]=0;return;}
+    if(queues.get(0).size()>=8&&start[0]==0)start[0]=h.t+120;
+ }
+ String label(int i){if(i==0)return "Pawball • "+(occupied()?"LIVE • ":"")+queues.get(0).size()+" waiting"+(start[0]>0?" • "+Math.max(0,(start[0]-h.t+19)/20)+"s":"");return names[i]+"  "+queues.get(i).size()+"/"+max[i]+(start[i]>0?" • "+Math.max(0,(start[i]-h.t+19)/20)+"s":" • Join");}
+ void cancel(Player p){
+    for(int i=0;i<3;i++)if(queues.get(i).remove(p)&&queues.get(i).size()<min[i])start[i]=0;
+    h.users.get(p).queued=-1;
+ }
+ void queue(Player p,int i){
+    Hop.Run r=h.users.get(p);
+    if(r.match!=null||!h.chosen(p))return;
+    List<Player> group=h.group(p);
+    if(r.queued==i){
+        for(Player a:group)if(h.users.get(a).queued==i){cancel(a);h.toast(a,"Left queue");}
+        return;
+    }
+    long needed=group.stream().filter(a->!queues.get(i).contains(a)).count();
+    if((i!=0&&queues.get(i).size()+needed>max[i])||group.stream().anyMatch(a->h.users.get(a).match!=null||h.users.get(a).mirror)){
+        h.toast(p,"Party cannot fit in this queue");return;
+    }
+    for(Player a:group){
+        cancel(a);h.users.get(a).queued=i;queues.get(i).add(a);
+        h.toast(a,"Queued • "+names[i]+" • select again to leave");
+    }
+    if(i==0){schedulePitch();return;}
+    if(start[i]==0&&queues.get(i).size()>=min[i])start[i]=h.t+(i==1?200:100);
+ }
+ ItemStack kit(Material m,Color c){
+    ItemStack it=new ItemStack(m);
+    var meta=(org.bukkit.inventory.meta.LeatherArmorMeta)it.getItemMeta();meta.setColor(c);it.setItemMeta(meta);return it;
+ }
+ void tick(){
+    if(h.t%4==0){
+        referee.setRightArmPose(new org.bukkit.util.EulerAngle(-1.9,.1,.63*Math.sin(h.t*.14)));
+        referee.setHeadPose(new org.bukkit.util.EulerAngle(.12*Math.sin(h.t*.09),.48*Math.sin(h.t*.05),0));
+    }
+    schedulePitch();
+    if(h.t%10==0)pitchBoard.setText("§a§l"+label(0)+"\n§fRight-click referee • join / leave");
+    for(int i=0;i<3;i++){
+        if(i>0){
+        if(h.t%10==0)boards[i].setText("§6§l"+label(i)+"\n§fRight-click the host");
+        if(h.users.keySet().stream().anyMatch(p->p.getWorld()==h.w&&p.getLocation().distanceSquared(h.at(84,0,14))<3600)){
+            double phase=h.t*.105+i;Location l=h.at(h.land.gx(i)-1,.48+Math.abs(Math.sin(phase))*1.33,15);
+            l.setYaw(h.t*4%360);trophies[i].teleport(l);
+            hosts[i].setRightArmPose(new org.bukkit.util.EulerAngle(-2.45,0,.55*Math.sin(phase)));
+            if(h.t%8==0)h.w.spawnParticle(i==2?Particle.SNOWFLAKE:Particle.WAX_ON,l,4,.3,.24,.3,.01);
+        }
+        }
+        if(start[i]==0||h.t<start[i])continue;
+        int slot=0;Set<Integer> taken=new HashSet<>();for(Match m:live)taken.add(m.slot);
+        while(taken.contains(slot))slot++;
+        if(slot>=8)continue;
+        List<Player> team=new ArrayList<>();
+        Iterator<Player> line=queues.get(i).iterator();
+        while(line.hasNext()&&team.size()<max[i]){team.add(line.next());line.remove();}
+        start[i]=0;
+        if(team.size()>=min[i])live.add(new Match(i,team,slot,false));
+    }
+    for(Match m:new ArrayList<>(live))m.tick();
+ }
+ void practice(Player p,int type){
+    Hop.Run r=h.users.get(p);
+    if(r==null||r.match!=null||r.mirror||!h.chosen(p))return;
+    boolean[] busy=new boolean[8];for(Match m:live)busy[m.slot]=true;
+    for(int i=0;i<8;i++)if(!busy[i]){
+        cancel(p);live.add(new Match(type,new ArrayList<>(List.of(p)),i,true));return;
+    }
+    h.toast(p,"All practice rooms are occupied");
+ }
+ class Match {
+    final int type,slot,cx;
+    final List<Player> team;
+    final List<Entity> parts=new ArrayList<>();
+    final Map<Player,Integer> side=new HashMap<>(),until=new HashMap<>(),thaw=new HashMap<>();
+    final Map<Player,ItemDisplay> cargo=new HashMap<>();
+    final List<ItemDisplay> food=new ArrayList<>();
+    final Set<Player> frozen=new HashSet<>();
+    final TextDisplay[] clocks=new TextDisplay[2];
+    int begin,end,score,other,celebrateUntil;
+    static boolean won(int a,int b){return a>=3||b>=3;}
+    static int resumeAt(int goalTick){return goalTick+60+40;}
+    String tally(){return "§c§lRED "+score+"   §f–   §b§l"+other+" BLUE";}
+    void scoreboard(){
+        String phase=celebrateUntil>0?(won(score,other)?"WINNER • "+(score>other?"RED":"BLUE"):"GOAL!") :
+            h.t<begin?"Kickoff in "+((begin-h.t+19)/20):"First to 3";
+        for(var board:clocks)board.setText(tally()+"\n§f§l"+phase);
+    }
+    Player hunter;
+    ItemDisplay ball;Vector velocity=new Vector();List<ItemDisplay> bots=new ArrayList<>();
+    boolean done;final boolean training;
+    Match(int i,List<Player> members,int pos,boolean practice){
+        training=practice;
+        slot=pos;type=i;team=members;cx=type==0&&!occupied()&&(!training||queues.get(0).isEmpty())?-64:-14000-192*(slot*3+type);
+        Collections.shuffle(team);hunter=team.get(0);
+        for(int side=0;side<2;side++){
+            int z=(type==1?37:20)*(side==0?-1:1);
+            TextDisplay board=clocks[side]=h.w.spawn(h.at(cx, 6,z),TextDisplay.class);
+            board.setPersistent(false);board.setBillboard(Display.Billboard.CENTER);board.setLineWidth(250);
+            var tr=board.getTransformation();if(type==0){
+                board.setSeeThrough(false);board.setDefaultBackground(false);board.setBackgroundColor(Color.fromARGB(255,14,25,48));
+                board.setShadowed(true);board.setBrightness(new Display.Brightness(15,15));
+            }
+            tr.getScale().set(type==0?7f:5f);board.setTransformation(tr);parts.add(board);
+        }
+        if(type==0)ball=show(0,.6,0,SLIME_BALL,1.6f,"football");
+        if(type==1)wave();
+        if(training)addBots();
+        begin=h.t+80;end=begin+new int[]{3600,7200,2400}[i];
+        for(int n=0;n<team.size();n++){
+            Player p=team.get(n);side.put(p,n%2);Hop.Run r=h.users.get(p);
+            p.closeInventory();r.queued=-1;r.match=this;r.decor.clear();r.sample.clear();r.home=null;r.flat=false;h.plaza.close(r);r.grid=false;r.mirror=false;r.tryOn=-1;
+            p.removePotionEffect(org.bukkit.potion.PotionEffectType.SPEED);
+            p.removePotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING);
+            h.travel(p,spawn(p));h.bar(p);p.getInventory().setHeldItemSlot(0);h.pet(p,r);r.recharge=80;r.ready=begin;
+            p.sendTitle("§6"+names[i],type==0?(n%2==0?"Red • score in blue":"Blue • score in red"):type==1?"One cookie at a time • 4 deliveries":"You are "+(p==hunter?"the freezer":"a runner"),3,55,5);
+        }
+    }
+    Location spawn(Player p){
+        int n=team.indexOf(p);
+        return type==0?h.at(cx+(side.get(p)==0?-12:12),0,-9+(n/2)*6):type==1?h.at(cx-2+n,0,-32):h.at(cx+(p==hunter?-20:17),0,p==hunter?5:-9+n*5);
+    }
+    ItemDisplay show(double x,double y,double z,Material material,float size,String model){
+        var d=h.w.spawn(h.at(cx+x,y,z),ItemDisplay.class);d.setPersistent(false);
+        ItemStack it=new ItemStack(material);
+        if(model!=null){var meta=it.getItemMeta();meta.setItemModel(new NamespacedKey("petcraft",model));it.setItemMeta(meta);}
+        d.setItemStack(it);d.setTeleportDuration(2);d.setBillboard(model==null||"cookie".equals(model)?Display.Billboard.VERTICAL:Display.Billboard.FIXED);
+        var tr=d.getTransformation();tr.getScale().set(size);d.setTransformation(tr);parts.add(d);return d;
+    }
+    void hit(Player p){
+        if(feast>0||h.t<begin||until.getOrDefault(p,0)>h.t)return;
+        Location l=p.getLocation();
+        if(type==0&&ball.getLocation().distanceSquared(l)<10){
+            double loft=lift(l.getPitch());
+            l.setPitch(0);velocity=l.getDirection().multiply((p.isSprinting()?1.52:1.13)*("PIG".equals(h.users.get(p).kind)?1.1:1)).setY(loft);until.put(p,h.t+7);
+            h.w.playSound(l,Sound.ENTITY_SLIME_JUMP,1,1);
+        }
+        if(type==1&&bots.stream().anyMatch(d->d.getLocation().distanceSquared(l)<10)){
+            for(ItemDisplay b:bots)if(b.getLocation().distanceSquared(l)<10)stunned.put(b,h.t+32);until.put(p,h.t+90);
+        }
+    }
+    static double lift(double pitch){return Math.clamp(.52-pitch*.022,.12,1.34);}
+    static double bounce(double downward){
+        double speed=downward*.79;
+        return speed>.13?speed:0;
+    }
+    static boolean goalMouth(double x,double y,double z){return Math.abs(x)>29.6&&Math.abs(z)<4.65&&y<104.7;}
+    void soccer(){
+        Location l=ball.getLocation().add(velocity);velocity.multiply(.982).setY(velocity.getY()-.076);
+        if(l.getY()<100.46){
+            l.setY(100.46);double rebound=bounce(-velocity.getY());
+            velocity.multiply(.973).setY(rebound);
+            if(rebound>.19)h.w.playSound(l,Sound.ENTITY_SLIME_JUMP,.45f,1.55f);
+        }
+        double x=l.getX()-cx-.5,z=l.getZ()-.5;
+        if(goalMouth(x,l.getY(),z)){
+            if(x>0)score++;else other++;
+            for(int dz:new int[]{-6,0,6}){
+                Location flare=h.at(cx+(x>0?27:-27),7,dz);
+                h.w.spawnParticle(Particle.FIREWORK,flare,85,.54,.45,.54,.25);
+                h.w.spawnParticle(Particle.DUST,flare,125,1.65,1.45,1.65,0,new Particle.DustOptions(x>0?Color.RED:Color.BLUE,2.3f));
+                h.w.playSound(flare,Sound.ENTITY_FIREWORK_ROCKET_BLAST,1,1.2f);
+            }
+            celebrateUntil=h.t+60;begin=resumeAt(h.t);scoreboard();
+            for(Player p:team)p.sendTitle(won(score,other)?"§6"+(score>other?"RED WINS":"BLUE WINS"):x>0?"§cRED GOAL!":"§bBLUE GOAL!",tally(),2,50,6);
+            velocity.zero();l=h.at(cx,.6,0);
+        }else{
+            if(Math.abs(x)>=29.6){velocity.setX(-velocity.getX());l.setX(cx+.5+Math.copySign(29.4,x));}
+            if(Math.abs(z)>20){velocity.setZ(-velocity.getZ());l.setZ(.5+Math.copySign(19.9,z));}
+        }
+        ball.teleport(l);
+        for(Player p:team)h.w.spawnParticle(Particle.DUST,p.getLocation().add(0,.07,0),2,.14,.015,.14,0,new Particle.DustOptions(side.get(p)==0?Color.RED:Color.BLUE,1));
+    }
+    int goal(){return 4;}
+    final CookieRoute route=new CookieRoute();
+    final Map<Player,Integer> safe=new HashMap<>();
+    final Map<ItemDisplay,Integer> stunned=new HashMap<>();
+    void wave(){
+        int[] spot=route.next();
+        food.add(show(spot[0],Arenas.rooms[1].perch(spot)+.6,spot[1],COOKIE,2.25f,"cookie"));
+        for(ItemDisplay b:bots)b.remove();
+        bots.clear();stunned.clear();
+        for(int j=0;j<=score;j++){
+            ItemDisplay b=show(new int[]{-6,-36,36,6}[j],.37,0,BLACK_CONCRETE,1.75f,"vacuum");
+            bots.add(b);stunned.put(b,h.t+36);
+        }
+        for(Player p:team){
+            p.sendTitle("§6Cookie "+(score+1)+" / 4","§f"+bots.size()+" vacuum"+(score==0?"":"s")+" • search the house",3,33,4);
+            p.playSound(p.getLocation(),Sound.BLOCK_NOTE_BLOCK_CHIME,1,1.35f);
+        }
+    }
+    void dropCookie(Player p){
+        ItemDisplay f=cargo.remove(p);if(f==null)return;
+        int[] s=route.current();f.teleport(h.at(cx+s[0],Arenas.rooms[1].perch(s)+.6,s[1]));food.add(f);
+    }
+    void cookies(){
+        if(!food.isEmpty()){
+            ItemDisplay f=food.get(0);
+            Location spot=f.getLocation();
+            if(h.t%6==0)h.w.spawnParticle(Particle.WAX_ON,spot,9,.55,.65,.55,.01);
+            for(Player p:team)if(p.getLocation().distanceSquared(spot)<3){
+                cargo.put(p,f);food.clear();
+                for(Player a:team)h.toast(a,a==p?"Back to the basket!":"Protect "+p.getName());
+                break;
+            }
+        }
+        if(!cargo.isEmpty()){
+            Player carrier=cargo.keySet().iterator().next();Location l=carrier.getLocation();
+            ItemDisplay f=cargo.get(carrier);f.teleport(l.clone().add(0,1.85,0));
+            if(Math.abs(l.getX()-cx-.5)<3.6&&l.getZ()<=-30&&l.getZ()>=-36){
+                score++;f.remove();cargo.clear();
+                h.w.spawnParticle(Particle.HAPPY_VILLAGER,l,38,1,1,1,.05);
+                if(score<goal())wave();else celebrate();
+                return;
+            }
+        }
+        for(ItemDisplay bot:bots){
+            Location l=bot.getLocation();
+            if(h.t%4==0){
+                var tr=bot.getTransformation();
+                float pulse=(float)Math.sin(h.t*.35+bot.getEntityId());
+                tr.getLeftRotation().rotationZ(pulse*(h.t<stunned.getOrDefault(bot,0)?.24f:.052f));
+                bot.setInterpolationDuration(4);bot.setInterpolationDelay(0);bot.setTransformation(tr);
+            }
+            if(h.t<stunned.getOrDefault(bot,0)){h.w.spawnParticle(Particle.ELECTRIC_SPARK,l,3,.3,.3,.3,.02);continue;}
+            Player victim=team.stream().filter(p->safe.getOrDefault(p,0)<=h.t)
+                .min(Comparator.comparingDouble(p->l.distanceSquared(p.getLocation())-(cargo.containsKey(p)?80:0))).orElse(null);
+            if(victim==null)continue;
+            Vector delta=victim.getLocation().clone().add(0,.37,0).toVector().subtract(l.toVector());
+            if(delta.lengthSquared()<2.1&&l.getBlock().isPassable()&&l.clone().add(delta.clone().multiply(.5)).getBlock().isPassable()){
+                boolean lost=cargo.containsKey(victim);dropCookie(victim);
+                h.travel(victim,spawn(victim));safe.put(victim,h.t+55);
+                victim.sendTitle("§cCaught",lost?"Cookie back at its hiding place":"Back in the kitchen!",1,20,3);
+            }else{
+                chase(bot,l,victim.getLocation(),.38+score*.045);
+            }
+        }
+    }
+    final Map<Integer,int[]> paths=new HashMap<>();
+    void chase(Entity bot,Location l,Location goal,double speed){
+        if(h.t%80==0&&paths.size()>12)paths.clear();
+        int x=l.getBlockX()-cx,z=l.getBlockZ();
+        int here=Arenas.cell(x,z),to=Arenas.cell(goal.getBlockX()-cx,goal.getBlockZ());
+        if(paths.size()>36)paths.clear();
+        var costs=paths.computeIfAbsent(to,Arenas.rooms[1]::distances);
+        int best=here;
+        for(int n:new int[]{here-1,here+1,here-Arenas.D,here+Arenas.D})
+            if(n>=0&&n<costs.length&&costs[n]>=0&&(costs[best]<0||costs[n]<costs[best]))best=n;
+        if(costs[best]<0)return;
+        boolean machine=bot instanceof ItemDisplay;
+        double pad=machine?.37:0;
+        double floor=100+pad+Arenas.rooms[1].tops[here],dest=100+pad+Arenas.rooms[1].tops[best];
+        // Rise before crossing the lip. Descend only after entering the lower column.
+        double climb=Math.max(floor,dest);
+        Location target=h.at(cx+best/Arenas.D-54,climb-100,best%Arenas.D-40);
+        if(best==here)target.setX(goal.getX());
+        if(best==here)target.setZ(goal.getZ());
+        if(l.getY()<climb-.04||l.getY()>climb+.09){
+            target.setX(l.getX());target.setZ(l.getZ());
+        }
+        Vector step=target.toVector().subtract(l.toVector());
+        if(step.lengthSquared()<.0001)return;
+        Location next=l.clone().add(step.clone().normalize().multiply(Math.min(step.length(),speed)));
+        if(Math.hypot(step.getX(),step.getZ())>.01)next.setDirection(step.clone().setY(0));
+        if(machine){
+            boolean vertical=Math.abs(step.getY())>.1;
+            next.setPitch(vertical?(step.getY()>0?-55:55):(float)(4*Math.sin(h.t*.42)));
+            if(h.t%4==0)h.w.spawnParticle(vertical?Particle.ELECTRIC_SPARK:Particle.CLOUD,l,2,.14,.04,.14,.005);
+        }
+        bot.teleport(next);
+    }
+    int feast;
+    void celebrate(){
+        feast=h.t+90;
+        for(var b:bots)b.remove();bots.clear();
+        int i=0;
+        for(Player p:team){
+            Location l=h.at(cx-2+i*1.3,0,-33);h.travel(p,l);i++;
+            p.playSound(l,Sound.ENTITY_PLAYER_LEVELUP,1,1.35f);p.sendTitle("§6Cookie feast!","§fFour cookies saved",4,55,8);
+        }
+        for(var bot:helpers)bot.teleport(h.at(cx-2+i++*1.3,0,-33));
+        for(int j=0;j<i;j++)food.add(show(-2+j*1.3,.5,-32.32,COOKIE,.9f,"cookie"));
+    }
+    void feastTick(){
+        if(h.t>=feast){finish(true);return;}
+        for(var f:food){
+            Location l=f.getLocation();l.setY(100.48+.15*Math.sin(h.t*.48));f.teleport(l);
+            if(h.t%6==0)h.w.spawnParticle(Particle.ITEM,l,6,.16,.13,.15,.035,new ItemStack(COOKIE));
+        }
+        if(h.t%10==0){
+            h.w.playSound(h.at(cx,1,-33),Sound.ENTITY_GENERIC_EAT,.75f,1.35f);
+            h.w.spawnParticle(Particle.FIREWORK,h.at(cx,2,-33),42,2,.8,.7,.06);
+        }
+    }
+    String cookieHint(Player p){
+        String msg=score+"/4 • "+bots.size()+" vac • ";
+        if(cargo.containsKey(p))return msg+"Back to the basket";
+        if(!cargo.isEmpty())return msg+"Protect "+cargo.keySet().iterator().next().getName();
+        if(food.isEmpty())return msg+"Delivered!";
+        int[] spot=route.current();
+        return msg+(spot[1]>2?(spot[0]<0?"Kitchen":"Toy room"):(spot[0]<0?"Lounge":"Bedroom"))+" • hit to stun";
+    }
+    final List<LivingEntity> helpers=new ArrayList<>();
+    int kick;
+    final int[] rescue={0,0,0};
+    final boolean[] iced={false,false,false};
+    final int[] immune={0,0,0};
+    void addBots(){
+        int count=type==0?7:3;
+        for(int i=0;i<count;i++){
+            Location l=botHome(i);
+            LivingEntity m=i%2==0?h.actor(l,Fox.class,.91):h.actor(l,Cat.class,1.15);
+            m.setCustomName((type==0?(i%2==0?"§bBlue ":"§cRed "):"§aPractice ")+(i+1));m.setCustomNameVisible(true);
+            helpers.add(m);parts.add(m);
+        }
+    }
+    Location botHome(int i){
+        int d=i%2==0?1:-1;
+        return type==0?h.at(cx+d*(i==6?24:11),0,-10+(i/2)*7):type==1?h.at(cx+3-i*3,0,-26):h.at(cx+16,0,-8+i*8);
+    }
+    void walk(LivingEntity bot,Location dest,double speed){
+        Location loc=bot.getLocation();Vector dir=dest.toVector().subtract(loc.toVector()).setY(0);
+        if(dir.lengthSquared()<.04)return;
+        dir.normalize().multiply(speed);
+        for(double theta:new double[]{0,.75,-.75,1.55,-1.55}){
+            Vector step=dir.clone().rotateAroundY(theta);
+            Location next=loc.clone().add(step);
+            if(Math.abs(next.getX()-cx-.5)>29||Math.abs(next.getZ()-.5)>19||!next.getBlock().isPassable())continue;
+            next.setDirection(step);bot.teleport(next);return;
+        }
+    }
+    void practiceTick(){
+        Player human=team.get(0);Location pos=human.getLocation();
+        for(int j=0;j<helpers.size();j++){
+            LivingEntity m=helpers.get(j);Location l=m.getLocation(),home=botHome(j);
+            if(type==0){
+                int d=j%2==0?1:-1;Location target=ball.getLocation();
+                if(l.distanceSquared(target)<3.5&&kick<=h.t){
+                    velocity=h.at(cx-d*30,.6,Math.sin(h.t)*3).toVector().subtract(target.toVector()).normalize().multiply(.98);
+                    kick=h.t+11;
+                }
+                if(j==6){home.setZ(Math.max(-4,Math.min(4,target.getZ())));walk(m,home,.27);}
+                else walk(m,j<2||l.distanceSquared(target)<120?target:home,.34);
+            }else if(type==1){
+                if(j>=bots.size())continue;
+                ItemDisplay b=bots.get(j);
+                if(l.distanceSquared(b.getLocation())<7&&h.t>=immune[j]){
+                    stunned.put(b,h.t+24);immune[j]=h.t+165;
+                }
+                chase(m,l,b.getLocation(),.3);
+            }else{
+                if(iced[j]){
+                    h.w.spawnParticle(Particle.SNOWFLAKE,l,4,.2,.5,.2,.01);
+                    boolean nearby=false;
+                    for(int n=0;n<3;n++)if(!iced[n]&&helpers.get(n).getLocation().distanceSquared(l)<4)nearby=true;
+                    rescue[j]=nearby?rescue[j]+2:0;
+                    if(rescue[j]>=40){iced[j]=false;immune[j]=h.t+60;m.setGlowing(false);rescue[j]=0;}
+                }else if(l.distanceSquared(pos)<2.4&&h.t>=immune[j]){
+                    iced[j]=true;m.setGlowing(true);
+                }else{
+                    Location dest=h.at(cx+22*Math.sin(h.t*.018+j*2),0,15*Math.cos(h.t*.022+j));
+                    for(int n=0;n<3;n++)if(iced[n]){dest=helpers.get(n).getLocation();break;}
+                    if(l.distanceSquared(pos)<36)dest=l.clone().add(l.toVector().subtract(pos.toVector()).multiply(2));
+                    walk(m,dest,.31);
+                }
+            }
+        }
+        if(type==2){
+            score=(iced[0]?1:0)+(iced[1]?1:0)+(iced[2]?1:0);
+            if(h.t%10==0)h.toast(human,"Practice • tag the runners • "+score+"/3 frozen");
+        }
+    }
+    void tag(){
+        for(Player p:team)if(p!=hunter){
+            Location l=p.getLocation();
+            if(frozen.contains(p)){
+                h.w.spawnParticle(Particle.SNOWFLAKE,l.clone().add(0,.5,0),10,.35,.5,.35,.02);
+                boolean help=team.stream().anyMatch(a->a!=hunter&&!frozen.contains(a)&&a.getLocation().distanceSquared(l)<4);
+                int progress=help?thaw.getOrDefault(p,0)+2:0;thaw.put(p,progress);
+                if(progress>=40){frozen.remove(p);until.put(p,h.t+60);p.sendTitle("§bFree!","3 seconds of protection",1,25,4);}
+            }else if(until.getOrDefault(p,0)<=h.t&&hunter.getLocation().distanceSquared(l)<1.45){
+                frozen.add(p);thaw.put(p,0);p.sendTitle("§bFrozen","A teammate can thaw you",1,35,5);
+            }
+        }
+        h.w.spawnParticle(Particle.FLAME,hunter.getLocation().add(0,1,0),5,.1,.1,.1,.01);
+    }
+    void tick(){
+        if(done)return;
+        if(team.isEmpty()||!training&&(type==2&&(team.size()<2||!team.contains(hunter))||type==0&&side.values().stream().distinct().count()<2)){finish(false);return;}
+        if(type==0){
+            if(celebrateUntil>0){
+                if(h.t<celebrateUntil){
+                    if((celebrateUntil-h.t)%20==0)h.plaza.burst(h.at(cx,8,(celebrateUntil-h.t==40)?-9:9));
+                    return;
+                }
+                if(won(score,other)){finish(true);return;}
+                celebrateUntil=0;
+                for(Player p:team)h.travel(p,spawn(p));
+                for(int j=0;j<helpers.size();j++)helpers.get(j).teleport(botHome(j));
+                scoreboard();
+            }
+            if(h.t%10==0||h.t==begin)scoreboard();
+            if(begin-h.t==40||begin-h.t==20)for(Player p:team)p.sendTitle("§e"+((begin-h.t)/20),tally(),0,16,3);
+        }else if(h.t%10==0){
+            int seconds=Math.max(0,(end-Math.max(h.t,begin)+19)/20);
+            String line=type==0?"§cRED "+score+"    §9BLUE "+other:type==1?"§6"+score+" / 4 cookies":"§b"+(training?score:frozen.size())+" frozen";
+            for(var board:clocks)board.setText("§f§l"+String.format("%d:%02d",seconds/60,seconds%60)+"\n"+line);
+        }
+        if(h.t<begin)return;
+        if(feast>0){feastTick();return;}
+        if(type==2&&h.t%6==0)for(int s:new int[]{-1,1})h.w.spawnParticle(Particle.SNOWFLAKE,h.at(cx,6,12*s),40,11,2,3,.017);
+        for(Player p:team){
+            Location l=p.getLocation();
+            if(Math.abs(l.getX()-cx-.5)>(type==1?54:32)||Math.abs(l.getZ()-.5)>(type==1?40:22)||l.getY()<99||l.getY()>(type==1?116:109))h.travel(p,spawn(p));
+        }
+        if(training){
+            practiceTick();
+            if(type==2){if(score==3||h.t>=end)finish(true);return;}
+        }
+        if(type==0)soccer();else if(type==1)cookies();else tag();
+        if(feast==0&&type!=0&&h.t%20==0)for(Player p:team)h.toast(p,type==1?cookieHint(p):p==hunter?"Touch runners":"Stand beside ice for 2s");
+        if(type!=0&&feast==0&&(h.t>=end||type==2&&frozen.size()==team.size()-1))finish(true);
+    }
+    void leave(Player p){team.remove(p);side.remove(p);frozen.remove(p);dropCookie(p);h.users.get(p).match=null;}
+    void finish(boolean reward){
+        done=true;live.remove(this);for(Entity d:parts)d.remove();
+        for(Player p:team){
+            boolean win=type==0?(side.get(p)==0?score>other:other>score):type==1?score>=goal():(p==hunter)==(frozen.size()==team.size()-1);
+            h.users.get(p).match=null;h.exit(p);Location back=type==0?h.at(-29,0,1):h.at(h.land.gx(type),0,17);back.setYaw(180);h.travel(p,back);h.bar(p);p.getInventory().setHeldItemSlot(0);h.pet(p,h.users.get(p));
+            if(training){p.sendTitle("§6Practice complete",type==2?score+" / 3 frozen":type==0?tally():score+" / 4 delivered",3,45,5);continue;}
+            h.life.fun(p);if(reward){if(win)h.life.win(p,type);int earned=win?25:10;h.earn(p,earned);p.sendTitle(win?"§6Victory":"§bRound over",(type==0?tally()+" §f• ":"")+"+"+earned+" Acorns",3,45,5);}
+            else h.toast(p,"Match ended • too few players");
+        }
+    }
+ }
+}
