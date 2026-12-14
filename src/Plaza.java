@@ -79,7 +79,7 @@ final class Plaza implements Listener {
     if(n<24)return Hop.prices[n]==0?"§bDiscovery":"§fClassic";
     return new String[]{"§aUncommon","§bRare","§dEpic","§6Legendary"}[n%4];
  }
- static final String[] tabs={"Hats","Glasses","Clothes","Wings","Pins","Trails"};
+ static final String[] tabs={"Hats","Masks","Clothes","Wings","Pins","Trails"};
  void close(Hop.Run r){
     for(Entity e:r.studio)e.remove();
     r.studio.clear();r.controls.clear();r.caption=null;r.action=null;
@@ -178,7 +178,7 @@ final class Plaza implements Listener {
  void label(Player p,Hop.Run r){
     int n=r.selection;
     boolean owned=r.dev>0||(h.owned(p)&(1L<<n))!=0,on=(h.worn(p)&(1L<<n))!=0;
-    String status=r.ownedOnly?(on?"§aEquipped":"§fPreview"):owned?"§aOwned":Hop.prices[n]==0?(n==59?"§6Escape the Prism Vault":n==58?"§dReturn the lost volume":n>=56?"§dEnter the Root Sanctuary":n==55?"§bFind six jukeboxes":n==4?"§aStarter":n==3?"§bExplore all regions":"§b"+Wilds.names[n>=48?n-48:n-13]):"§6"+Hop.prices[n]+" Acorns • Lv "+unlock(n);
+    String status=r.ownedOnly?(on?"§aEquipped":"§fPreview"):owned?"§aOwned":Hop.prices[n]==0?(n==59?"§6Escape the Prism Vault":n==58?"§dReturn the lost volume":n>=56?"§dEnter the Root Sanctuary":n==55?"§bFind seven jukeboxes":n==4?"§aStarter":n==3?"§bExplore all regions":"§b"+Wilds.names[n>=48?n-48:n-13]):"§6"+Hop.prices[n]+" Acorns • Lv "+unlock(n);
     r.caption.setText("§f§l"+Hop.styles[n]+"\n"+rarity(n)+"\n"+status);
     r.action.setText(r.confirmBuy?"§a✓ Confirm":r.ownedOnly?(on?"§eRemove":"§aEquip"):owned?"§aEdit outfit":Hop.prices[n]==0?"§bQuest":level(h.stat(p,"xp"))<unlock(n)?"§cLocked":"§6Buy "+Hop.prices[n]);
  }

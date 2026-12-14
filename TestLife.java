@@ -5,11 +5,29 @@ public class TestLife {
  public static void main(String[] args){
     assert Life.feeling(0,0)==1&&Life.feeling(240,0)==0;
     assert Life.feeling(900,1)==2&&Life.feeling(15,1499)==2&&Life.feeling(1500,0)==3&&Life.feeling(0,1500)==3;
+    assert Commons.parse("1000")==1000&&Commons.parse("10234")==10234;
+    for(String bad:new String[]{"","123","0000","-100"," 1000","1000a","9999999999"})assert Commons.parse(bad)==-1;
+    assert Commons.admission(true,1)&&Commons.admission(false,0)&&!Commons.admission(false,1);
+    assert Hop.songs.length==7&&Hop.tracks.length==Hop.songs.length&&Hop.clues.length==Hop.songs.length;
+    assert Nest.melodies.length==7&&Nest.tempo.length==7;
     int drops=0;
     for(int roll=0;roll<100;roll++)if(Archive.rare(roll))drops++;
     assert drops==5;
     for(String species:Hop.pets)for(boolean seated:new boolean[]{false,true}){
         Fit fit=Fit.of(species).pose(species,seated);
+        for(int style=0;style<Hop.styles.length;style++)if(Hop.category[style]!=5){
+            for(boolean coat:new boolean[]{true,false}){
+                var a=fit.anchor(species,seated,style,coat);
+                assert a.scale()>0&&a.y()>.1&&a.y()<1;
+                if(Hop.category[style]==4)assert a.y()<fit.eye&&a.z()<fit.headZ;
+                for(int yaw=0;yaw<360;yaw++){
+                    double rad=Math.toRadians(yaw),sin=Math.sin(rad),cos=Math.cos(rad);
+                    double x=a.x()*cos-a.z()*sin,z=a.x()*sin+a.z()*cos;
+                    assert Math.abs(x*cos+z*sin-a.x())<1e-8&&Math.abs(z*cos-x*sin-a.z())<1e-8;
+                    assert Math.hypot(x,z)<.75;
+                }
+            }
+        }
         assert fit.brim(species,0)>fit.eye&&fit.lenses(species)>0&&fit.eyewear(species)<=1;
     }
     for(int x=224;x<=258;x++)for(int z=59;z<=63;z++)assert Wilds.height(x,z)==99;
@@ -48,7 +66,7 @@ public class TestLife {
     }
     Fit fox=Fit.of("FOX"),sit=fox.pose("FOX",true);
     assert sit.eye>fox.eye+.2&&sit.headZ<fox.headZ&&sit.lenses("FOX")<fox.lenses("FOX");
-    for(int track=0;track<6;track++)for(int t=0;t<128;t++){
+    for(int track=0;track<7;track++)for(int t=0;t<128;t++){
         int note=Nest.melody(track,t);
         assert note>=-1&&note<=24&&note==Nest.melody(track,t+128);
     }

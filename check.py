@@ -2,12 +2,22 @@
 import hashlib, json, re, subprocess, zipfile, tempfile
 from pathlib import Path
 h=Path("src/Hop.java").read_text()
-assert hashlib.sha1(Path("Grove-9.zip").read_bytes()).hexdigest() in h
-with zipfile.ZipFile("Grove-9.zip") as z:
-    for p in z.namelist():json.loads(z.read(p))
+assert hashlib.sha1(Path("Grove-10.zip").read_bytes()).hexdigest() in h
+with zipfile.ZipFile("Grove-10.zip") as z:
+    for p in z.namelist():
+        if p.endswith('.png'):
+            assert z.read(p).startswith(bytes.fromhex("89504e470d0a1a0a"))
+            continue
+        data=json.loads(z.read(p))
+        for tex in data.get('textures',{}).values():
+            if tex.startswith('petcraft:item/'):assert 'assets/petcraft/textures/'+tex[9:]+'.png' in z.namelist()
+        for element in data.get('elements',[]):
+            assert all(-16<=a<b<=32 for a,b in zip(element['from'],element['to']))
+
     for name in ("acorn","cookie","football","flower","vacuum","left","right","nightcap","royal","crystal","cap","halo","lotus","sprout","bee_left","frost_right","orchid_left","book","feather","bundle"):
         assert 'assets/petcraft/items/'+name+'.json' in z.namelist()
     for species in 'rabbit cat fox chicken wolf pig frog'.split():
+        assert len({z.read(f"assets/petcraft/models/item/lens{i}_{species}.json") for i in range(4)})==4
         for model in re.findall('"([^"]+)"',next(line for line in h.splitlines() if "[] modelsByStyle=" in line)):
             name=model+species if model.endswith("_") else model
             for side in {name,name.replace("left","right")}:
@@ -81,6 +91,12 @@ s+='''
         for(int i=0;i<16;i++)for(int j=0;j<16;j++)
             System.arraycopy(d.blocks,i*4096+j*256,grid[96+16*u+i][80+16*v+j],0,240);
     }
+    for(int y=100;y<=127;y++)if(grid[92][92][y]!=LADDER||grid[92][91][y]!=STRIPPED_DARK_OAK_LOG)throw new AssertionError("ladder "+y);
+    for(int y:new int[]{109,119,126})if(grid[92][93][y]==AIR||grid[92][93][y+1]!=AIR||grid[92][93][y+2]!=AIR)throw new AssertionError("landing "+y);
+    for(int x=-44;x<=-36;x++)for(int z=42;z<=48;z++)if(grid[x+96][z+80][105]!=DARK_PRISMARINE)throw new AssertionError("mill roof");
+    if(grid[52][124][100]!=AIR||grid[52][124][101]==AIR||grid[96][90][120]!=NOTE_BLOCK)throw new AssertionError("mill or DJ");
+    System.out.println("Ladder, three walk-offs, mill entrance and roof, DJ booth passed");
+
     new Builder(){
         void b(int x,int y,int z,int m){grid[x+96][z+80][y+100]=m;}
     }.sanctuary();
@@ -308,7 +324,7 @@ s=s.replace(" public static void main",tracks+art+" public static void main").re
         int id=(x&15)*4096+(z&15)*256+y;
         if(d.blocks[id]!=JUKEBOX||d.blocks[id-1]==AIR)throw new AssertionError("record "+Arrays.toString(track));
     }
-    System.out.println("Island chart, pin scale and six supported jukeboxes passed");""")
+    System.out.println("Island chart, pin scale and seven supported jukeboxes passed");""")
 with tempfile.TemporaryDirectory() as d:
     src=Path(d)/'Wilds.java'
     route=Path("src/LanternRoute.java").read_text()

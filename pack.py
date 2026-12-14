@@ -56,8 +56,8 @@ for sign,side in [(-1,'left'),(1,'right')]:
 # Dimensions in blocks. Body width, length, drop, lens separation,
 # lens width and height, temple reach, head width.
 for animal,(w,l,h,g,a,b,r,head) in {
-    'cat':(.185,.29,.111,.116,.092,.074,.15,.207),
-    'chicken':(.302,.188,.113,.142,.088,.074,.114,.188),
+    'cat':(.199,.29,.111,.134,.101,.079,.165,.233),
+    'chicken':(.324,.207,.113,.148,.092,.079,.122,.196),
     'fox':(.265,.31,.125,.184,.124,.088,.15,.31),
     'rabbit':(.294,.20,.108,.205,.097,.086,.127,.24),
     'frog':(.522,.27,.135,.31,.16,.112,.22,.55),
@@ -124,6 +124,26 @@ for animal,(w,l,h,g,a,b,r,head) in {
                 for j in range(3):robe.append((X,-.05-j*.041,l*.27,.067,.019,l*.3,trim))
         model(design,robe)
     model('shades',frames)
+    # The bridge and temple arms stay in the same eye plane as the lenses.
+    for i,(base,accent) in enumerate([('orange_concrete',ink),('cyan_concrete','white_concrete'),('purple_concrete',gold),(ink,'diamond_block')]):
+        mask=[(0,b*.36,0,head+.014,b*.24,.014,base),(0,-b*.26,0,g-a+.021,b*.68,.014,base)]
+        for side in (-1,1):
+            mask.extend([(side*head/2,-b*.42,0,.019,b*.96,.015,base),
+                         (side*head/2,0,-r/2,.009,.015,r,base),
+                         (side*g/2,-b*.61,0,a+.018,b*.23,.016,base)])
+            if i==0:
+                mask.extend([(side*g*.31,-b,0,g*.64,b*.51,.02,base),
+                             (side*g*.32,-b*.86,.011,g*.56,.012,.01,accent),
+                             (side*g*.52,-b*.82,.011,.013,.019,.01,accent)])
+            elif i==1:
+                for j in (0,1):mask.append((side*head*.48,-b*(.48+j*.33),.013,head*.41,.009,.009,accent))
+            elif i==2:
+                for j in range(3):mask.append((side*g*(.38+j*.14),b*(.49+j*.13),.005,g*.2,.018,.018,accent))
+            else:
+                for j in range(3):mask.append((side*head*(.41-j*.085),-b*(.74+j*.17),0,head*.18,.027,.023,base if j!=1 else accent))
+        if i==2:mask.append((0,-b*.98,.016,.026,b*.72,.042,gold))
+        if i==3:mask.append((0,-b*.27,.013,.015,b*.95,.012,accent))
+        model('lens'+str(i),mask)
     # Tailored silhouettes. The opening follows the chest and leaves legs free.
     for number,(name,fabric,trim) in enumerate([
         ('suit0','orange_concrete','white_concrete'),('suit1','green_terracotta','brown_concrete'),
@@ -227,9 +247,6 @@ make('heartpin',[(0,-3,0,2,1,1,pink),(0,-2,0,4,1,1,pink),(0,-1,0,6,2,1,'red_conc
 make('bowpin',[(0,0,0,2,2,2,gold)]+[(s*2,-1,0,3,4,1,sky) for s in (-1,1)])
 make('leafpin',[(i-2,i-2,0,2,3,1,'lime_concrete') for i in range(5)]+[(0,0,1,2,2,1,gold)])
 make('starpin',[(0,-4,0,2,8,1,gold),(0,-1,0,8,2,1,gold),(0,-2,1,4,4,1,'diamond_block')])
-for i,(base,accent) in enumerate([('orange_concrete','yellow_concrete'),('cyan_concrete','lime_concrete'),('purple_concrete','magenta_concrete'),('black_concrete','diamond_block')]):
-    for animal in ('cat','chicken','fox','rabbit','frog','wolf','pig'):
-        clone('shades_'+animal,'lens'+str(i)+'_'+animal,{ink:base,gold:accent})
 make('oakpin',[(0,-2,0,4,4,2,'brown_terracotta'),(0,2,0,6,1,3,gold),(1,3,0,2,2,1,'green_concrete')])
 make('sporepin',[(0,-2,0,2,4,1,'white_concrete'),(0,1,0,7,2,2,'red_concrete'),(0,3,0,4,1,2,'red_concrete')]+[(s*2,2,1,1,1,1,'white_concrete') for s in [-1,1]])
 make('compasspin',[(0,-3,0,5,6,1,gold),(0,-2,1,4,4,1,navy)]+[(i-1,i-1,2,1,1,1,'red_concrete') for i in range(3)])
@@ -251,7 +268,27 @@ for path,data in list(assets.items()):
     if name in ['football','vacuum','acorn']:continue
     scale=2.5 if name.startswith(('pixel','hive','icecoat','lotuscoat','suit','lens','rose_','shades_','winter_','coat_','mage_','ranger_','skipper_')) else .78
     data['display']={'gui':{'rotation':[20,145,0],'translation':[0,0 if scale>1 else -2,0],'scale':[scale]*3}}
-with zipfile.ZipFile('Grove-9.zip','w',zipfile.ZIP_DEFLATED) as z:
+# Small woven swatches shared across fitted pieces, with a diamond stitch.
+import zlib,struct
+def chunk(t,b):
+    return struct.pack(">I",len(b))+t+b+struct.pack(">I",zlib.crc32(t+b))
+def swatch(rgb):
+    pixels=bytearray()
+    for y in range(16):
+        pixels.append(0)
+        for x in range(16):
+            shift=25 if abs(x%8-4)+abs(y%8-4)==3 else 6*((x+y)%2)-4
+            pixels.extend(max(0,min(255,c+shift)) for c in bytes.fromhex(rgb))
+    return bytes.fromhex("89504e470d0a1a0a")+chunk(b"IHDR",struct.pack(">IIBBBBB",16,16,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(pixels))+chunk(b"IEND",b"")
+cloth=dict(red_terracotta="ba3151",red_concrete="8c1c39",green_concrete="347858",green_terracotta="506b49",purple_concrete="75469e",blue_concrete="265791",blue_terracotta="303262",black_concrete="20213c",orange_concrete="ed6840",yellow_concrete="ffbf41",light_blue_concrete="82c7ec",lime_terracotta="6da446",brown_concrete="71402b",white_concrete="f2e9df",cyan_concrete="24bcb5",pink_concrete="eb89a9")
+for path,data in assets.items():
+    if '/models/item/' in path and path.split('/')[-1].startswith(('coat_','winter_','suit','hive_','lotuscoat_','icecoat_','mage_','ranger_','skipper_')):
+        for k,tex in data['textures'].items():
+            key=tex.split('/')[-1]
+            if key in cloth:data['textures'][k]='petcraft:item/weave_'+key
+with zipfile.ZipFile('Grove-10.zip','w',zipfile.ZIP_DEFLATED) as z:
+    for key,rgb in cloth.items():
+        z.writestr(zipfile.ZipInfo('assets/petcraft/textures/item/weave_'+key+'.png',(2026,1,1,0,0,0)),swatch(rgb))
     for file,data in assets.items():
         z.writestr(zipfile.ZipInfo(file,(2026,1,1,0,0,0)),json.dumps(data,separators=(',',':')),compress_type=zipfile.ZIP_DEFLATED)
-print(hashlib.sha1(Path('Grove-9.zip').read_bytes()).hexdigest())
+print(hashlib.sha1(Path('Grove-10.zip').read_bytes()).hexdigest())

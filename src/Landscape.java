@@ -62,7 +62,7 @@ final class Landscape {
     for(int n=0;n<3;n++){
         int y=9+n*10;
         for(int x=-18;x<=18;x++)for(int z=-18;z<=18;z++)if(Math.hypot(x,z)>=8&&Math.hypot(x,z)<18)b(x,y,z,SPRUCE_PLANKS);
-        for(int x:new int[]{-11,0,11})cabin(x,y+1,x==0?13:8,DARK_PRISMARINE);
+        // Shared balconies stay open around the trunk.
     }
     for(int s:new int[]{-1,1}){
         // A bracket below each suspended deck, tied to the bark.
@@ -123,7 +123,7 @@ final class Landscape {
             }
             for(int y:new int[]{48,72}){
                 disc(x,y-1,z,8,SPRUCE_PLANKS);
-                cabin(x,y,z,y==48?MANGROVE_PLANKS:DARK_PRISMARINE);
+                disc(x,y,z,4,MOSS_BLOCK);disc(x,y+1,z,2,FLOWERING_AZALEA_LEAVES);b(x,y+2,z,SHROOMLIGHT);
                 for(int s:new int[]{-5,5})for(int f:new int[]{-4,4}){
                     box(x+s,y,z+f,x+s,y==48?70:95,z+f,CHAIN);b(x+s,y+2,z+f,OCHRE_FROGLIGHT);
                 }
@@ -290,12 +290,19 @@ final class Landscape {
  }
  void tree(int x,int z){
     int seed=Wilds.hash(x,z),height=9+seed%7;
-    box(x-1,-1,z-1,x+1,height,z+1,SPRUCE_LOG);
-    for(int i=0;i<6;i++){
-        int a=x+(int)Math.round(4*Math.cos(i*1.047)),c=z+(int)Math.round(4*Math.sin(i*1.047));
-        int y=height+i%3;
-        for(int n=-2;n<=2;n++)disc(a,y+n,c,4-Math.abs(n),seed%4==0?CHERRY_LEAVES:i%2==0?FLOWERING_AZALEA_LEAVES:OAK_LEAVES);
-        box(a,y-5,c,a,y-2,c,CHAIN);b(a,y-6,c,OCHRE_FROGLIGHT);
+    box(x,-1,z,x,height,z,SPRUCE_LOG);
+    disc(x,height+2,z,4,CHERRY_LEAVES);disc(x,height+3,z,3,CHERRY_LEAVES);
+    for(int i=0;i<5;i++){
+        double angle=i*1.257+seed%13*.4;
+        int reach=3+(seed+i)%3,y=height+i%3-1;
+        int a=x,c=z;
+        for(int j=1;j<=reach;j++){
+            a=x+(int)Math.round(j*Math.cos(angle));c=z+(int)Math.round(j*Math.sin(angle));
+            box(a,y-reach+j-1,c,a,y-reach+j,c,SPRUCE_LOG);
+            if(j<=2)b(a,0,c,j==1?AZALEA_LEAVES:i%2==0?FLOWERING_AZALEA:FERN);
+        }
+        for(int n=-2;n<=2;n++)disc(a,y+n,c,4-Math.abs(n),seed%3==0?CHERRY_LEAVES:i%2==0?FLOWERING_AZALEA_LEAVES:OAK_LEAVES);
+        if(i==1||i==4){box(a,y-4,c,a,y-3,c,CHAIN);b(a,y-5,c,OCHRE_FROGLIGHT);}
     }
  }
  void bench(int x,int z){
@@ -956,9 +963,12 @@ final class Landscape {
             b(x,-1,z+center,Math.abs(z)==3?DARK_PRISMARINE:z==0&&x%7==0?SEA_LANTERN:(x+z)%5==0?CALCITE:STRIPPED_BIRCH_WOOD);
         }
         if(x%7==3)for(int d:new int[]{-4,4}){
-            box(x,0,center+d,x,2,center+d,STRIPPED_SPRUCE_LOG);
-            b(x,3,center+d,OCHRE_FROGLIGHT);b(x,4,center+d,FLOWERING_AZALEA_LEAVES);
-            for(int j:new int[]{-1,1})b(x+j,0,center+d,AZALEA_LEAVES);
+            for(int j=-2;j<=2;j++){
+                int z=center+d+(j==0?Integer.signum(d):0);
+                b(x+j,0,z,Math.abs(j)==2?FLOWERING_AZALEA:j==0?OCHRE_FROGLIGHT:AZALEA_LEAVES);
+                if(j==0||j==Integer.signum(d))b(x+j,1,z,FLOWERING_AZALEA_LEAVES);
+            }
+            b(x,0,center+d,CHERRY_SLAB);
         }
     }
     for(int x=49;x<=120;x++)for(int j=-3;j<=3;j++){
@@ -1009,7 +1019,7 @@ final class Landscape {
         box(x,4,z+1,x,5,z+1,HONEYCOMB_BLOCK);b(x,3,z+1,BEEHIVE);
         b(x,3,z+2,AIR);b(x+side,5,z,SHROOMLIGHT);
     }
-    pyramid();
+    pyramid();commons();
     plan=null;
  }
  void pyramid(){
@@ -1090,8 +1100,53 @@ final class Landscape {
     }
     b(0,-23,8,AMETHYST_BLOCK);
  }
+ void commons(){
+    // Continuous outside ladder. Each deck has a clear walk-off on either side.
+    for(int y:new int[]{9,19}){
+        for(int x=-17;x<=17;x++)for(int z=9;z<=18;z++){
+            double rad=Math.hypot(x,z);if(rad>=18||rad<10)continue;
+            box(x,y+1,z,x,y+5,z,AIR);
+            b(x,y,z,rad>16?DARK_OAK_PLANKS:STRIPPED_OAK_WOOD);
+            if(rad>16.7)b(x,y+1,z,x%5==0?OCHRE_FROGLIGHT:GLASS);
+        }
+        for(int s:new int[]{-1,1}){
+            box(s*7-1,y+1,10,s*7+1,y+1,10,BOOKSHELF);
+            b(s*7,y+2,10,LANTERN);
+            box(s*5-1,y+1,14,s*5+1,y+1,14,CHERRY_STAIRS);
+            b(s*7,y+1,14,FLOWERING_AZALEA_LEAVES);
+            b(s*7,y+2,14,LANTERN);
+        }
+    }
+    box(-3,10,10,4,10,10,NOTE_BLOCK);
+    for(int x=-3;x<=3;x++)for(int z=11;z<=15;z++)b(x,19,z,(x+z)%2==0?PURPLE_CONCRETE:SEA_LANTERN);
+    box(-2,20,10,2,20,10,POLISHED_BLACKSTONE);b(0,20,10,NOTE_BLOCK);
+    for(int x:new int[]{-2,2}){
+        box(x,20,10,x,22,10,BLACK_CONCRETE);b(x,21,11,NOTE_BLOCK);b(x,23,10,PEARLESCENT_FROGLIGHT);
+    }
+    box(-6,26,11,-2,26,21,SPRUCE_PLANKS);box(-6,27,11,-2,29,21,AIR);
+    for(int x:new int[]{-6,-2})box(x,27,12,x,27,19,GLASS);
+    box(-5,0,12,-3,28,13,AIR);
+    box(-4,0,11,-4,27,11,STRIPPED_DARK_OAK_LOG);
+    for(int y:new int[]{9,19,26})box(-5,y,12,-3,y,13,OAK_PLANKS);
+    box(-4,0,12,-4,27,12,LADDER);
+    box(-5,0,14,-3,3,17,AIR);box(-5,-1,12,-3,-1,17,OAK_PLANKS);
+    // Mill listening room. Low west entrance, solid ceiling and full back wall.
+    box(-43,0,43,-37,4,48,AIR);box(-44,5,42,-36,5,48,DARK_PRISMARINE);
+    box(-44,0,48,-36,4,48,SPRUCE_PLANKS);
+    box(-44,0,44,-44,0,45,AIR);box(-46,0,44,-45,2,45,AIR);
+    box(-46,-1,44,-44,-1,45,SPRUCE_PLANKS);
+    b(-42,0,43,JUKEBOX);b(-41,0,43,BOOKSHELF);b(-41,1,43,LANTERN);
+    box(-39,0,44,-39,0,46,CHERRY_STAIRS);b(-38,0,43,FLOWERING_AZALEA_LEAVES);
+    b(-38,1,43,LANTERN);box(-42,0,47,-40,0,47,CYAN_CARPET);
+ }
  void build(){
     boutique();sanctuary();
+    var ladder=(org.bukkit.block.data.Directional)LADDER.createBlockData();
+    ladder.setFacing(org.bukkit.block.BlockFace.SOUTH);
+    for(int y=100;y<=127;y++)h.w.getBlockAt(-4,y,12).setBlockData(ladder,false);
+    h.sign(-4,3,12,"§e↑ Duet deck • Disco • Terrace");
+    h.sign(0,12,10,"§ePlay together • tap a key");h.sign(0,22,10,"§dTap the mixer");
+
     for(int s=-1;s<4;s++)for(int j=0;j<=1;j++){
         int x=s<0?0:Wilds.rx(s,0,24),z=s<0?-7:Wilds.rz(s,0,24);
         var door=(org.bukkit.block.data.type.Door)SPRUCE_DOOR.createBlockData();

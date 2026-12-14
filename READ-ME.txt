@@ -1,4 +1,4 @@
-PETCRAFT 3.6.0 • HEARTWOOD PLAYTEST • Paper 1.21.4 • Java 21
+PETCRAFT 3.7.0 • HEARTWOOD PLAYTEST • Paper 1.21.4 • Java 21
 
 Existing servers: stop cleanly, back up your server folder, and use
 Start-PetCraft.bat as usual. Stay on your original server address.
@@ -12,13 +12,13 @@ unless offline.txt exists. Only enable it if you trust this repository.
 The checksum checks integrity. The launcher backs up replaced plugin
 JARs only. It retains the internal name HopAround and plugins/HopAround.
 
-Run version HopAround in the console to verify 3.6.0 after launching.
-This version creates heartwood_sky9. Keep heartwood_sky8 and your full backup.
+Run version HopAround in the console to verify 3.7.0 after launching.
+This version creates heartwood_sky10. Keep heartwood_sky9 and your full backup.
 Keep plugins/HopAround and the prior worlds. Animals, Acorns, outfit
 ownership and region unlocks stay on the same profiles. The old workshop
 stays on disk in heartwood_grove1. Its builds do not move into the loft.
 Keep heartwood_sky4 as a backup. No additional client mods.
-Accept the Grove-9 resource pack on join for outfit models and hand items.
+Accept the Grove-10 resource pack on join for outfit models and hand items.
 Use only on a dedicated PetCraft server. Do not run two copies of
 the plugin or install the separate alpha alongside this version.
 
@@ -33,12 +33,19 @@ OUTDOOR HOTBAR
 3 Compass for the tree entrance, home, friends, arcade and discoveries.
 4 Backpack for owned outfits. Only Maple sells pieces.
 7 Lumi for mood, guide stories, daily tasks, music, fishing and riddles.
-Slots 5, 6, 8 and 9 stay empty outside games and home editing.
+9 Island map. Right-click for discoveries. Red marks you. Cyan marks
+mutual favorites outdoors, with animal faces and up to ten name characters
+where space permits. Rooms, games and fitting rooms stay private.
+Slots 5, 6 and 8 stay empty outside games and home editing.
 Compass > Discoveries toggles the live map in your off hand.
 Right-click a player or their animal to favorite them. Mutual favorites
 can visit one another outdoors. A friend already playing sends you to
-the game entrance or Pawball sideline. Homes still require an invitation
-or a public listing.
+the game entrance or Pawball sideline. Use the tree door, Compass > Rooms or /room to see
+your permanent number and lock. Type /room 1000 with the correct number
+or tap the keypad digits and Enter. Owners must be online. Rooms start
+unlocked. Anyone with the number can enter until you lock it. Locking
+also removes public listings and stops invitations. Existing visitors
+stay inside. Builder permissions remain separate.
 
 LANTERN SPRINT
 From a player's card choose Invite to a lantern race. They have 30 seconds
@@ -58,9 +65,15 @@ Repeat for practice. Compass > Great Tree exits early. Start Sun seals
 with Saffron and tap three lodestones by both pools and the north ridge
 for 18 Acorns and XP. Check Lumi for progress. Dailies reset at 00:00 UTC.
 
-Find six hidden jukeboxes to unlock Melody in Backpack > Trails.
+Find seven hidden jukeboxes to unlock Melody in Backpack > Trails.
 Bridge note blocks provide clues. The eastern waterfall has a hidden ledge.
 Play the record there in place. Swim up or use Travel to return. The arcade pond notes trigger fireworks.
+Previous Melody owners keep the trail. Crouch under the west eaves
+of the Millpond mill to discover Millwheel Swing.
+On the south side of the Great Tree at X -4 Z 12 climb the ladder.
+Step off at Y 110 to play the duet keys with Piper, Y 120 for DJ Fig
+and the dance floor, or Y 127 for the terrace. Right-click the mixer to
+cycle through seven tracks for everyone on the dance floor.
 Face the home lift inside the Great Tree and right-click the spruce door.
 The side lifts lead to the terrace. All three share the island clock and weather.
 A fall into the void takes you back to the Great Tree.
@@ -119,8 +132,8 @@ Themes change weekly. Each visitor can give a home one permanent heart.
 
 LUMI AND THE ROOT SANCTUARY
 Right-click Lumi or use slot 7 outside. See needs, share a cookie,
-track an activity or choose follow, home or hidden. The floating ghost
-uses Grove-9. Other players see its mood outside private areas. Green
+track an activity or choose follow, home or hidden. Lumi circles, pauses under your crosshair and greets nearby companions. The floating ghost
+uses Grove-10. Other players see its mood outside private areas. Green
 means delighted, blue curious, orange grumpy and red fuming. Fifteen
 active minutes without a snack or fun turns Lumi orange. At 25 minutes
 Lumi turns red. Needs pause offline. Play music, catch
@@ -139,6 +152,8 @@ buy a permanent unlock with Acorns. The level bar is for PetCraft only.
 
 Find Maple at the right counter facing into the Great Tree. Right-click
 Maple or the counter for 60 styles across Shop and My Outfit.
+Masks includes Moon shades, Rose lenses, Pixel glints and four new faces.
+Existing eyewear purchases retain their slots. Pins sit on the flank.
 Browse six pieces per page. Turn changes the preview by 45 degrees.
 Use Buy then Confirm to pay, or Cancel to return. Acorns appear above
 the hotbar. Earn an encore style from each guide on a second story day.
@@ -151,7 +166,7 @@ Use sneak and right-click to exit if Done is hard to reach.
 Use F5 to change the Minecraft camera. Use /pet view
 to hide or show your own model. Minecraft does not report F5 to the server.
 Your animal is hidden from you by default during play. The wardrobe and
-other players still show your original Minecraft animal. Grove-9 adds
+other players still show your original Minecraft animal. Grove-10 adds
 accessories and props. Type /pet view to enable your own animal for F5.
 Use the same command before returning to first person.
 Global chat keeps its normal delivery. Nearby recipients also see a
@@ -252,7 +267,7 @@ Use /pet defend near the tree to test the defense event.
 LOCAL PLAYTEST
 Before publication, use Start-Local-Test.bat beside paper.jar with the
 server stopped. It installs the bundle with automatic retrieval disabled
-for this launch only. Copy Grove-9.zip to the client resourcepacks folder
+for this launch only. Copy Grove-10.zip to the client resourcepacks folder
 and enable it, then enter /pet pack in game on each login. The test launcher
 copies the pack to the default Windows Minecraft folder if it exists.
 For custom launchers, copy it to the instance's resourcepacks folder.
@@ -261,7 +276,7 @@ After publication use Start-PetCraft.bat as usual.
 
 CLIENTS AND OPTIONAL BEDROCK ACCESS
 Use Paper 1.21.4 on Java 21. An unmodified Java Edition 1.21.4 client
-can join. Accept Grove-9 for custom items and the wardrobe. The server
+can join. Accept Grove-10 for custom items and the wardrobe. The server
 needs a plugin loader. Keep online-mode enabled.
 
 To test Bedrock, use a backup server first. Follow the Paper tab at
@@ -273,7 +288,7 @@ Restart and check the Geyser log. Configure the Bedrock listener on
 a separate port (default 19132). Allow TCP and UDP for that listener
 if serving external players. Try the server LAN address first.
 Use geyser connectiontest with your server address and Bedrock port.
-No bridge or Bedrock pack is bundled. Grove-9 targets Java Edition.
+No bridge or Bedrock pack is bundled. Grove-10 targets Java Edition.
 Bedrock needs separate pack conversion and custom item mappings.
 Test joining, first selection, Lumi, the fitting room, entity clicks,
 maps, race acceptance and Pawball on both devices before public use.

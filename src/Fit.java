@@ -10,7 +10,7 @@ final class Fit {
         return switch(species){
             case "RABBIT","CHICKEN"->.91;
             case "FOX","PIG"->.95;
-            case "FROG"->.94;
+            case "CAT"->.99;case "FROG"->.94;
             case "WOLF"->.92;
             default->.90;
         };
@@ -25,8 +25,8 @@ final class Fit {
     }
     double lenses(String species){
         return face-switch(species){
-            case "WOLF" -> .089; case "CAT" -> -.013; case "FOX" -> .026;
-            case "PIG" -> -.021;case "RABBIT" -> .012; case "CHICKEN" -> .04; case "FROG" -> .02; default -> .03;
+            case "WOLF" -> .089; case "CAT" -> -.022; case "FOX" -> .026;
+            case "PIG" -> -.021;case "RABBIT" -> .012; case "CHICKEN" -> .021; case "FROG" -> .02; default -> .03;
         };
     }
     Fit pose(String species,boolean seated){
@@ -41,6 +41,30 @@ final class Fit {
             default -> this;
         };
     }
+    record Anchor(double x,double y,double z,double scale){}
+    Anchor anchor(String kind,boolean seated,int style,boolean coat){
+        double rear=seated&&kind.equals("FOX")?-.105:seated&&kind.equals("CAT")?-.073:kind.equals("CHICKEN")?-.013:-.037;
+        return switch(Hop.category[style]){
+            case 0->new Anchor(0,brim(kind,style),headZ,hat*(style==7?1.16:1.02));
+            case 1->new Anchor(0,eye-.004,lenses(kind),eyewear(kind));
+            case 2->new Anchor(0,back,rear,1);
+            case 3->{
+                double hinge=switch(kind){case "CHICKEN","FOX","CAT"->.065;case "FROG","PIG"->.12;default->.084;};
+                double lift=coat?(styleLift(kind,seated)):.028;
+                yield new Anchor(hinge,back+lift,rear+.013,size*(seated?.68:.84));
+            }
+            case 4->{
+                double flank=switch(kind){
+                    case "CAT"->.105;case "FOX"->.141;case "CHICKEN"->.17;
+                    case "RABBIT"->.155;case "WOLF"->.177;case "PIG"->.22;default->.275;};
+                yield new Anchor(flank+(coat?.043:.003),Math.min(back-.079,eye-.055),rear+.042,Math.min(.196,hat*.54));
+            }
+            default->throw new IllegalArgumentException("Not a wearable");
+        };
+    }
+    double styleLift(String kind,boolean seated){
+        return seated&&kind.equals("FOX")?.062:.081;
+    }
     static Fit of(String kind){
         return switch(kind){
             // brim height, lens plane, eye line, torso top, brim size, head center, wing size
@@ -48,8 +72,8 @@ final class Fit {
             case "RABBIT"  -> new Fit(.563,.352,.466,.408,.30,.212,.47);
             case "FOX"     -> new Fit(.459,.481,.363,.405,.335,.325,.49);
             case "WOLF"    -> new Fit(.542,.481,.446,.503,.348,.31,.56);
-            case "CAT"     -> new Fit(.435,.462,.355,.35,.266,.324,.45);
-            case "CHICKEN" -> new Fit(.681,.307,.571,.432,.249,.184,.39);
+            case "CAT"     -> new Fit(.435,.462,.355,.379,.266,.324,.45);
+            case "CHICKEN" -> new Fit(.681,.307,.571,.461,.249,.184,.39);
             case "PIG"     -> new Fit(.567,.564,.421,.55,.385,.384,.64);
             default -> throw new IllegalArgumentException(kind);
         };

@@ -527,9 +527,10 @@ final class Nest {
     {19,-1,16,14,12,7,9,12,16,19,21,16,14,12,7,-1},
     {5,9,12,-1,14,12,9,7,5,7,9,12,16,14,9,-1},
     {4,7,11,12,16,14,11,7,9,-1,12,16,19,16,12,9},
-    {9,12,16,19,16,12,7,11,14,17,14,11,5,9,12,-1}};
+    {9,12,16,19,16,12,7,11,14,17,14,11,5,9,12,-1},
+    {0,7,10,12,-1,15,12,7,5,12,10,7,3,5,7,-1}};
  static final int[] roots={0,5,9,7,0,9,5,7,9,4,5,0,2,5,7,0};
- static final int[] tempo={7,5,6,5,4,6};
+ static final int[] tempo={7,5,6,5,4,6,4};
  void depart(Player p,Hop.Run r){if(p.getUniqueId().equals(r.home))playing.remove(r.home);}
  void stopSource(Player host,int id){
     var song=playing.get(host.getUniqueId());
@@ -568,7 +569,7 @@ final class Nest {
  }
  void records(Player p,Player host,int id,boolean box){
     h.begin(p,box?"Music box • lullabies":"Record console • full band");
-    for(int j=0;j<6;j++){
+    for(int j=0;j<melodies.length;j++){
         int n=j;boolean unlocked=j==0||(h.stat(p,"songs")&(1<<j))!=0;
         h.button(p,j+10,unlocked?MUSIC_DISC_CAT:GRAY_DYE,unlocked?"§d"+songs[j]:"§7Discover this jukebox",()->{
             var r=h.users.get(p);

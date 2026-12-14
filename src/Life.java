@@ -80,12 +80,12 @@ final class Life {
         h.toast(p,daily?"Lumi loves it! +1 friendship":"Crunch! Lumi is full.");
     },"§fFree • first treat each day gives a heart");
     h.missions(p);h.button(p,25,BOOK,"§eOur memories",()->{}, "§fWins together • "+h.stat(p,"lumiWins"),
-        last==0?"§7Try fishing at Millpond":"§bLast catch • "+h.catches[last-1],"§fSongs • "+Integer.bitCount(h.stat(p,"songs"))+"/6","§fFish • "+Integer.bitCount(h.stat(p,"catchBook"))+"/8");
+        last==0?"§7Try fishing at Millpond":"§bLast catch • "+h.catches[last-1],"§fSongs • "+Integer.bitCount(h.stat(p,"songs"))+"/7","§fFish • "+Integer.bitCount(h.stat(p,"catchBook"))+"/8");
     h.button(p,22,quiet==0?FEATHER:quiet==1?RED_BED:GRAY_DYE,quiet==0?"§bFollowing • click to rest at home":quiet==1?"§eHome • click to hide":"§7Hidden • click to follow",()->{h.put(p,"quiet",(quiet+1)%3);menu(p);});
     int e=event(),next=destination(p),w=window();
     h.button(p,14,CLOCK,"§6"+events[e]+" • "+(600-h.nowSeconds()%600)+"s",()->{
         if(w!=window()||done(p))return;
-        if(e==5){p.sendMessage("§bUse Compass → My tree home to tend the garden.");return;}
+        if(e==5){p.sendMessage("§bUse Compass → Rooms to tend the garden.");return;}
         if(e==2&&!r.flat&&near(p,next)){
             if(h.stat(p,"acorns")<10){h.toast(p,"Need 10 Acorns");return;}
             h.begin(p,"Trade • 10 Acorns");
@@ -138,15 +138,13 @@ final class Life {
         h.put(p,"hungry",Math.min(1800,h.stat(p,"hungry")+1));
         h.put(p,"bored",Math.min(1800,h.stat(p,"bored")+1));
     }
-    int mood=feeling(p);Location l=p.getLocation();double theta=Math.toRadians(l.getYaw());
-    double wave=Math.sin(h.t*(mood==3?.31:.095));
-    double ahead=r.walking?.38:1.56,side=r.walking?1.04:1.19+.12*wave;
-    l.add(side*Math.cos(theta)-ahead*Math.sin(theta),1.23+wave*.13,ahead*Math.cos(theta)+side*Math.sin(theta));
-    if(!l.getBlock().isPassable()){l=p.getLocation().add(0,2.28,0);if(!l.getBlock().isPassable()){remove(r);return;}}
+    int mood=feeling(p);
+    Location l=flight(p,r,mood);
+    if(l==null){remove(r);return;}
     if(r.lumi==null||!r.lumi.isValid()||r.spirit==null||!r.spirit.isValid()){
         remove(r);
         r.lumi=h.w.spawn(l,Interaction.class,a->{
-            a.setVisibleByDefault(false);a.setPersistent(false);a.setInteractionWidth(.58f);a.setInteractionHeight(.56f);
+            a.setVisibleByDefault(false);a.setPersistent(false);a.setInteractionWidth(.76f);a.setInteractionHeight(.76f);
             a.setResponsive(true);a.addScoreboardTag("petcraft_lumi");
         });p.showEntity(h,r.lumi);
         r.spirit=h.w.spawn(l,ItemDisplay.class,d->{
@@ -159,7 +157,7 @@ final class Life {
     if(h.t%40==0)for(Player other:h.users.keySet()){
         if(h.canSee(other,p))other.showEntity(h,r.spirit);else other.hideEntity(h,r.spirit);
     }
-    r.lumi.teleport(l.clone().subtract(0,.28,0));r.spirit.teleport(l);
+    r.lumi.teleport(l.clone().subtract(0,.38,0));r.spirit.teleport(l);
     if(r.face!=mood){
         ItemStack it=new ItemStack(new Material[]{CYAN_STAINED_GLASS,LIME_STAINED_GLASS,ORANGE_STAINED_GLASS,RED_STAINED_GLASS}[mood]);
         var meta=it.getItemMeta();meta.setItemModel(new NamespacedKey("petcraft","lumi"+mood));it.setItemMeta(meta);r.spirit.setItemStack(it);
@@ -169,14 +167,45 @@ final class Life {
         r.face=mood;
     }
  }
+ Location flight(Player p,Hop.Run r,int mood){
+    Location origin=p.getEyeLocation();
+    if(r.spirit!=null&&r.spirit.isValid()){
+        Location old=r.spirit.getLocation();
+        var v=old.toVector().subtract(origin.toVector());
+        if(v.lengthSquared()<5&&v.normalize().dot(origin.getDirection())>.96&&clear(origin,old))return old;
+    }
+    double phase=h.t*.027+Math.floorMod(p.getUniqueId().hashCode(),360);
+    double angle=r.walking?Math.toRadians(p.getLocation().getYaw())+.98+.22*Math.sin(phase):phase;
+    double radius=r.walking?1.22:1.62+.31*Math.sin(phase*1.7);
+    if(!r.walking&&h.t%240<90)for(Player q:h.users.keySet()){
+        var other=h.users.get(q);
+        if(q==p||other.spirit==null||!other.spirit.isValid()||!h.canSee(p,q)||q.getWorld()!=p.getWorld())continue;
+        var v=q.getLocation().subtract(p.getLocation());
+        if(v.lengthSquared()>24||v.lengthSquared()<2)continue;
+        angle=Math.atan2(-v.getX(),v.getZ())+.33+.22*Math.sin(h.t*.09);
+        radius=Math.min(2.04,v.length()*.46);break;
+    }
+    for(int i=0;i<9;i++){
+        double a=angle+i*2.4,d=i<5?radius:.84;
+        Location dest=origin.clone().add(-d*Math.sin(a),.22+.21*Math.sin(phase*3+i),d*Math.cos(a));
+        if(clear(origin,dest))return dest;
+    }
+    return null;
+ }
+ boolean clear(Location a,Location b){
+    for(int i=1;i<=5;i++)if(!a.clone().add(b.toVector().subtract(a.toVector()).multiply(i*.2)).getBlock().isPassable())return false;
+    for(int d:new int[]{-1,1})if(!b.clone().add(.27*d,0,0).getBlock().isPassable()||!b.clone().add(0,0,.27*d).getBlock().isPassable()||!b.clone().add(0,.26*d,0).getBlock().isPassable())return false;
+    return true;
+ }
  void houses(Player p,int page){
     Hop.Run r=h.users.get(p);
     if(r.match!=null||r.mirror||r.ride>=0)return;
     int week=(h.adventure.day()+3)/7;
     h.begin(p,"Homes • "+themes[week%themes.length]);
+    h.button(p,6,TRIPWIRE_HOOK,"§6Room #"+h.commons.number(p)+" • lock",()->h.commons.pad(p,p,""));
     boolean open=h.stat(p,"publicHome")==1;
     h.button(p,0,open?RED_DYE:LIME_DYE,open?"§cClose my listing":"§aList my home publicly",()->{
-        h.put(p,"publicHome",open?0:1);houses(p,0);
+        if(!open&&h.stat(p,"roomLock")!=0){h.commons.pad(p,p,"");return;}h.put(p,"publicHome",open?0:1);houses(p,0);
     },"§fAnyone can visit while listed & online","§7Edit permission stays separate","§d"+h.stat(p,"hearts")+" hearts received");
     h.button(p,4,NAME_TAG,"§eInvite or manage builders",()->h.social(p));
     if(r.flat&&!r.home.equals(p.getUniqueId())){
@@ -189,13 +218,13 @@ final class Life {
             });
         }
     }
-    List<Player> hosts=h.users.keySet().stream().filter(a->a!=p&&h.chosen(a)&&h.stat(a,"publicHome")==1).toList();
+    List<Player> hosts=h.users.keySet().stream().filter(a->a!=p&&h.chosen(a)&&h.stat(a,"publicHome")==1&&h.stat(a,"roomLock")==0).toList();
     if(hosts.isEmpty())h.button(p,13,PAPER,"§7No other homes open yet",()->{});
     int first=page*14;
     for(int i=first;i<Math.min(first+14,hosts.size());i++){
         Player a=hosts.get(i);
         h.button(p,9+i-first,CHERRY_DOOR,"§e"+a.getName()+" • §d"+h.stat(a,"hearts")+" ♥",()->{
-            if(h.users.containsKey(a)&&h.stat(a,"publicHome")==1&&r.match==null&&r.ride<0)h.home(p,a);
+            if(h.users.containsKey(a)&&h.stat(a,"publicHome")==1&&r.match==null&&r.ride<0)h.commons.pad(p,a,"");
             else h.toast(p,"Home unavailable");
         },"§fVisit this loft");
     }
