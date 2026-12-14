@@ -40,7 +40,7 @@ public class Hop extends JavaPlugin implements Listener {
     final Map<Entity,Integer> controls=new HashMap<>();
     final List<Entity> studio=new ArrayList<>();
     TextDisplay caption,action;boolean walking,clipped;boolean mirror,flat,resting;int ride=-1,boarded,tryOn=-1;int trail=-1;
-    Location last,anchor,seatPose;
+    Location last,anchor,seatPose,displayAnchor;
     LivingEntity mob; Rig rig=new Rig(),decor=new Rig();int side,seatIndex;List<ItemDisplay> outfit=new ArrayList<>();Set<ItemDisplay> headwear=new HashSet<>();
     ItemDisplay glints,left,right,held;boolean surveying;float oldSpeed;boolean allowed,airborne;boolean grid,ownedOnly;Material hand; Inventory panel;
     UUID home,invite,partyInvite,leader;
@@ -73,7 +73,7 @@ public class Hop extends JavaPlugin implements Listener {
     
     if(r.mob==null)return;
     if(models!=null)models.removeEntry(r.mob.getUniqueId().toString());
-    r.mob.remove();r.mob=null;
+    r.mob.remove();r.mob=null;r.displayAnchor=null;
  }
  Location at(double x,double y,double z){return new Location(w,x+.5,100+y,z+.5);}
  void block(int x,int y,int z,Material m){w.getBlockAt(x,100+y,z).setType(m,false);}
@@ -224,18 +224,25 @@ public class Hop extends JavaPlugin implements Listener {
     catch(ReflectiveOperationException failed){torso=null;getLogger().warning("Using standard mob rotation");}
  }
  void followPet(Player p,Run r,Location pose){
-    // Passenger seats vary by mob and pose. Keep all origins at the same feet
-    // and commit the body and every display in the same server tick.
+    // The client renders living entities and display entities on separate
+    // interpolation paths. Sending both the current pose in the same tick
+    // makes the display lead the pet by one rendered frame while moving.
+    // Reuse the pet's last committed pose for the displays, then commit the
+    // new pose for the next tick. This keeps the two client-side paths locked
+    // together without mounting displays (mount offsets differ per mob).
     pose=pose.clone();pose.setPitch(0);
+    Location displayPose=r.displayAnchor==null?pose:r.displayAnchor.clone();
+    displayPose.setPitch(0);
     movePet(r.mob,pose);
     face(r.mob,pose.getYaw());
-    Location anchor=r.mob.getLocation().clone();
-    anchor.setPitch(0);
+    r.displayAnchor=pose.clone();
     for(var d:r.outfit){
-        d.setTeleportDuration(0);d.setInterpolationDelay(0);d.setInterpolationDuration(0);d.teleport(anchor);
+        d.setTeleportDuration(0);d.setInterpolationDelay(0);d.setInterpolationDuration(0);d.teleport(displayPose);
+        d.setRotation(displayPose.getYaw(),0);
     }
     for(var d:r.rig.parts){
-        d.setTeleportDuration(0);d.setInterpolationDelay(0);d.setInterpolationDuration(0);d.teleport(anchor);
+        d.setTeleportDuration(0);d.setInterpolationDelay(0);d.setInterpolationDuration(0);d.teleport(displayPose);
+        d.setRotation(displayPose.getYaw(),0);
     }
  }
  static final String PACK="76f229e7c1f85170eda0c57620456a69689c14f2";
