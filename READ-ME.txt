@@ -1,4 +1,4 @@
-PETCRAFT 3.5.0 • HEARTWOOD PLAYTEST • Paper 1.21.4 • Java 21
+PETCRAFT 3.6.0 • HEARTWOOD PLAYTEST • Paper 1.21.4 • Java 21
 
 Existing servers: stop cleanly, back up your server folder, and use
 Start-PetCraft.bat as usual. Stay on your original server address.
@@ -12,8 +12,8 @@ unless offline.txt exists. Only enable it if you trust this repository.
 The checksum checks integrity. The launcher backs up replaced plugin
 JARs only. It retains the internal name HopAround and plugins/HopAround.
 
-Run version HopAround in the console to verify 3.5.0 after launching.
-This version creates heartwood_sky8. Keep heartwood_sky7 and your full backup.
+Run version HopAround in the console to verify 3.6.0 after launching.
+This version creates heartwood_sky9. Keep heartwood_sky8 and your full backup.
 Keep plugins/HopAround and the prior worlds. Animals, Acorns, outfit
 ownership and region unlocks stay on the same profiles. The old workshop
 stays on disk in heartwood_grove1. Its builds do not move into the loft.
@@ -46,6 +46,9 @@ to accept from Compass > Friends. Both players must be outdoors and off
 the queue. The nearest usable arch to the inviter starts a three-second
 countdown. Follow the sparks through cyan rings. The gold ring ends the
 sprint. Travel or disconnect to cancel. The time limit is 90 seconds.
+To practice alone, choose Compass > Arcade > Lantern sprint. Ember the
+fox runs the same route at four path steps per second. The countdown and
+checkpoints are the same as multiplayer. Practice gives no rewards.
 
 AMBER DUNES
 Compass > Discoveries > Amber Dunes. Speak to Saffron or use the lectern.
@@ -62,7 +65,7 @@ Face the home lift inside the Great Tree and right-click the spruce door.
 The side lifts lead to the terrace. All three share the island clock and weather.
 A fall into the void takes you back to the Great Tree.
 Your side of the tree is randomly assigned once. Use Compass > Friends to invite people. Everyone in your household sees the same decorations. The
-balcony overlooks live players. Try the glowing floor light for sparks.
+balcony overlooks live players.
 LOST LIBRARIES
 Talk to Folio the wizard rabbit. Search on foot 39 to 58 blocks out,
 walk over the glowing volume and carry it back to the same librarian.
@@ -72,31 +75,44 @@ The lectern still offers its separate riddle. Try the lit piano keys
 along the arcade walk between the two game stations.
 
 LOFT STUDIO
-New homes start with a bed, hearth, rug and stool. Existing layouts stay
-in place. Brush > Open second layout starts a separate cozy arrangement.
-Switch back when alone. Both layouts save their own decor and finishes.
-Brush > Add starter layout fills empty spots after confirmation.
-Right-click the brush or the cabinet to browse 84 pieces in 10 groups.
-Hover for rarity, price, level and story requirements. Select to preview
-at the cursor. Green dots mark valid locations. Red indicates obstruction.
-Left-click turns a preview. Right-click places or stacks it. A paid
-item asks you to use it again within four seconds to unlock permanently.
-Side walls display framed material samples. Brush > Floor & wall finishes
-applies a free room palette. Sneak + right-click removes the top piece.
-Use the arrow to undo the latest furniture edit before another builder
-changes it. Undo leaves purchases unlocked. Press F to finish or get help.
-Use an empty paw to sit, play songs, select a caught fish in your aquarium,
-or water a plant. Sneak + use turns furniture outside edit mode. Plants
-grow in five and ten minutes, including offline time. The telescope casts
-a brief constellation over the balcony. The bundle opens My Outfit.
-No total item count limit. The usable floor, side walls and three pieces
-per stack up to four blocks high bound the space. Large builds can affect FPS.
-Water carrot, berry or wheat boxes and use them again after ten minutes.
-The first five harvests each UTC day give the owner four Acorns and XP each.
-Right-click the hearth or lights to toggle their display. Try a piano,
-music box or record console. The glass cabinet shows your fish collection.
-Guests need separate builder permission. Furniture blocks horizontal
-movement, but displays do not provide a floor to stand on.
+Your first visit opens an empty studio facing the balcony. The old
+active layout is stored separately under Catalogue > Swap with saved
+3.5 layout. You can also switch to your other saved room. Switch alone.
+The 3.5 layouts retain their old single-tile carpets. Remove and place
+a carpet again to use the new size. Both layouts retain purchased items.
+
+At home, use slot 1 for the catalogue, 2 for removal, 3 for an empty paw
+and 4 to undo the last change. Slots 6–9 have outfits, Lumi, friends
+and the exit. F shows instructions. Use the door to return to the plaza.
+
+Choose a category and a design. Hover for price and requirements.
+In edit mode use the item in each slot with right-click.
+1 Place the preview. Aim at a clear floor, table or wall within five blocks.
+2 Previous design. 3 Next design. Both return you to slot 1.
+4 Rotate. You can also left-click to turn.
+5 Remove the targeted piece. Take tabletop objects off first.
+6 Undo the last edit. Another builder's change ends your undo window.
+7 Return to the catalogue. 9 or F finishes and selects the empty paw.
+Paid pieces require a second click within four seconds. Unlocks are
+permanent. The clock reverses furniture edits and leaves purchases intact.
+
+Area rugs cover five by three floor tiles. Runners cover five by one.
+You can put furniture on a rug. Try a sofa, coffee table and television,
+or pair the desk with a chair and a moon orchid. Small accents sit on a
+tabletop or cabinet. Paintings attach to the side walls or entrance wall.
+Choose free finishes for the indoor floor and walls from the catalogue.
+Keep the central landing clear. Displays have no walkable top. There is
+no room-wide item cap. Very large arrangements can affect frame rate.
+
+Use an empty paw to sit, switch the TV, open the fridge, run the tap,
+choose a caught fish, play piano chords or toggle a light. The console
+plays a looping arrangement with guitar, bass and percussion. The music
+box plays slower chimes and harp. Everyone in the room hears the same
+track. Use either player's Stop button or remove the source to end it.
+The first song is free. Discover island jukeboxes to unlock more tunes.
+Water garden boxes and harvest after ten minutes, including offline time.
+The first five harvests per UTC day pay the owner four Acorns and XP each.
+Guests need builder permission to change furniture.
 Friends > Open houses lists online hosts who opted in. Listing persists
 until closed. Closing removes the listing without ejecting current guests.
 Themes change weekly. Each visitor can give a home one permanent heart.

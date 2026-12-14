@@ -153,8 +153,8 @@ s+='''
         for(int[] a:new int[][]{{-4,25},{0,25},{4,25},{0,39},{-6,36},{6,36}})if(!seen[96+a[0]][80+a[1]])throw new AssertionError("suite blocked "+Arrays.toString(a));
     }
     for(int side=0;side<4;side++){
-        for(int u=3;u<=6;u++)for(int y=167;y<=169;y++)
-            if(grid[96+rx(side,u,24)][80+rz(side,u,24)][y]==AIR)throw new AssertionError("missing furniture sample");
+        for(int u=-7;u<=7;u++)if(Math.abs(u)>1)for(int y=167;y<=170;y++)
+            if(grid[96+rx(side,u,24)][80+rz(side,u,24)][y]!=SMOOTH_SANDSTONE)throw new AssertionError("front wall");
         for(int u:new int[]{-8,8})for(int v=25;v<=33;v++)
             if(grid[96+rx(side,u,v)][80+rz(side,u,v)][168]==GLASS)throw new AssertionError("glass instead of gallery wall");
     }
@@ -176,7 +176,11 @@ s+='''
     System.out.println("Apartment access, balcony, 800 wheel positions passed");
     for(int side=0;side<4;side++)for(int u:new int[]{-6,6}){
         int[] col=grid[96+rx(side,u,35)][80+rz(side,u,35)];
-        if(col[166]!=CHERRY_SLAB||col[167]!=AIR)throw new AssertionError("seat clearance");
+        for(int a=-7;a<=7;a++)for(int v=25;v<=39;v++){
+            int[] floor=grid[96+rx(side,a,v)][80+rz(side,a,v)];
+            if(floor[165]!=(v<=34?OAK_PLANKS:SPRUCE_PLANKS))throw new AssertionError("floor "+a+" "+v);
+            for(int y=166;y<=170;y++)if(floor[y]!=AIR)throw new AssertionError("loft obstruction "+a+" "+v+" "+y);
+        }
     }
     if(height(-55,165)!=99||height(-55,205)!=125)throw new AssertionError("Sunwell landing");
     for(int z=166;z<=197;z++)if(Math.abs(height(-55,z)-height(-55,z-1))>1)throw new AssertionError("Sunwell access");

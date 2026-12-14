@@ -15,9 +15,48 @@ public class TestLife {
     for(int x=224;x<=258;x++)for(int z=59;z<=63;z++)assert Wilds.height(x,z)==99;
     System.out.println("Mood thresholds, 5/100 library rolls, seven species pose ranges and Moonfall east approach passed");
     int n=Hop.blocks.length;
-    assert n==84&&n==Hop.furniture.length&&n==Hop.required.length&&n==Hop.cost.length;
+    assert n==97&&n==Hop.furniture.length&&n==Hop.required.length&&n==Hop.cost.length;
     assert new HashSet<>(Arrays.asList(Hop.blocks)).size()==n;
     assert new HashSet<>(Arrays.asList(Hop.furniture)).size()==n;
+    var data=new org.bukkit.configuration.file.YamlConfiguration();
+    String prefix="heartwoodPlayers.example.";
+    data.set(prefix+"acorns",131);data.set(prefix+"reserve.decor.571","BOOKSHELF");
+    data.set(prefix+"decor.571","RED_WOOL");data.set(prefix+"turn.571",2);
+    data.set(prefix+"finish.wall",3);data.set(prefix+"water.577",482);data.set(prefix+"off.579",1);
+    Nest.swapSections(data,prefix,"before36");
+    assert !data.contains(prefix+"decor")&&!data.contains(prefix+"finish");
+    data.set(prefix+"decor.572","LIGHT_GRAY_WOOL");
+    Nest.swapSections(data,prefix,"before36");
+    assert data.getString(prefix+"decor.571").equals("RED_WOOL")&&data.getInt(prefix+"turn.571")==2;
+    assert data.getInt(prefix+"water.577")==482&&data.getInt(prefix+"off.579")==1&&data.getInt(prefix+"finish.wall")==3;
+    Nest.swapSections(data,prefix,"reserve");
+    assert data.getString(prefix+"decor.571").equals("BOOKSHELF");
+    assert data.getString(prefix+"before36.decor.572").equals("LIGHT_GRAY_WOOL")&&data.getInt(prefix+"acorns")==131;
+    System.out.println("Bukkit configuration migration and layout swaps passed");
+    var catalogue=new HashSet<Integer>();
+    for(int[] group:Nest.catalog){
+        assert group.length<=14;
+        for(int item:group)assert catalogue.add(item)&&item<n;
+        assert Nest.cycle(0,-1,group.length)==group.length-1&&Nest.cycle(group.length-1,1,group.length)==0;
+    }
+    assert catalogue.size()==n;
+    for(int turn=0;turn<4;turn++){
+        int squares=0;
+        for(int u=-7;u<=7;u++)for(int v=25;v<=39;v++)if(Nest.covers(3000+32*20+8,85,turn,u,v))squares++;
+        assert squares==15&&Nest.valid(85,turn,0,32)&&!Nest.valid(85,turn,7,39);
+        assert !Nest.valid(84,turn,0,28)&&Nest.valid(84,turn,0,32);
+    }
+    Fit fox=Fit.of("FOX"),sit=fox.pose("FOX",true);
+    assert sit.eye>fox.eye+.2&&sit.headZ<fox.headZ&&sit.lenses("FOX")<fox.lenses("FOX");
+    for(int track=0;track<6;track++)for(int t=0;t<128;t++){
+        int note=Nest.melody(track,t);
+        assert note>=-1&&note<=24&&note==Nest.melody(track,t+128);
+    }
+    for(int length=20;length<=100;length++){
+        assert Festival.progress(-60,length)==0&&Festival.progress(5*(length-1),length)==length-1;
+        for(int t=0;t<5*(length-1);t++)assert Festival.progress(t,length)<length-1;
+    }
+    System.out.println("Furniture catalogue, rug footprints, fox offsets, music loops and practice pace passed");
     for(int i=0;i<n;i++){
         assert Nest.index(Hop.blocks[i])==i;
         assert Hop.required[i]>=1&&Hop.cost[i]>=0;
@@ -40,6 +79,6 @@ public class TestLife {
         }
         assert seen==511;
     }
-    System.out.println("84 unique furnishings, growth types, 60 style records, 128 shard combinations and 9000 event windows passed");
+    System.out.println("97 unique furnishings, growth types, 60 style records, 128 shard combinations and 9000 event windows passed");
  }
 }

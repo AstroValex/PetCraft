@@ -132,69 +132,34 @@ final class Landscape {
     }
     for(int y=95;y<=108;y++)disc(0,y,0,25-Math.abs(y-99)*2,OAK_LEAVES);
     for(side=0;side<4;side++){
-        for(int v=8;v<=40;v++)for(int u=-8;u<=8;u++){
-            if(v<24&&Math.abs(u)<=3)for(int y=0;y<4;y++)panel(u,v,54+(v-8)/2+y,DARK_OAK_LOG);
-            if(v<23)continue;
-            panel(u,v,64,DARK_OAK_LOG);panel(u,v,65,Math.abs(u)==8||v==40?DARK_OAK_PLANKS:OAK_PLANKS);
+        for(int v=8;v<24;v++)for(int u=-3;u<=3;u++)
+            for(int y=0;y<4;y++)panel(u,v,54+(v-8)/2+y,DARK_OAK_LOG);
+        // Clear span. Roof stays hang from the canopy, above the sight line.
+        for(int v=23;v<=40;v++)for(int u=-8;u<=8;u++){
+            boolean edge=Math.abs(u)==8,inside=v<=34;
+            panel(u,v,64,DARK_OAK_LOG);
+            panel(u,v,65,edge||v==40?DARK_OAK_PLANKS:inside?OAK_PLANKS:SPRUCE_PLANKS);
             for(int y=66;y<=72;y++){
                 Material m=AIR;
-                if(v==23)m=u%4==0?STRIPPED_DARK_OAK_LOG:y==66||y==71?SPRUCE_PLANKS:y==70&&Math.abs(u)%4==2?OCHRE_FROGLIGHT:side%2==0?CHERRY_PLANKS:BIRCH_PLANKS;
-                if(Math.abs(u)==8||v==40)m=y==66||v<34?GLASS:BARRIER;
-                if(y==72)m=v<=34?SPRUCE_PLANKS:BARRIER;
-                if(Math.abs(u)==8&&v<34)m=y==66||y==71?DARK_OAK_PLANKS:y==70?STRIPPED_CHERRY_LOG:SMOOTH_SANDSTONE;
-                if(Math.abs(u)==8&&v%5==3)m=STRIPPED_SPRUCE_LOG;
+                if(v==23)m=SPRUCE_PLANKS;
+                if(v==24||edge&&v<34)m=y==66||y==71?STRIPPED_SPRUCE_LOG:SMOOTH_SANDSTONE;
+                if(v==24&&Math.abs(u)<=1&&y<=69)
+                    m=y==69||u!=0?DARK_OAK_PLANKS:y==68?OCHRE_FROGLIGHT:STRIPPED_OAK_LOG;
+                if(v==40||edge&&v>=34)m=y==66?GLASS:BARRIER;
+                if(y==71&&inside&&(v==34||v==25||edge))m=STRIPPED_DARK_OAK_LOG;
+                if(y==72){
+                    m=inside?SPRUCE_PLANKS:BARRIER;
+                    if(Math.abs(u)<=2&&v>=27&&v<=32)m=GLASS;
+                    if(Math.abs(u)==5&&(v==27||v==32))m=OCHRE_FROGLIGHT;
+                }
                 panel(u,v,y,m);
             }
-            if(v<=34)panel(u,v,73+(8-Math.abs(u))/2,side%2==0?DARK_PRISMARINE:MANGROVE_PLANKS);
+            if(inside&&!(Math.abs(u)<=2&&v>=27&&v<=32))
+                panel(u,v,73+(8-Math.abs(u))/2,side%2==0?DARK_PRISMARINE:MANGROVE_PLANKS);
         }
         for(int u:new int[]{-6,6}){
-            for(int v:new int[]{25,30,34,39}){
-                for(int y=65;y<=71;y++)panel(u,v,y,STRIPPED_DARK_OAK_LOG);
-                panel(u,v,69,OCHRE_FROGLIGHT);
-            }
-            for(int y=72;y<=95;y++)panel(u,34,y,CHAIN);
+            for(int y=73;y<=95;y++)panel(u,34,y,CHAIN);
             for(int v=12;v<=35;v++)panel(u,v,96,DARK_OAK_LOG);
-            for(int y=66;y<=69;y++)panel(u,24,y,BOOKSHELF);
-            for(int f=-1;f<=1;f++){panel(u+f,35,66,CHERRY_SLAB);if(f!=0)panel(u+f,34,66,CHERRY_PLANKS);}
-            panel(u,37,65,SEA_LANTERN);
-        }
-        for(int u=-2;u<=2;u++)for(int y=66;y<=70;y++)panel(u,24,y,Math.abs(u)==2||y==70?AMETHYST_BLOCK:WARPED_PLANKS);
-        for(int u:new int[]{-4,0,4})for(int v:new int[]{26,32}){
-            panel(u,v,71,CHAIN);panel(u,v,70,OCHRE_FROGLIGHT);
-        }
-        // Entry alcoves and a recessed furniture sample wall.
-        for(int i=3;i<=6;i++){
-            panel(i,24,66,i==4?CRAFTING_TABLE:STRIPPED_SPRUCE_LOG);
-            panel(-i,24,66,i==4?JUKEBOX:CHERRY_PLANKS);
-            panel(-i,24,67,i==4?POTTED_AZALEA_BUSH:i==6?LANTERN:BOOKSHELF);
-            panel(-i,24,68,i==4?OCHRE_FROGLIGHT:BOOKSHELF);
-            for(int j=0;j<3;j++)panel(i,24,67+j,new Material[]{CHERRY_STAIRS,BOOKSHELF,BLUE_CARPET,MOSS_BLOCK,CHERRY_PLANKS,SEA_LANTERN,PINK_WOOL,GLASS,AMETHYST_BLOCK,RED_WOOL,HONEYCOMB_BLOCK,END_STONE_BRICKS}[4*j+i-3]);
-            panel(i,24,70,i%2==0?OCHRE_FROGLIGHT:SPRUCE_PLANKS);
-        }
-        for(int v=25;v<=33;v++)for(int u=-7;u<=7;u++){
-            if(v==26||v==33||u%5==0)panel(u,v,71,STRIPPED_SPRUCE_LOG);
-            if(v>=27&&v<=32&&Math.abs(u)<4)panel(u,v,72,(v+u)%3==0?OCHRE_FROGLIGHT:LIGHT_BLUE_STAINED_GLASS);
-        }
-        for(int d:new int[]{-1,1})for(int v=26;v<=32;v++){
-            panel(d*7,v,71,FLOWERING_AZALEA_LEAVES);
-            if(v%3==0){panel(d*7,v,70,CHAIN);panel(d*7,v,69,OCHRE_FROGLIGHT);}
-        }
-        for(int u=-7;u<=7;u++){
-            panel(u,34,71,STRIPPED_DARK_OAK_LOG);
-            if(Math.abs(u)==5||Math.abs(u)==7)for(int y=66;y<=70;y++)panel(u,34,y,y==69?PEARLESCENT_FROGLIGHT:CHERRY_PLANKS);
-        }
-        panel(0,39,65,PEARLESCENT_FROGLIGHT);
-        for(int u:new int[]{-4,4}){panel(u,39,66,FLOWERING_AZALEA_LEAVES);panel(u,39,67,LANTERN);}
-    }
-    for(side=0;side<4;side++){
-        for(int u=-4;u<=4;u++)for(int v=27;v<=32;v++)
-            panel(u,v,65,Math.abs(u)==4||v==27||v==32?STRIPPED_CHERRY_LOG:Math.abs(u)+Math.abs(30-v)<=1?OCHRE_FROGLIGHT:(v+u)%3==0?CYAN_TERRACOTTA:WARPED_PLANKS);
-        for(int s:new int[]{-1,1}){
-            for(int v=26;v<=31;v++){
-                panel(8*s,v,66,BOOKSHELF);panel(8*s,v,70,CHERRY_PLANKS);
-                if(v%2==0)panel(7*s,v,71,FLOWERING_AZALEA_LEAVES);
-            }
-            for(int u=2;u<=5;u++)panel(s*u,23,70,FLOWERING_AZALEA_LEAVES);
         }
     }
     for(int x=-2;x<=2;x++)for(int y=0;y<=5;y++)b(x,y,18,Math.abs(x)==2||y==5?AMETHYST_BLOCK:WARPED_PLANKS);
@@ -1105,42 +1070,6 @@ final class Landscape {
  }
  void sanctuary(){
     b(-6,2,-5,AMETHYST_BLOCK);
-    for(int s=0;s<4;s++){
-        side=s;
-        for(int u=3;u<=6;u++){
-            for(int y=66;y<=69;y++)panel(u,24,y,y==66?BARREL:u==3||u==6?BOOKSHELF:y==67?CHISELED_BOOKSHELF:y==68?OCHRE_FROGLIGHT:FLOWERING_AZALEA_LEAVES);
-        }
-        // Clear the old chandelier cluster, interior columns and framed portal.
-        for(int u=-7;u<=7;u++)for(int v=25;v<=33;v++){
-            panel(u,v,65,OAK_PLANKS);
-            for(int y=66;y<=70;y++)panel(u,v,y,AIR);
-            panel(u,v,71,v==26||v==33||Math.abs(u)==6?STRIPPED_SPRUCE_LOG:AIR);
-            panel(u,v,72,Math.abs(u)<=2&&v>=28&&v<=31?GLASS:SPRUCE_PLANKS);
-        }
-        for(int d:new int[]{-1,1}){
-            for(int v=25;v<=33;v++)for(int y=67;y<=70;y++)panel(d*8,v,y,SMOOTH_SANDSTONE);
-            for(int v:new int[]{26,33}){
-                panel(d*5,v,70,OCHRE_FROGLIGHT);
-                panel(d*5,v,69,SPRUCE_TRAPDOOR);
-            }
-            for(int v=35;v<=39;v++){
-                panel(d*6,v,65,OAK_PLANKS);
-                if(v==39)for(int y=66;y<=71;y++)panel(d*6,v,y,AIR);
-            }
-            for(int u=5;u<=7;u++){
-                for(int y=66;y<=70;y++)panel(d*u,34,y,u==6?STRIPPED_DARK_OAK_LOG:AIR);
-            }
-        }
-        for(int u=-2;u<=2;u++)for(int y=66;y<=70;y++){
-            panel(u,24,y,Math.abs(u)==1||y==68?STRIPPED_SPRUCE_LOG:OAK_PLANKS);
-        }
-        panel(0,24,69,CHISELED_BOOKSHELF);
-        for(int x=-7;x<=7;x++){
-            panel(x,34,71,STRIPPED_DARK_OAK_LOG);
-            if(Math.abs(x)%3==1)panel(x,34,70,FLOWERING_AZALEA_LEAVES);
-            if(x%3==0)panel(x,34,70,LANTERN);
-        }
-    }
     side=0;
     for(int x=-10;x<=10;x++)for(int z=-10;z<=10;z++){
         int d=x*x+z*z;if(d>100)continue;

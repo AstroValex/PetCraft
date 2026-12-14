@@ -32,6 +32,10 @@ final class Fit {
     Fit pose(String species,boolean seated){
         if(!seated)return this;
         return switch(species){
+            // Vanilla sitting fox raises the head 6.5 model pixels and draws it
+            // 2.75 pixels back. Convert with the same adult scale as the avatar.
+            case "FOX" -> new Fit(crown+6.5*.61/16,face-2.75*.61/16,eye+6.5*.61/16,
+                back+.047,hat,headZ-2.75*.61/16,size);
             case "CAT" -> new Fit(crown+.126,face-.061,eye+.13,back-.036,hat,headZ-.061,size);
             case "WOLF" -> new Fit(crown-.014,face-.027,eye-.014,back-.092,hat,headZ-.027,size);
             default -> this;

@@ -18,7 +18,33 @@ final class Festival {
  final Set<Player> vault=new HashSet<>();
  Skeleton keeper;
  void start(){gates.removeIf(s->s.y()<99);}
- void close(){if(keeper!=null)keeper.remove();}
+ void close(){if(keeper!=null)keeper.remove();for(Fox fox:bots.values())fox.remove();bots.clear();}
+ final Map<Player,Fox> bots=new HashMap<>();
+ void practiceButton(Player p){
+    h.button(p,4,FOX_SPAWN_EGG,"§6Lantern sprint • race Ember",()->{
+        if(!free(p)){h.toast(p,"Leave the queue, seat or flight mode first");return;}
+        begin(p,null);
+    },"§fSolo practice • follow the cyan rings","§7No rewards • travel to cancel");
+ }
+ static double progress(int ticks,int length){return Math.max(0,Math.min(length-1,ticks/5.0));}
+ void removeBot(Player p){Fox fox=bots.remove(p);if(fox!=null)fox.remove();}
+ boolean pace(Player p,Race race,int time){
+    Fox fox=bots.get(p);
+    if(fox==null||!fox.isValid()){cancel(p);return true;}
+    if(time<0)return false;
+    var path=race.path;double distance=progress(time,path.size());
+    int i=(int)distance;
+    if(i==path.size()-1){
+        active.remove(p);removeBot(p);
+        p.sendTitle("§6Ember wins","Try again • Compass → Arcade",5,65,10);return true;
+    }
+    var from=point(path.get(i));var step=point(path.get(i+1)).subtract(from).toVector();
+    double phase=distance-i;
+    from.setDirection(step.clone().setY(0));
+    from.add(step.clone().multiply(phase));
+    if(step.getY()!=0)from.add(0,Math.sin(phase*Math.PI)*.56,0);
+    fox.teleport(from);h.face(fox,from.getYaw());return false;
+ }
  boolean outdoors(Player p){
     Hop.Run r=h.users.get(p);
     return r!=null&&p.isOnline()&&p.getWorld()==h.w&&h.chosen(p)&&r.match==null&&!r.flat&&r.home==null&&!r.mirror&&
@@ -76,14 +102,19 @@ final class Festival {
         var race=new Race(a,b,path,h.t+60,new HashMap<>());
         Location spawn=point(start);
         spawn.setDirection(point(path.get(2)).subtract(spawn).toVector().setY(0));
-        for(Player p:List.of(a,b)){
+        if(b==null){
+            Fox fox=h.actor(spawn.clone().add(.54,0,0),Fox.class,.74);
+            fox.setVisibleByDefault(false);a.showEntity(h,fox);
+            fox.setCustomName("§6Ember");fox.setCustomNameVisible(true);bots.put(a,fox);
+        }
+        for(Player p:b==null?List.of(a):List.of(a,b)){
             h.travel(p,spawn.clone().add(p==a?-.54:.54,0,0));
             active.put(p,race);race.next.put(p,6);h.users.get(p).ready=h.t;
             p.sendMessage("§6Lantern sprint • follow the sparks through each ring. Travel to leave.");
         }
         return;
     }
-    for(Player p:List.of(a,b))p.sendMessage("§eNo open course nearby. Try a different hillside.");
+    for(Player p:b==null?List.of(a):List.of(a,b))p.sendMessage("§eNo open course nearby. Try a different hillside.");
  }
  void cancel(Player p){
     vault.remove(p);
@@ -91,6 +122,7 @@ final class Festival {
     Race race=active.remove(p);
     if(race!=null){
         Player other=race.a==p?race.b:race.a;
+        if(other==null){removeBot(p);p.sendMessage("§ePractice ended.");return;}
         active.remove(other);other.sendMessage("§eLantern sprint ended.");p.sendMessage("§eLantern sprint ended.");
     }
  }
@@ -98,13 +130,18 @@ final class Festival {
  void run(Player p,Race race,Location l){
     if(!outdoors(p)||h.t-race.go>1800){cancel(p);return;}
     int time=h.t-race.go;
+    if(race.b==null&&pace(p,race,time))return;
     if(time<=0&&time%20==0)p.sendTitle(time==0?"§aGO!":"§6"+(-time/20),"Follow the rings",0,16,3);
     var path=race.path;int index=race.next.get(p);
     Location target=point(path.get(index));
     if(time>=0&&l.distanceSquared(target)<3.4){
         p.playSound(l,Sound.BLOCK_AMETHYST_BLOCK_CHIME,1,1.5f);
         if(index==path.size()-1){
-            active.remove(race.a);active.remove(race.b);
+            active.remove(race.a);
+            if(race.b==null){
+                removeBot(p);p.sendTitle("§aYou beat Ember!",time/20.0+"s • Lantern sprint",5,65,10);return;
+            }
+            active.remove(race.b);
             for(Player racer:List.of(race.a,race.b)){
                 racer.sendTitle("§6"+p.getName()+" wins!",time/20.0+"s • Lantern sprint",5,60,10);h.life.fun(racer);
             }

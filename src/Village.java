@@ -31,11 +31,6 @@ final class Village implements Listener {
             h.w.getBlockAt(x,100+j,-1-j).setBlockData(step,false);
         }
     }
-    for(int s=0;s<4;s++){
-        for(int u:new int[]{-4,0,4})h.sign(Wilds.rx(s,u,25),70,Wilds.rz(s,u,25),
-            u==0?"§dPlaza • click door":u<0?"§aFriends • click the music desk":"§bFurniture • browse here");
-        h.sign(Wilds.rx(s,0,39),68,Wilds.rz(s,0,39),"§eRight-click the floor light • sky sparks");
-    }
     h.sign(84,5,-4,"§6Skywheel • 2 per cart\n§fCatch a passing cart • right-click");
     h.sign(78,3,2,"§d↑ Skywheel");
     for(int a=-6;a<=-2;a++)for(int z=-2;z<=1;z++)h.w.addPluginChunkTicket(a,z,h);
