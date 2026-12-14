@@ -205,9 +205,9 @@ public class Hop extends JavaPlugin implements Listener {
  double zoom(Player p,Run r){return r.mirror&&chosen(p)?(r.grid?.80:1.08):1;}
  void attach(Player p,Run r){
     for(Display part:parts(r)){
-        // Wearables are rigidly attached to the avatar. Interpolating their
-        // teleports makes them visibly lag behind during sprint turns.
-        part.setTeleportDuration(1);
+        // Wearables use the pet entity's committed feet origin. Any display
+        // interpolation makes them lead or trail the visible pet.
+        part.setTeleportDuration(0);
         part.setInterpolationDelay(0);
         part.setInterpolationDuration(0);
         if(zoom(p,r)!=1){
@@ -229,11 +229,13 @@ public class Hop extends JavaPlugin implements Listener {
     pose=pose.clone();pose.setPitch(0);
     movePet(r.mob,pose);
     face(r.mob,pose.getYaw());
+    Location anchor=r.mob.getLocation().clone();
+    anchor.setPitch(0);
     for(var d:r.outfit){
-        d.setTeleportDuration(1);d.setInterpolationDelay(0);d.setInterpolationDuration(0);d.teleport(pose);
+        d.setTeleportDuration(0);d.setInterpolationDelay(0);d.setInterpolationDuration(0);d.teleport(anchor);
     }
     for(var d:r.rig.parts){
-        d.setTeleportDuration(1);d.setInterpolationDelay(0);d.setInterpolationDuration(0);d.teleport(pose);
+        d.setTeleportDuration(0);d.setInterpolationDelay(0);d.setInterpolationDuration(0);d.teleport(anchor);
     }
  }
  static final String PACK="76f229e7c1f85170eda0c57620456a69689c14f2";
