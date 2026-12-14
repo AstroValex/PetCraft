@@ -1,4 +1,4 @@
-# PetCraft 4.0.3 for Paper 26.3
+# PetCraft 4.0.4 for Paper 26.3
 
 Stop the server. Extract PetCraft-Update.zip beside paper.jar or paper-26.3-277.jar, replacing START.bat, Local26.java and Local26.class. Keep Local-26.3 intact. Run START.bat with Java 25. This Windows launcher uses curl to fetch executable plugin updates and the paired pack from AstroValex/PetCraft main. Use only if you trust this repository. The first launch requires internet. Files are SHA-256 checked against release.txt and cached. Recognized plugin upgrades back up the previous JAR in Local-26.3/backups. Back up worlds separately.
 

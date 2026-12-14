@@ -322,10 +322,10 @@ public class Hop extends JavaPlugin implements Listener {
     float size=(float)zoom(p,r);
     float yaw=(float)Math.toRadians(-pose.getYaw());
     var rotation=new org.joml.Quaternionf().rotationY(yaw);
-    if(rotation.dot(tr.getLeftRotation())<0)rotation.mul(-1f);
+    if(QuaternionCompat.dot(rotation,tr.getLeftRotation())<0)QuaternionCompat.scale(rotation,-1f);
     float height=-(float)lift;
     if(Math.abs(tr.getTranslation().y-height)>.0001||tr.getScale().x!=size||
-       tr.getLeftRotation().dot(rotation)<.9999999f||tr.getRightRotation().w==1f){
+       QuaternionCompat.dot(tr.getLeftRotation(),rotation)<.9999999f||tr.getRightRotation().w==1f){
         tr.getTranslation().set(0,height,0);
         tr.getLeftRotation().set(rotation);
         tr.getRightRotation().rotationY((float)Math.PI);

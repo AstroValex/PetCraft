@@ -17,3 +17,4 @@ src/Archive.java
 src/Festival.java
 src/LanternRoute.java
 src/Commons.java
+src/QuaternionCompat.java
