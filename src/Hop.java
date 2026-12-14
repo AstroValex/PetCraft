@@ -42,7 +42,7 @@ public class Hop extends JavaPlugin implements Listener {
     TextDisplay caption,action;boolean walking,clipped;boolean mirror,flat,resting;int ride=-1,boarded,tryOn=-1;int trail=-1;
     Location last,anchor,seatPose;
     LivingEntity mob; Rig rig=new Rig(),decor=new Rig();int side,seatIndex;List<ItemDisplay> outfit=new ArrayList<>();Set<ItemDisplay> headwear=new HashSet<>();
-    ItemDisplay glints,left,right,held;boolean surveying,passengerOffsets;float oldSpeed;boolean allowed,airborne;boolean grid,ownedOnly;Material hand; Inventory panel;
+    ItemDisplay glints,left,right,held;boolean surveying;float oldSpeed;boolean allowed,airborne;boolean grid,ownedOnly;Material hand; Inventory panel;
     UUID home,invite,partyInvite,leader;
     int inviteUntil,partyUntil;
     Set<UUID> builders=new HashSet<>();
@@ -70,7 +70,6 @@ public class Hop extends JavaPlugin implements Listener {
  boolean dirty;
  void removePet(Run r){
     for(var d:r.outfit)d.remove();r.outfit.clear();r.glints=r.left=r.right=r.held=null;r.hand=null;
-    r.passengerOffsets=false;
     
     if(r.mob==null)return;
     if(models!=null)models.removeEntry(r.mob.getUniqueId().toString());
@@ -180,7 +179,6 @@ public class Hop extends JavaPlugin implements Listener {
     };
     m.getAttribute(Attribute.SCALE).setBaseValue(scale*zoom(p,r));
     face(m,l.getYaw());
-    r.passengerOffsets=false;
     if(m instanceof Ageable adult)adult.setAdult();
     dress(p,r,l);
     refresh(p);
@@ -202,8 +200,6 @@ public class Hop extends JavaPlugin implements Listener {
     }catch(ReflectiveOperationException ignored){carry=null;}
  }
  void movePet(LivingEntity mob,Location pose){
-    if(carry!=null)try{carry.invoke(mob,pose,flags);return;}
-    catch(ReflectiveOperationException ignored){carry=null;}
     mob.teleport(pose);
  }
  double zoom(Player p,Run r){return r.mirror&&chosen(p)?(r.grid?.80:1.08):1;}
@@ -211,29 +207,14 @@ public class Hop extends JavaPlugin implements Listener {
     for(Display part:parts(r)){
         // Wearables are rigidly attached to the avatar. Interpolating their
         // teleports makes them visibly lag behind during sprint turns.
-        part.setTeleportDuration(0);
+        part.setTeleportDuration(1);
         part.setInterpolationDelay(0);
         part.setInterpolationDuration(0);
-        if(r.mob!=null&&part.getVehicle()!=r.mob)r.mob.addPassenger(part);
         if(zoom(p,r)!=1){
             var tr=part.getTransformation();
             tr.getScale().mul((float)zoom(p,r));tr.getTranslation().mul((float)zoom(p,r));part.setTransformation(tr);
         }
     }
-    if(!r.passengerOffsets&&r.mob!=null){
-        Bukkit.getScheduler().runTask(this,()->correctPassengerOrigins(r));
-    }
- }
- void correctPassengerOrigins(Run r){
-    if(r.mob==null||!r.mob.isValid()||r.passengerOffsets)return;
-    for(Display part:parts(r)){
-        if(part.getVehicle()!=r.mob)r.mob.addPassenger(part);
-        double lift=part.getLocation().getY()-r.mob.getLocation().getY();
-        if(Math.abs(lift)<.01)continue;
-        var tr=part.getTransformation();var v=tr.getTranslation();
-        v.set(v.x(),v.y()-(float)lift,v.z());part.setTransformation(tr);
-    }
-    r.passengerOffsets=true;
  }
  // Paper exposes body yaw separately from look direction. The compile API is Spigot.
  java.lang.reflect.Method torso;
@@ -249,10 +230,10 @@ public class Hop extends JavaPlugin implements Listener {
     movePet(r.mob,pose);
     face(r.mob,pose.getYaw());
     for(var d:r.outfit){
-        if(d.getVehicle()!=r.mob)r.mob.addPassenger(d);
+        d.setTeleportDuration(1);d.setInterpolationDelay(0);d.setInterpolationDuration(0);d.teleport(pose);
     }
     for(var d:r.rig.parts){
-        if(d.getVehicle()!=r.mob)r.mob.addPassenger(d);
+        d.setTeleportDuration(1);d.setInterpolationDelay(0);d.setInterpolationDuration(0);d.teleport(pose);
     }
  }
  static final String PACK="76f229e7c1f85170eda0c57620456a69689c14f2";
