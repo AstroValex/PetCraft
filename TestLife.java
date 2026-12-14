@@ -19,7 +19,7 @@ public class TestLife {
             for(boolean coat:new boolean[]{true,false}){
                 var a=fit.anchor(species,seated,style,coat);
                 assert a.scale()>0&&a.y()>.1&&a.y()<1;
-                if(Hop.category[style]==4)assert a.y()<fit.eye&&a.z()<fit.headZ;
+                if(Hop.category[style]==4)assert a.y()>fit.crown&&a.z()>fit.headZ;
                 for(int yaw=0;yaw<360;yaw++){
                     double rad=Math.toRadians(yaw),sin=Math.sin(rad),cos=Math.cos(rad);
                     double x=a.x()*cos-a.z()*sin,z=a.x()*sin+a.z()*cos;
@@ -33,7 +33,7 @@ public class TestLife {
     for(int x=224;x<=258;x++)for(int z=59;z<=63;z++)assert Wilds.height(x,z)==99;
     System.out.println("Mood thresholds, 5/100 library rolls, seven species pose ranges and Moonfall east approach passed");
     int n=Hop.blocks.length;
-    assert n==97&&n==Hop.furniture.length&&n==Hop.required.length&&n==Hop.cost.length;
+    assert n==119&&n==Hop.furniture.length&&n==Hop.required.length&&n==Hop.cost.length;
     assert new HashSet<>(Arrays.asList(Hop.blocks)).size()==n;
     assert new HashSet<>(Arrays.asList(Hop.furniture)).size()==n;
     var data=new org.bukkit.configuration.file.YamlConfiguration();
@@ -81,7 +81,7 @@ public class TestLife {
         if(i>=12)assert Nest.height(i)>0&&Nest.height(i)<=2;
         assert Nest.plant(Hop.blocks[i])==(i==3||i>=52&&i<60);
     }
-    assert Hop.styles.length==60&&Hop.prices.length==60&&Hop.icons.length==60&&Hop.category.length==60&&Hop.modelsByStyle.length==60;
+    assert Hop.styles.length==80&&Hop.prices.length==80&&Hop.icons.length==80&&Hop.category.length==80&&Hop.modelsByStyle.length==80;
     for(int bits=0;bits<=127;bits++){
         long owned=((long)bits<<13)|0xff000000000000L|0x1fff;
         assert Life.fragments(owned)==bits;
@@ -97,6 +97,6 @@ public class TestLife {
         }
         assert seen==511;
     }
-    System.out.println("97 unique furnishings, growth types, 60 style records, 128 shard combinations and 9000 event windows passed");
+    System.out.println("119 unique furnishings, growth types, 80 style records, 128 shard combinations and 9000 event windows passed");
  }
 }

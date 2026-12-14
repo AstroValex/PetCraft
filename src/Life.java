@@ -67,7 +67,7 @@ final class Life {
     int count=Integer.bitCount(fragments(h.owned(p))),last=h.stat(p,"lastFish");
     int mood=feeling(p),quiet=h.stat(p,"quiet"),hunger=h.stat(p,"hungry"),bored=h.stat(p,"bored");
     h.begin(p,"Lumi • "+moods[mood]+" • "+h.stat(p,"bond")+" ♥");
-    h.button(p,10,new Material[]{CYAN_DYE,LIME_DYE,ORANGE_DYE,RED_DYE}[mood],"§fFeeling "+moods[mood],()->menu(p),
+    h.button(p,10,new Material[]{CYAN_DYE,LIME_DYE,ORANGE_DYE,RED_DYE}[mood],"§fFeeling "+moods[mood],()->{h.begin(p,"Memories");h.back(p);h.button(p,13,BOOK,"§bOur memories",()->menu(p),"§fWins • "+h.stat(p,"lumiWins"),last==0?"§7Fish at Millpond":"§b"+h.catches[last-1]);h.open(p);},
         "§e"+(hunger>=600?"Hungry • share a cookie":"Full tummy"),
         "§b"+(bored>=600?"Bored • fish, play music or a game":"Having fun"),
         "§7"+(hunger>=900?"You didn’t forget my snack, right?":bored>=900?"Can we go fishing together?":"I like it here!"));
@@ -79,11 +79,15 @@ final class Life {
 
         h.toast(p,daily?"Lumi loves it! +1 friendship":"Crunch! Lumi is full.");
     },"§fFree • first treat each day gives a heart");
-    h.missions(p);h.button(p,25,BOOK,"§eOur memories",()->{}, "§fWins together • "+h.stat(p,"lumiWins"),
-        last==0?"§7Try fishing at Millpond":"§bLast catch • "+h.catches[last-1],"§fSongs • "+Integer.bitCount(h.stat(p,"songs"))+"/7","§fFish • "+Integer.bitCount(h.stat(p,"catchBook"))+"/8");
-    h.button(p,22,quiet==0?FEATHER:quiet==1?RED_BED:GRAY_DYE,quiet==0?"§bFollowing • click to rest at home":quiet==1?"§eHome • click to hide":"§7Hidden • click to follow",()->{h.put(p,"quiet",(quiet+1)%3);menu(p);});
+    h.button(p,19,WRITABLE_BOOK,"§6Quests",()->{
+        h.begin(p,"Stories & collections");h.missions(p);h.back(p);h.open(p);
+    },"§fDaily tasks • fish • songs • riddles");
+    h.button(p,25,NETHER_STAR,"§bSky Garden • "+h.stat(p,"lights")+"/4",()->{
+        p.sendMessage("§bLumi » Take the south ladder at X -4 Z 12 to Y 110. Run across the eight lights in one minute!");
+    },h.stat(p,"lights")>=4?"§aAll gifts collected":"§eNext • "+Hop.styles[76+h.stat(p,"lights")],"§7First win daily • 15 Acorns");
+    h.button(p,22,quiet==0?FEATHER:quiet==1?RED_BED:GRAY_DYE,quiet==0?"§bFollow → Home":quiet==1?"§eHome → Hide":"§7Hidden → Follow",()->{h.put(p,"quiet",(quiet+1)%3);menu(p);});
     int e=event(),next=destination(p),w=window();
-    h.button(p,14,CLOCK,"§6"+events[e]+" • "+(600-h.nowSeconds()%600)+"s",()->{
+    h.button(p,14,CLOCK,done(p)?"§a✓ Event": "§6"+events[e],()->{
         if(w!=window()||done(p))return;
         if(e==5){p.sendMessage("§bUse Compass → Rooms to tend the garden.");return;}
         if(e==2&&!r.flat&&near(p,next)){
@@ -99,13 +103,19 @@ final class Life {
             });h.button(p,15,RED_STAINED_GLASS,"§cCancel",()->menu(p));h.open(p);return;
         }
         r.mode=next+1;r.goal=null;h.toast(p,Wilds.names[next]+" • "+tasks[e]);
-    },"§f"+tasks[e],done(p)?"§aComplete":e==5?"§eGo home":e==2&&near(p,next)?"§6Click to trade":"§bGuide me to "+Wilds.names[next],e==2?"§7Visit the marker, then reopen this page":"§6+18 Acorns and XP");
+    },"§f"+tasks[e],"§7Refresh • "+(600-h.nowSeconds()%600)+"s",done(p)?"§aComplete":e==5?"§eGo home":e==2&&near(p,next)?"§6Click to trade":"§bGuide me to "+Wilds.names[next],e==2?"§7Visit the marker, then reopen this page":"§6+18 Acorns and XP");
     h.button(p,16,ECHO_SHARD,"§dRoot Sanctuary • "+count+"/7",()->{
         for(int i=0;i<7;i++)if((fragments(h.owned(p))&(1<<i))==0){
             r.mode=i+1;r.goal=null;p.sendMessage("§bLumi » "+Hop.hosts[i]+" in "+Wilds.names[i]+" • "+Adventure.hints[i]);return;
         }
         p.sendMessage("§bLumi » Click the amethyst in the reading nook left of the lift.");
     },"§fFinish each guide’s first story","§7Click for your next clue");
+    for(int slot:new int[]{12,14,16,25}){
+        var icon=r.panel.getItem(slot);if(icon==null)continue;
+        var meta=icon.getItemMeta();
+        meta.setEnchantmentGlintOverride(slot==12?hunger>=600:slot==14?!done(p):slot==16?count==7:h.stat(p,"lights")<4);
+        icon.setItemMeta(meta);
+    }
     h.open(p);
  }
  boolean near(Player p,int region){

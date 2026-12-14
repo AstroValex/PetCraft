@@ -12,5 +12,5 @@ java -ea -cp "$out:${SPIGOT_API:-/tmp/api.jar}" hop.TestLife
 python3 check.py
 python3 test_rounds.py
 zip -FS -q -j PetCraft-Repair.zip PetCraft.jar PetCraftUpdate.class
-zip -FS -q -j PetCraft-Windows.zip PetCraft.jar PetCraftUpdate.class Start-PetCraft.bat Start-Local-Test.bat Grove-10.zip READ-ME.txt
+zip -FS -q -j PetCraft-Windows.zip PetCraft.jar PetCraftUpdate.class Start-PetCraft.bat Start-Local-Test.bat Grove-11.zip READ-ME.txt
 sha256sum PetCraft.jar > PetCraft.jar.sha256

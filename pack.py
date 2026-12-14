@@ -34,13 +34,19 @@ for sign,side in [(-1,'left'),(1,'right')]:
         ('glide0_',ink,'orange_concrete',[3,6,10,13,11,8,6,10,8,6,4,7,5,3,1]),
         ('glide1_','green_terracotta','lime_concrete',[2,4,6,7,8,9,8,8,7,6,6,5,4,3,2,1]),
         ('glide2_','purple_concrete','magenta_concrete',[4,8,12,11,9,7,6,5,4,3,3,3,2,2,1,1]),
-        ('glide3_','cyan_concrete','diamond_block',[3,5,8,10,9,7,8,10,8,6,5,4,3,3,2,1])]):
+        ('glide3_','cyan_concrete','diamond_block',[3,5,8,10,9,7,8,10,8,6,5,4,3,3,2,1]),
+        ('phoenix_', 'red_concrete',gold,[4,9,13,7,11,6,10,4,9,4,7,4,5,2,1]),
+        ('petal_', pink,'white_concrete',[3,8,11,13,11,8,4,8,10,9,6,3]),
+        ('kite_', sky,navy,[2,4,6,8,10,12,10,8,6,4,2,1,1,1,1]),
+        ('ray_', ink,sky,[2,7,13,12,9,7,5,4,3,2,2,1]),
+        ('moth_', 'cyan_concrete','sea_lantern',[3,7,10,12,13,9,5,6,8,6,4,2,1,1,1,1])]):
         parts=[]
         for j,w in enumerate(widths):
             root=.3+j*(.27 if index in (1,2) else .44)
             height=(.23*j if index in (3,4) else .08*j)
             color=base
             if index==1 and j in (2,6,9):color='yellow_concrete'
+            if index==12 and j in [3,4,9]:color='blue_concrete'
             if index==7:color=['purple_concrete','blue_concrete','cyan_concrete','lime_concrete'][j//4]
             parts.extend([(sign*(root+w/2),height,-j,w,.62,1.08,color),
                           (sign*(root+w-.32),height-.06,-j,.66,.86,1.06,trim),
@@ -262,6 +268,23 @@ for mood,color in enumerate(['cyan_concrete','lime_concrete','orange_concrete','
         if mood==1:ghost.append((d,-1,3,1,.8,1,ink))
     ghost.extend([(0,-2,3,2,.9,1,ink),(0,-4,0,2,1,5,color)])
     make('lumi'+str(mood),ghost)
+white='white_concrete';leaf='lime_concrete';ruby='red_concrete';ice='diamond_block'
+make('decks',[(0,4,0,13,1,2,ink),(0,5,0,9,.7,2,ice)]+[(s*x,y,0,w,h,d,c) for s in [-1,1] for x,y,w,h,d,c in [(6,0,1,5,2,ink),(6,-2,3,4,5,navy),(6.5,-1.5,3,3,3,ice)]])
+make('berrycap',[(0,0,0,13,1,10,white),(0,1,0,10,4,9,ruby),(0,5,0,7,2,7,ruby),(0,7,0,9,1,3,leaf),(1,8,0,1,2,1,leaf)]+[(x,y,4.6,.6,1,.4,gold) for x,y in [(-3,2),(0,3),(3,2)]])
+make('raft',[(x,0,0,2,1.6,10,'bamboo_block') for x in [-4,-2,0,2,4]]+[(0,1,0,.65,9,.65,'oak_planks')]+[(j/2,9-j,0,1+j,1,.7,white if j!=3 else ruby) for j in range(6)])
+make('cloudhat',[(x,0,0,5,y,8,white) for x,y in [(-4,3),(0,6),(4,4)]]+[(i,-2,3,.8,2,.8,ice) for i in [-4,0,4]])
+make('sunhat',[(0,0,0,14,1,13,gold),(0,1,0,9,2,9,'yellow_concrete'),(0,3,0,9,1,9,leaf),(0,4,0,7,1,7,gold)]+[(4+x,2+y,4.8,1.6,1.6,1,white if x or y else 'orange_concrete') for x,y in [(0,0),(0,1.6),(0,-1.6),(1.6,0),(-1.6,0)]])
+make('chef',[(0,0,0,10,4,9,white),(0,.6,0,10.3,1,9.3,ruby)]+[(x,4,0,5,5-abs(x)/2,10,white) for x in [-4,0,4]])
+make('peacock',[(0,0,0,11,1,9,gold)]+[(j*2,1,-2,1.9,8-abs(j)*1.4,1.2,'cyan_concrete') for j in range(-3,4)]+[(j*2,8-abs(j)*1.4,-1,1,1,1,ice) for j in range(-3,4)])
+make('rosebud',[(0,0,0,12,1,8,leaf)]+[(x,y,z,w,3,d,c) for x,y,z,w,d,c in [(0,1,0,8,8,ruby),(-2,3,1,4,6,pink),(2,3,-1,4,6,ruby),(1,5,0,3,4,pink)]])
+make('cometpin',[(0,-3,0,2,6,1,gold),(0,-1,0,6,2,1,gold)]+[(2+j,j,0,1,1,1,white) for j in range(4)])
+make('firepin',[(0,-3,0,5,3,1,sky),(0,0,0,3,3,1,ice),(1,3,0,1,2,1,white),(0,-2,1,2,3,1,white)])
+make('keypin',[(x,-3,0,1.8,6,1,white) for x in [-3,-1,1,3]]+[(x,0,1,1,3,1,ink) for x in [-2,0,2]])
+make('fishpin',[(0,-2,0,6,4,1,'orange_concrete'),(-4,-3,0,2,6,1,gold),(0,-2,1,1,4,1,white),(2,0,1,1,1,1,ink)])
+make('lumipin',[(0,-2,0,6,4,2,ice),(0,-3,0,3,1,1,sky)]+[(x,2,0,2,1,2,ice) for x in [-2,2]]+[(x,0,1,1,1,1,navy) for x in [-1.4,1.4]])
+make('lumicrown',[(0,0,0,12,1,9,ice)]+[(x,1,-2,2,6-abs(x)*.6,2,white) for x in [-5,-2.5,0,2.5,5]]+[(0,2,4,3,3,2,gold)])
+make('lanternpin',[(0,-3,0,4,6,3,'sea_lantern'),(0,3,0,6,1,4,navy),(0,-4,0,5,1,4,gold),(0,4,0,1,2,1,gold)])
+
 for path,data in list(assets.items()):
     if '/models/item/' not in path:continue
     name=path.split('/')[-1].split('.')[0]
@@ -281,14 +304,16 @@ def swatch(rgb):
             pixels.extend(max(0,min(255,c+shift)) for c in bytes.fromhex(rgb))
     return bytes.fromhex("89504e470d0a1a0a")+chunk(b"IHDR",struct.pack(">IIBBBBB",16,16,8,2,0,0,0))+chunk(b"IDAT",zlib.compress(pixels))+chunk(b"IEND",b"")
 cloth=dict(red_terracotta="ba3151",red_concrete="8c1c39",green_concrete="347858",green_terracotta="506b49",purple_concrete="75469e",blue_concrete="265791",blue_terracotta="303262",black_concrete="20213c",orange_concrete="ed6840",yellow_concrete="ffbf41",light_blue_concrete="82c7ec",lime_terracotta="6da446",brown_concrete="71402b",white_concrete="f2e9df",cyan_concrete="24bcb5",pink_concrete="eb89a9")
+cloth.update(gold_block="ffca4d",emerald_block="39e690",diamond_block="61f6f7",quartz_block_top="fff6ea",white_wool="fff6f8",blue_ice="509eea",white_stained_glass="bdedff",polished_deepslate="394563")
 for path,data in assets.items():
     if '/models/item/' in path and path.split('/')[-1].startswith(('coat_','winter_','suit','hive_','lotuscoat_','icecoat_','mage_','ranger_','skipper_')):
         for k,tex in data['textures'].items():
             key=tex.split('/')[-1]
-            if key in cloth:data['textures'][k]='petcraft:item/weave_'+key
-with zipfile.ZipFile('Grove-10.zip','w',zipfile.ZIP_DEFLATED) as z:
+            assert key in cloth,key
+            data['textures'][k]='petcraft:item/weave_'+key
+with zipfile.ZipFile('Grove-11.zip','w',zipfile.ZIP_DEFLATED) as z:
     for key,rgb in cloth.items():
         z.writestr(zipfile.ZipInfo('assets/petcraft/textures/item/weave_'+key+'.png',(2026,1,1,0,0,0)),swatch(rgb))
     for file,data in assets.items():
         z.writestr(zipfile.ZipInfo(file,(2026,1,1,0,0,0)),json.dumps(data,separators=(',',':')),compress_type=zipfile.ZIP_DEFLATED)
-print(hashlib.sha1(Path('Grove-10.zip').read_bytes()).hexdigest())
+print(hashlib.sha1(Path('Grove-11.zip').read_bytes()).hexdigest())

@@ -58,18 +58,115 @@ final class Commons implements CommandExecutor {
  LivingEntity[] guides=new LivingEntity[2];
  int track=6,start,change;
  static final Material[] lights={CYAN_CONCRETE,PURPLE_CONCRETE,PINK_CONCRETE,LIGHT_BLUE_CONCRETE};
+ static final int[][] stars={{6,13},{13,6},{13,-6},{6,-13},{-6,-13},{-13,-6},{-13,6},{-6,13}};
+ int lit,deadline,encore;
+ final java.util.Set<java.util.UUID> helpers=new java.util.HashSet<>();
+ static boolean onFloor(Location l,int y){
+    double r=Math.hypot(l.getX()-.5,l.getZ()-.5);
+    return r>=8&&r<=18.5&&l.getY()>=y-.5&&l.getY()<y+6;
+ }
+ void garden(){
+    if(h.t<encore)return;
+    if(lit!=0&&h.t>=deadline){lit=0;helpers.clear();}
+    for(Player p:h.users.keySet()){
+        var l=p.getLocation();
+        if(!onFloor(l,110)||!ready(p)||h.users.get(p).flat)continue;
+        int next=-1;double best=Double.MAX_VALUE;
+        for(int i=0;i<8;i++){
+            int[] a=stars[i];var pos=h.at(a[0],10.1,a[1]);
+            if((lit&(1<<i))!=0){
+                if(h.t%20==0)p.spawnParticle(Particle.GLOW,pos.clone().add(0,1,0),4,.26,.4,.26,0);
+                continue;
+            }
+            double d=pos.distanceSquared(l);
+            if(d<best){best=d;next=i;}
+            p.spawnParticle(Particle.END_ROD,pos,2,.25,.15,.25,.008);
+            if(d>1.55)continue;
+            if(lit==0)deadline=h.t+1200;
+            lit|=1<<i;helpers.add(p.getUniqueId());
+            h.w.playSound(pos,Sound.BLOCK_NOTE_BLOCK_CHIME,.85f,Nest.pitch(4+Integer.bitCount(lit)*2));
+            h.w.spawnParticle(Particle.GLOW,pos,32,.42,.66,.42,.09);
+            if(lit==255){celebrate();return;}
+        }
+        if(next>=0&&best>2){
+            int[] a=stars[next];var v=h.at(a[0],10.2,a[1]).subtract(l).toVector().normalize();
+            for(int j=1;j<=4;j++)p.spawnParticle(Particle.DUST,l.clone().add(v.clone().multiply(.42*j)).add(0,.3,0),1,0,0,0,0,new Particle.DustOptions(Color.AQUA,.84f));
+        }
+        if(h.t%20==0)h.toast(p,lit==0?"Lumi • run over the eight stars":"★ "+Integer.bitCount(lit)+"/8 • "+((deadline-h.t+19)/20)+"s");
+    }
+ }
+ void celebrate(){
+    for(Player p:h.users.keySet()){
+        if(!onFloor(p.getLocation(),110)||!ready(p)||h.users.get(p).flat)continue;
+        String msg="Constellation complete";
+        if(helpers.contains(p.getUniqueId())){
+            h.life.fun(p);int n=h.stat(p,"lights");
+            if(n<4){h.put(p,"lights",n+1);msg="Unlocked "+Hop.styles[76+n];}
+            if(h.stat(p,"starDay")!=h.adventure.day()){
+                h.put(p,"starDay",h.adventure.day());h.earn(p,15);msg+=" • +15 Acorns";
+            }
+        }
+        p.sendTitle("§b✧ Sky Garden ✧","§e"+msg,5,55,10);
+    }
+    for(int i=0;i<8;i++){
+        int[] a=stars[i],b=stars[(i+1)%8];
+        for(int j=0;j<16;j++){
+            double u=j/16.;
+            var pos=h.at(a[0]+u*(b[0]-a[0]),13.2+Math.sin(Math.PI*u),a[1]+u*(b[1]-a[1]));
+            h.w.spawnParticle(Particle.DUST,pos,2,.05,.06,.05,0,new Particle.DustOptions(i%2==0?Color.AQUA:Color.FUCHSIA,1.5f));
+            h.w.spawnParticle(Particle.END_ROD,pos,1,.02,.02,.02,.012);
+        }
+    }
+    helpers.clear();lit=0;encore=h.t+160;
+ }
+ final java.util.Map<Integer,LivingEntity> schools=new java.util.HashMap<>();
+ void water(){
+    int[][] pools={{67,97,231},{54,97,213},{-12,97,62},{16,97,68},{Wilds.spill()-6,102,43},{43,102,264},{-265,102,43},{43,102,-265}};
+    for(int i=0;i<pools.length;i++){
+        int[] a=pools[i];int x=a[0],y=a[1],z=a[2];
+        if(!h.w.isChunkLoaded(x>>4,z>>4))continue;
+        for(int j=0;j<3;j++){
+            int id=i*3+j;
+            double phase=h.t*.023+j*2.09;
+            Location l=new Location(h.w,x+.5+Math.sin(phase)*1.7,y+.27*Math.cos(phase*2),z+.5+Math.cos(phase)*1.2);
+            if(!h.w.isChunkLoaded(l.getBlockX()>>4,l.getBlockZ()>>4)||l.getBlock().getType()!=WATER)continue;
+            l.setYaw((float)Math.toDegrees(phase)-90);
+            LivingEntity animal=schools.get(id);
+            if(animal==null||!animal.isValid()){
+                animal=j==0&&i<2?h.actor(l,Axolotl.class,.85):j==1?h.actor(l,Salmon.class,.73):h.actor(l,TropicalFish.class,.86);
+                if(animal instanceof TropicalFish fish){
+                    fish.setPattern(j==2?TropicalFish.Pattern.CLAYFISH:TropicalFish.Pattern.KOB);
+                    fish.setBodyColor(j==2?DyeColor.ORANGE:DyeColor.CYAN);fish.setPatternColor(DyeColor.WHITE);
+                }
+                schools.put(id,animal);
+            }else animal.teleport(l);
+        }
+    }
+ }
  void tick(){
+    if(h.t%5==0)garden();
+    if(h.t%4==0&&!h.users.isEmpty())water();
+    if(h.t%6==0&&!h.users.isEmpty())for(int x:new int[]{-6,0,6}){
+        boolean up=x!=0;
+        for(int side:new int[]{-1,1}){
+            double u=(h.t%48)/48.;
+            var l=h.at(x+side*(.4+.65*u),(up?0:27)+1.2+Math.sin(Math.PI*u)*1.8,up?18:20);
+            h.w.spawnParticle(Particle.SPLASH,l,5,.08,.08,.08,.02);
+        }
+        if(h.t%24==0)for(Player p:h.users.keySet())if(p.getWorld()==h.w&&p.getLocation().distanceSquared(h.at(x,up?1:28,up?18:20))<14)
+            h.toast(p,up?"↑ Tap fountain • Terrace":"↓ Tap fountain • Lobby");
+    }
     if(h.t%80==0)for(int i=0;i<2;i++)if(guides[i]==null||!guides[i].isValid()){
-        LivingEntity a=i==0?h.actor(h.at(-6,10,12),Rabbit.class,1.45):h.actor(h.at(5,20,12),Fox.class,1.12);
+        LivingEntity a=i==0?h.actor(h.at(-7,10,11),Rabbit.class,1.45):h.actor(h.at(5,20,12),Fox.class,1.12);
         a.setRotation(i==0?-70:70,0);a.setCustomName(i==0?"§aPiper • island tips":"§dDJ Fig • music tips");a.setCustomNameVisible(true);
         guides[i]=a;h.props.add(a);
     }
     int dt=h.t-start,step=Nest.tempo[track],beat=dt/step;
-    if(dt%step!=0)return;
+    if(dt<0||dt%step!=0)return;
     int key=Nest.melody(track,beat);
     for(Player p:h.users.keySet()){
         var loc=p.getLocation();
-        if(loc.getY()<118||loc.getY()>126||p.getWorld()!=h.w||loc.distanceSquared(h.at(0,20,13))>100||!ready(p)||h.users.get(p).flat)continue;
+        if(!onFloor(loc,120)||!ready(p)||h.users.get(p).flat)continue;
         if(key>=0)h.nest.note(p,Sound.BLOCK_NOTE_BLOCK_PLING,key,.32f);
         if(beat%2==0)h.nest.note(p,Sound.BLOCK_NOTE_BLOCK_BASEDRUM,6,.42f);
         if(beat%4==0){
@@ -79,18 +176,23 @@ final class Commons implements CommandExecutor {
                     new Particle.DustOptions(s==1?Color.AQUA:Color.FUCHSIA,.8f));
             }
             h.nest.note(p,Sound.BLOCK_NOTE_BLOCK_BASS,Nest.roots[beat/8%16],.45f);
-            for(int x=-3;x<=3;x++)for(int z=11;z<=15;z++)
-                if((x+z)%2==0)p.sendBlockChange(h.w.getBlockAt(x,119,z).getLocation(),lights[(Math.abs(x)+Math.abs(z-13)+beat/4)%4].createBlockData());
+            for(int x=-16;x<=16;x++)for(int z=-16;z<=16;z++){
+                int d=x*x+z*z;
+                if(d<101||d>270||(x+z)%5==0||x==-4&&z==12||Math.floorMod(x+2*z,6)!=beat/4%6)continue;
+                p.sendBlockChange(h.w.getBlockAt(x,119,z).getLocation(),lights[(Math.abs(x)+Math.abs(z)+beat/4)%4].createBlockData());
+            }
         }
     }
  }
  boolean guide(Player p,Entity e){
-    if(e==guides[0])p.sendMessage("§aPiper » Play the eight blocks together! Climb to the dance floor, then the terrace. Use Lumi in slot 7 for missions and your map in slot 9 for travel.");
+    if(e==guides[0])p.sendMessage("§aPiper » Run across all eight stars in 60 seconds. Share the route with friends or go solo! Each win lights up a new Lumi gift until you have four.");
     else if(e==guides[1])p.sendMessage("§dFig » Tap the mixer to change our song. Find seven jukeboxes for the Melody trail. Try slipping under the west side of the mill.");
     else return false;
     return true;
  }
  boolean block(Player p,Block b){
+    if(Math.abs(b.getX())<=2&&Math.abs(b.getZ()-20)<=1&&b.getY()>=127&&b.getY()<=130){h.lobby(p);return true;}
+    if(Math.abs(Math.abs(b.getX())-6)<=2&&Math.abs(b.getZ()-18)<=1&&b.getY()>=100&&b.getY()<=103){h.lookout(p);return true;}
     if(b.getType()!=NOTE_BLOCK)return false;
     int x=b.getX(),z=b.getZ();
     if(b.getY()==110&&z==10&&x>=-3&&x<=4){
@@ -101,7 +203,7 @@ final class Commons implements CommandExecutor {
     if(b.getY()!=120||z!=10||x!=0)return false;
     if(h.t>=change){
         change=h.t+80;start=h.t+1;track=(track+1)%Nest.melodies.length;
-        h.toast(p,"Now playing • "+Hop.songs[track]);
+        for(Player q:h.users.keySet())if(onFloor(q.getLocation(),120))h.toast(q,"Now playing • "+Hop.songs[track]);
     }else h.toast(p,"Let the beat play a moment");
     return true;
  }

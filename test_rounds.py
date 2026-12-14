@@ -81,7 +81,7 @@ class Scenario {
 """+a[a.index("    static double lift"):a.index("    void soccer()")]+root[root.index(" static boolean wave"):root.index(" void tick()")]+"""
 """+ad[ad.index(" static int bell("):ad.index(" String verse(")]+pl[pl.index(" static int level("):pl.index(" void xp(")]+"""
 """+a[a.index("    static boolean won("):a.index("    String tally(")]+h[h.index(" static int growth("):h.index(" int nowSeconds(")]+"""
-"""+next(line for line in h.splitlines() if "[] styles=" in line)+next(line for line in h.splitlines() if "[] category=" in line)+h[h.index(" static long toggle("):h.index(" void accessories(")]+pl[pl.index(" static int dayReward"):pl.index(" void claim(")]+pl[pl.index(" static int unlock"):pl.index(" static String rarity")]+"""
+"""+next(line for line in h.splitlines() if "[] styles=" in line)+next(line for line in h.splitlines() if "[] category=" in line)+h[h.index(" static java.math.BigInteger toggle("):h.index(" void accessories(")]+pl[pl.index(" static int dayReward"):pl.index(" void claim(")]+pl[pl.index(" static int unlock"):pl.index(" static String rarity")]+"""
 """+h[h.index(" static final String[] pets="):h.index(" static final String[] abilities=")]+h[h.index(" static int cooldown("):h.index(" boolean allies(")]+"""
 """+ad[ad.index(" static long award("):ad.index(" void talk(")]+"""
     static void physics(){
@@ -97,13 +97,14 @@ class Scenario {
             for(int i=1;i<=ticks;i++)assert meter(i,ticks)<20&&meter(i,ticks)>=8&&meter(i,ticks)<=meter(i-1,ticks);
         }
         new Scenario().commands();
-        assert styles.length==60&&category.length==60&&dayReward(1,1)==0&&dayReward(1,2)==25;
+        assert styles.length==80&&category.length==80&&dayReward(1,1)==0&&dayReward(1,2)==25;
         assert unlock(23)==1&&unlock(24)==2&&unlock(25)==5&&unlock(26)==10&&unlock(47)==18;
-        for(int i=0;i<60;i++)for(int j=0;j<60;j++){
-            long mask=toggle(1L<<i,j);
-            assert mask==(i==j?0:category[i]==category[j]?1L<<j:(1L<<j)|(1L<<i));
+        for(int i=0;i<80;i++)for(int j=0;j<80;j++){
+            var zero=java.math.BigInteger.ZERO;
+            var mask=toggle(zero.setBit(i),j);
+            assert mask.equals(i==j?zero:category[i]==category[j]?zero.setBit(j):zero.setBit(i).setBit(j));
         }
-        System.out.println("All 3600 outfit pairs, daily claim and rarity gates passed");
+        System.out.println("All 6400 outfit pairs, daily claim and rarity gates passed");
         assert !won(2,2)&&won(3,2)&&won(0,3)&&resumeAt(70)==170;
         assert growth(1000,0)==0&&growth(1299,1000)==0&&growth(1300,1000)==1&&growth(1600,1000)==2;
         System.out.println("First to three, 60+40 tick restart and garden milestones passed");

@@ -635,13 +635,22 @@ final class Landscape {
     box(x+2,0,z+2,x+4,3,z+4,AIR);disc(x+3,-1,z+3,1,edge);
     b(x,-1,z,OCHRE_FROGLIGHT);
  }
+ void fountain(int x,int y,int z){
+    for(int u=-2;u<=2;u++)for(int v=-1;v<=1;v++){
+        if(Math.abs(u)+Math.abs(v)>2)continue;
+        b(x+u,y-1,z+v,SEA_LANTERN);
+        b(x+u,y,z+v,v==0&&Math.abs(u)<2?WATER:PRISMARINE_BRICKS);
+    }
+    b(x,y,z,CHISELED_QUARTZ_BLOCK);b(x,y+1,z,QUARTZ_PILLAR);
+    b(x,y+2,z,SEA_LANTERN);b(x,y+3,z,PRISMARINE_BRICK_SLAB);
+ }
  void lookout(){
     for(int x=-30;x<=30;x++)for(int z=-30;z<=30;z++){
         double r=Math.hypot(x,z);
         if(r<19||r>29)continue;
         box(x,27,z,x,32,z,AIR);
         b(x,26,z,r<20.5||r>27.5?DARK_OAK_PLANKS:(x+z)%5==0?STRIPPED_SPRUCE_LOG:OAK_PLANKS);
-        if(r<20.3||r>27.8)b(x,27,z,GLASS);
+        if(r<20.3||r>27.65)b(x,27,z,SPRUCE_FENCE);
         if(r>27.8)b(x,25,z,STRIPPED_DARK_OAK_LOG);
         if(r>20&&r<21&&Math.floorMod(x-z,6)==0)b(x,27,z,FLOWERING_AZALEA);
     }
@@ -658,15 +667,11 @@ final class Landscape {
         b(u,30,v,OCHRE_FROGLIGHT);
     }
     for(int x:new int[]{-8,8}){
-        box(x-2,27,21,x+2,27,21,STRIPPED_SPRUCE_LOG);
-        box(x-1,27,22,x+1,27,22,CHERRY_SLAB);
-        for(int d:new int[]{-2,2}){b(x+d,27,22,CHERRY_SLAB);b(x+d,28,21,POTTED_CORNFLOWER);}
+        box(x-1,27,22,x+1,27,22,CHERRY_STAIRS);
+        for(int d:new int[]{-2,2}){b(x+d,27,22,SPRUCE_SLAB);b(x+d,27,21,FLOWERING_AZALEA_LEAVES);}
     }
-    for(int x:new int[]{-6,6}){
-        b(x,1,18,AMETHYST_BLOCK);b(x,2,18,SEA_LANTERN);
-    }
-    box(-1,27,20,1,29,20,WARPED_PLANKS);b(0,28,21,AMETHYST_BLOCK);
-    b(0,29,20,OCHRE_FROGLIGHT);
+    for(int x:new int[]{-6,6})fountain(x,0,18);
+    fountain(0,27,20);
     for(int x=-10;x<=10;x++){
         int y=33-Math.round(2*(float)Math.cos(x*.31));
         b(x,y,23,CHAIN);if(x%4==0)b(x,y-1,23,OCHRE_FROGLIGHT);
@@ -1103,16 +1108,32 @@ final class Landscape {
  void commons(){
     // Continuous outside ladder. Each deck has a clear walk-off on either side.
     for(int y:new int[]{9,19}){
-        for(int x=-17;x<=17;x++)for(int z=9;z<=18;z++){
-            double rad=Math.hypot(x,z);if(rad>=18||rad<10)continue;
-            box(x,y+1,z,x,y+5,z,AIR);
-            b(x,y,z,rad>16?DARK_OAK_PLANKS:STRIPPED_OAK_WOOD);
-            if(rad>16.7)b(x,y+1,z,x%5==0?OCHRE_FROGLIGHT:GLASS);
+        for(int x=-17;x<=17;x++)for(int z=-17;z<=17;z++){
+            double rad=Math.hypot(x,z);if(rad>=18||rad<9)continue;
+            box(x,y+1,z,x,y+4,z,AIR);
+            b(x,y,z,rad>16.6||rad<10?DARK_OAK_PLANKS:y==9?(rad<12||rad>15?SPRUCE_PLANKS:STRIPPED_OAK_WOOD):
+                Math.floorMod(x+z,5)==0?SEA_LANTERN:new Material[]{PURPLE_CONCRETE,BLUE_CONCRETE,MAGENTA_CONCRETE,CYAN_CONCRETE}[(x*x+z*z+Math.abs(x))%4]);
+            if(rad>16.65)b(x,y+1,z,SPRUCE_FENCE);
+            if(rad<10)b(x,y+1,z,DARK_OAK_LOG);
+        }
+        for(int side=0;side<4;side++){
+            for(int i=-1;i<=1;i++)b(Wilds.rx(side,i,-11),y+1,Wilds.rz(side,i,-11),CHERRY_STAIRS);
+            for(int i:new int[]{-3,3}){
+                int x=Wilds.rx(side,i,-11),z=Wilds.rz(side,i,-11);
+                b(x,y+1,z,FLOWERING_AZALEA_LEAVES);b(x,y+2,z,LANTERN);
+            }
+            for(int dx:new int[]{-6,6}){
+                int x=Wilds.rx(side,dx,13),z=Wilds.rz(side,dx,13);
+                disc(x,9,z,1,DARK_PRISMARINE);b(x,9,z,SEA_LANTERN);
+                int u=Wilds.rx(side,dx,15),v=Wilds.rz(side,dx,15);
+                b(u,10,v,MOSS_BLOCK);b(u,11,v,AZALEA_LEAVES);b(u,12,v,OCHRE_FROGLIGHT);
+                b(u,13,v,FLOWERING_AZALEA_LEAVES);b(u,14,v,LANTERN);
+            }
         }
         for(int s:new int[]{-1,1}){
             box(s*7-1,y+1,10,s*7+1,y+1,10,BOOKSHELF);
             b(s*7,y+2,10,LANTERN);
-            box(s*5-1,y+1,14,s*5+1,y+1,14,CHERRY_STAIRS);
+
             b(s*7,y+1,14,FLOWERING_AZALEA_LEAVES);
             b(s*7,y+2,14,LANTERN);
         }
@@ -1123,8 +1144,9 @@ final class Landscape {
     for(int x:new int[]{-2,2}){
         box(x,20,10,x,22,10,BLACK_CONCRETE);b(x,21,11,NOTE_BLOCK);b(x,23,10,PEARLESCENT_FROGLIGHT);
     }
+    for(int x=-18;x<=18;x++)for(int z=-18;z<=18;z++)if(Math.hypot(x,z)<18&&Math.hypot(x,z)>=8)b(x,29,z,AIR);
     box(-6,26,11,-2,26,21,SPRUCE_PLANKS);box(-6,27,11,-2,29,21,AIR);
-    for(int x:new int[]{-6,-2})box(x,27,12,x,27,19,GLASS);
+    for(int x:new int[]{-6,-2})box(x,27,11,x,27,19,SPRUCE_FENCE);
     box(-5,0,12,-3,28,13,AIR);
     box(-4,0,11,-4,27,11,STRIPPED_DARK_OAK_LOG);
     for(int y:new int[]{9,19,26})box(-5,y,12,-3,y,13,OAK_PLANKS);
@@ -1144,7 +1166,22 @@ final class Landscape {
     var ladder=(org.bukkit.block.data.Directional)LADDER.createBlockData();
     ladder.setFacing(org.bukkit.block.BlockFace.SOUTH);
     for(int y=100;y<=127;y++)h.w.getBlockAt(-4,y,12).setBlockData(ladder,false);
-    h.sign(-4,3,12,"§e↑ Duet deck • Disco • Terrace");
+    for(int y:new int[]{110,120,127})for(int x=-29;x<=29;x++)for(int z=-29;z<=29;z++){
+        var block=h.w.getBlockAt(x,y,z);
+        if(block.getType()==SPRUCE_FENCE){
+            var rail=(org.bukkit.block.data.MultipleFacing)block.getBlockData();
+            for(var side:rail.getAllowedFaces())rail.setFace(side,block.getRelative(side).getType().isSolid());
+            block.setBlockData(rail,false);
+        }
+        if(y==127&&z!=22)continue;
+        if(block.getType()!=CHERRY_STAIRS)continue;
+        var stair=(org.bukkit.block.data.type.Stairs)block.getBlockData();
+        stair.setFacing(y==127?org.bukkit.block.BlockFace.NORTH:Math.abs(x)>Math.abs(z)?
+            (x>0?org.bukkit.block.BlockFace.WEST:org.bukkit.block.BlockFace.EAST):
+            (z>0?org.bukkit.block.BlockFace.NORTH:org.bukkit.block.BlockFace.SOUTH));
+        block.setBlockData(stair,false);
+    }
+    h.sign(-4,3,12,"§e↑ Sky garden • Disco • Terrace");
     h.sign(0,12,10,"§ePlay together • tap a key");h.sign(0,22,10,"§dTap the mixer");
 
     for(int s=-1;s<4;s++)for(int j=0;j<=1;j++){
@@ -1157,8 +1194,8 @@ final class Landscape {
     h.sign(65,2,26,"§bWalk the lit piano keys");
     h.sign(40,3,24,"§6✦ ARCADE ✦\n§fFollow the lights");
     for(int i=1;i<3;i++)h.sign(gx(i)+4,3,16,"§dRight-click • fireworks");
-    h.sign(0,30,21,"§d◆ Plaza ↓");
-    for(int d:new int[]{-6,6})h.sign(d,3,19,"§d↑ Canopy Terrace");
+
+
     h.sign(0,3,19,"§6HEARTWOOD • enter");h.sign(-15,3,25,"§aPawball • west");h.sign(18,4,25,"§6✦ ARCADE • east ✦");
     h.sign(0,3,-6,"§6Home • door");
     for(int s:new int[]{-1,1})h.sign(4*s,2,-6,"§bTerrace");

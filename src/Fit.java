@@ -18,7 +18,7 @@ final class Fit {
     double brim(String species,int style){
         double clearance=switch(species){
             case "WOLF","FOX"->.013;
-            case "RABBIT"->.042;case "PIG","FROG"->.019;
+            case "RABBIT"->.042;case "PIG"->-.022;case "FROG"->.019;
             default->.009;
         };
         return crown-clearance+(style==7?.039:0);
@@ -53,12 +53,7 @@ final class Fit {
                 double lift=coat?(styleLift(kind,seated)):.028;
                 yield new Anchor(hinge,back+lift,rear+.013,size*(seated?.68:.84));
             }
-            case 4->{
-                double flank=switch(kind){
-                    case "CAT"->.105;case "FOX"->.141;case "CHICKEN"->.17;
-                    case "RABBIT"->.155;case "WOLF"->.177;case "PIG"->.22;default->.275;};
-                yield new Anchor(flank+(coat?.043:.003),Math.min(back-.079,eye-.055),rear+.042,Math.min(.196,hat*.54));
-            }
+            case 4->new Anchor(hat*.59,crown+(kind.equals("RABBIT")?.146:.079),headZ+hat*.27,Math.min(.25,hat*.77));
             default->throw new IllegalArgumentException("Not a wearable");
         };
     }

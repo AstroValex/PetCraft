@@ -2,13 +2,15 @@
 import hashlib, json, re, subprocess, zipfile, tempfile
 from pathlib import Path
 h=Path("src/Hop.java").read_text()
-assert hashlib.sha1(Path("Grove-10.zip").read_bytes()).hexdigest() in h
-with zipfile.ZipFile("Grove-10.zip") as z:
+assert hashlib.sha1(Path("Grove-11.zip").read_bytes()).hexdigest() in h
+with zipfile.ZipFile("Grove-11.zip") as z:
     for p in z.namelist():
         if p.endswith('.png'):
             assert z.read(p).startswith(bytes.fromhex("89504e470d0a1a0a"))
             continue
         data=json.loads(z.read(p))
+        if re.search(r'/models/item/(coat|winter|mage|ranger|skipper|suit[0-3]|lotuscoat|hive|icecoat)_',p):
+            assert all(v.startswith('petcraft:item/weave_') for v in data['textures'].values()),p
         for tex in data.get('textures',{}).values():
             if tex.startswith('petcraft:item/'):assert 'assets/petcraft/textures/'+tex[9:]+'.png' in z.namelist()
         for element in data.get('elements',[]):
@@ -157,6 +159,27 @@ s+='''
     for(int[] a:new int[][]{{0,25},{0,22},{24,0},{0,-24},{-24,0},{-8,23},{8,23}})
         if(!seen[96+a[0]][80+a[1]])throw new AssertionError("balcony blocked "+Arrays.toString(a));
     System.out.println("Terrace circuit, seating approaches and return route passed");
+    for(int y:new int[]{110,120}){
+        seen=new boolean[240][192];q.add(92093);
+        while(!q.isEmpty()){
+            int n=q.remove(),x=n/1000,z=n%1000;
+            if(x<78||x>114||z<62||z>98||seen[x][z])continue;
+            int[] c=grid[x][z];
+            if(c[y-1]==AIR||c[y]!=AIR||c[y+1]!=AIR)continue;
+            seen[x][z]=true;
+            for(int j:new int[]{1,-1,1000,-1000})q.add(n+j);
+        }
+        for(int x=-17;x<=17;x++)for(int z=-17;z<=17;z++){
+            double dist=Math.hypot(x,z);int[] c=grid[x+96][z+80];
+            if(dist>16.65&&dist<18&&c[y]!=SPRUCE_FENCE)throw new AssertionError("rail "+x+","+z);
+            if(dist>=13&&dist<=14&&!seen[x+96][z+80]&&c[y]==AIR)throw new AssertionError("dance route "+x+","+z);
+        }
+        for(int[] star:new int[][]{{6,13},{13,6},{13,-6},{6,-13},{-6,-13},{-13,-6},{-13,6},{-6,13}}){
+            int ix=96+star[0],iz=80+star[1];
+            if(!seen[ix][iz]||y==110&&grid[ix][iz][109]!=SEA_LANTERN)throw new AssertionError("garden "+Arrays.toString(star));
+        }
+    }
+    System.out.println("Both full deck circuits, rails and all eight Sky Garden lights passed");
     for(int side=0;side<4;side++){
         seen=new boolean[240][192];q.add(96108);
         while(!q.isEmpty()){
@@ -379,3 +402,49 @@ with tempfile.TemporaryDirectory() as d:
     output=os.environ.get('PC_GRID')
     if output:Path(output+'.json').write_text(json.dumps(['AIR']+tokens))
     subprocess.run(['java',str(src)]+([output] if output else []),check=True)
+
+# Exercise furniture meshes with a recording display sink. No Minecraft entity spawns.
+nest=Path("src/Nest.java").read_text()
+def section(text,a,b):return text[text.index(a):text.index(b,text.index(a))]
+mesh=section(h," static final Material[] blocks="," static final String[] furniture=")
+mesh+=section(nest," static final Material[] fish"," static boolean switchable")
+mesh+=section(nest," static double height"," boolean available")
+mesh+=section(nest," static boolean painting"," static boolean covers")
+mesh+=section(nest," static boolean toy"," void playToy")
+mesh+=section(nest," boolean model(Hop.Rig"," boolean blocked")
+mesh=re.sub(r'if\(a.stage!=1\)for\(BlockDisplay d:a.parts\).*','',mesh)
+mesh=mesh.replace("Hop.Rig","Rig").replace("Location","Object")
+materials=sorted(set(re.findall(r'\b[A-Z][A-Z_]+\b',mesh)))
+mesh="""import java.util.*;
+class FurnitureCheck {
+ enum Material {"""+",".join(materials)+"""}
+ static class Rig {
+    boolean legacyMat;
+    int stage,swim=-1;
+    List<Material> parts=new ArrayList<>();
+    void add(Object l,Material m,double x,double y,double z,double w,double h,double d){
+        if(!(w>0&&h>0&&d>0&&y>=-.02&&y+h<2.1&&Math.abs(x)+w/2<2.51&&Math.abs(z)+d/2<1.51))throw new AssertionError(m+" box "+x+" "+y+" "+z);
+        parts.add(m);
+    }
+ }
+"""+re.sub(r'\b[A-Z][A-Z_]+\b',lambda m:'Material.'+m.group(),mesh)+"""
+ public static void main(String[] args){
+    FurnitureCheck check=new FurnitureCheck();
+    for(int n=0;n<blocks.length;n++)for(int phase=0;phase<3;phase++){
+        if(painting(n))continue;
+        Rig a=new Rig();a.stage=phase;
+        if(!check.model(a,null,blocks[n])){
+            if(n>=12)throw new AssertionError("missing "+n);
+            continue;
+        }
+        if(a.parts.size()<3)throw new AssertionError("sparse "+n);
+        if((n==7||n==80)&&a.parts.size()-a.swim!=5)throw new AssertionError("fish");
+        if(rug(n)&&n>=60&&n<=67&&!a.parts.get(2).name().equals(blocks[n].name().replace("CARPET","WOOL")))throw new AssertionError("rug "+n);
+    }
+    System.out.println("Furniture mesh dimensions, rug palettes and aquarium parts passed");
+ }
+}
+"""
+with tempfile.TemporaryDirectory() as d:
+    src=Path(d)/"FurnitureCheck.java";src.write_text(mesh)
+    subprocess.run(["java",str(src)],check=True)

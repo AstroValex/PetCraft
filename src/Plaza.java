@@ -69,8 +69,10 @@ final class Plaza implements Listener {
     }
     h.w.spawnParticle(Particle.FIREWORK,l,65,.2,.2,.2,.18);
  }
- static int unlock(int n){return n<24?1:new int[]{2,5,10,18}[n%4];}
+ static int unlock(int n){return n>=60?new int[]{1,2,4,6}[n%4]:n<24?1:new int[]{2,5,10,18}[n%4];}
  static String rarity(int n){
+    if(n>=76)return "§bLumi • Sky garden";
+    if(n>=60)return "§dAfterglow";
     if(n==59)return "§6Prism Vault";
     if(n==58)return "§5Library • 5% daily";
     if(n>=56)return "§bSanctuary";
@@ -101,7 +103,7 @@ final class Plaza implements Listener {
     r.controls.put(tap,i);r.studio.add(tap);p.showEntity(h,tap);
  }
  boolean listed(Player p,Hop.Run r,int i){
-    return !r.ownedOnly||r.dev>0||(h.owned(p)&(1L<<i))!=0;
+    return !r.ownedOnly||r.dev>0||h.hasStyle(p,i);
  }
  void gallery(Player p,Hop.Run r){
     close(r);r.grid=true;r.tryOn=-1;h.pet(p,r);
@@ -120,12 +122,12 @@ final class Plaza implements Listener {
         ItemDisplay icon=h.w.spawn(h.at(x,126+y,2.24),ItemDisplay.class,d->{
             d.setVisibleByDefault(false);d.setPersistent(false);d.setItemStack(it);
             d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.GUI);
-            var tr=d.getTransformation();tr.getScale().set(.32f);d.setTransformation(tr);
+            var tr=d.getTransformation();tr.getScale().set(.265f);d.setTransformation(tr);
             d.setBrightness(new Display.Brightness(15,15));
         });
         r.studio.add(icon);p.showEntity(h,icon);
-        boolean mine=r.dev>0||(h.owned(p)&(1L<<n))!=0;
-        boolean on=(h.worn(p)&(1L<<n))!=0;
+        boolean mine=r.dev>0||h.hasStyle(p,n);
+        boolean on=h.worn(p).testBit(n);
         String tag=r.ownedOnly?(on?"§aWearing":"§fTry on"):mine?"§aOwned":Hop.prices[n]==0?"§bQuest":(level(h.stat(p,"xp"))<unlock(n)?"§c":"§6")+Hop.prices[n]+" Acorns §fLv "+unlock(n);
         var cost=labelAt(p,r,x,y-.245,2.22,"§f"+Hop.styles[n]+"\n"+tag);
         var tr=cost.getTransformation();tr.getScale().set(.32f);cost.setTransformation(tr);
@@ -177,8 +179,8 @@ final class Plaza implements Listener {
  }
  void label(Player p,Hop.Run r){
     int n=r.selection;
-    boolean owned=r.dev>0||(h.owned(p)&(1L<<n))!=0,on=(h.worn(p)&(1L<<n))!=0;
-    String status=r.ownedOnly?(on?"§aEquipped":"§fPreview"):owned?"§aOwned":Hop.prices[n]==0?(n==59?"§6Escape the Prism Vault":n==58?"§dReturn the lost volume":n>=56?"§dEnter the Root Sanctuary":n==55?"§bFind seven jukeboxes":n==4?"§aStarter":n==3?"§bExplore all regions":"§b"+Wilds.names[n>=48?n-48:n-13]):"§6"+Hop.prices[n]+" Acorns • Lv "+unlock(n);
+    boolean owned=r.dev>0||h.hasStyle(p,n),on=h.worn(p).testBit(n);
+    String status=r.ownedOnly?(on?"§aEquipped":"§fPreview"):owned?"§aOwned":Hop.prices[n]==0?(n>=76?"§6Sky gardens • "+h.stat(p,"lights")+"/"+(n-75):n==59?"§6Escape the Prism Vault":n==58?"§dReturn the lost volume":n>=56?"§dEnter the Root Sanctuary":n==55?"§bFind seven jukeboxes":n==4?"§aStarter":n==3?"§bExplore all regions":"§b"+Wilds.names[n>=48?n-48:n-13]):"§6"+Hop.prices[n]+" Acorns • Lv "+unlock(n);
     r.caption.setText("§f§l"+Hop.styles[n]+"\n"+rarity(n)+"\n"+status);
     r.action.setText(r.confirmBuy?"§a✓ Confirm":r.ownedOnly?(on?"§eRemove":"§aEquip"):owned?"§aEdit outfit":Hop.prices[n]==0?"§bQuest":level(h.stat(p,"xp"))<unlock(n)?"§cLocked":"§6Buy "+Hop.prices[n]);
  }
