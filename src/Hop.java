@@ -202,7 +202,11 @@ public class Hop extends JavaPlugin implements Listener {
  double zoom(Player p,Run r){return r.mirror&&chosen(p)?(r.grid?.80:1.08):1;}
  void attach(Player p,Run r){
     for(Display part:parts(r)){
-        part.setTeleportDuration(r.mirror||r.resting?0:r.headwear.contains(part)?4:3);
+        // Wearables are rigidly attached to the avatar. Interpolating their
+        // teleports makes them visibly lag behind during sprint turns.
+        part.setTeleportDuration(0);
+        part.setInterpolationDelay(0);
+        part.setInterpolationDuration(0);
         if(zoom(p,r)!=1){
             var tr=part.getTransformation();
             tr.getScale().mul((float)zoom(p,r));tr.getTranslation().mul((float)zoom(p,r));part.setTransformation(tr);
@@ -217,14 +221,25 @@ public class Hop extends JavaPlugin implements Listener {
     catch(ReflectiveOperationException failed){torso=null;getLogger().warning("Using standard mob rotation");}
  }
  void followPet(Player p,Run r,Location pose){
-    // Passenger seats vary by mob and pose. Keep all origins at the same feet instead.
+    // Passenger seats vary by mob and pose. Keep all origins at the same feet
+    // and commit the body and every display in the same server tick.
+    pose=pose.clone();pose.setPitch(0);
     r.mob.teleport(pose);
     face(r.mob,pose.getYaw());
-    // Read the committed head rotation after the mob moves. The client
-    // interpolates head packets independently of body motion.
-    Location head=pose.clone();head.setYaw(r.mob.getEyeLocation().getYaw());
-    for(var d:r.outfit)d.teleport(r.headwear.contains(d)?head:pose);
-    for(var d:r.rig.parts)d.teleport(pose);
+    Location head=pose.clone();
+    head.setYaw(pose.getYaw());
+    for(var d:r.outfit){
+        d.setTeleportDuration(0);
+        d.setInterpolationDelay(0);
+        d.setInterpolationDuration(0);
+        d.teleport(r.headwear.contains(d)?head:pose);
+    }
+    for(var d:r.rig.parts){
+        d.setTeleportDuration(0);
+        d.setInterpolationDelay(0);
+        d.setInterpolationDuration(0);
+        d.teleport(pose);
+    }
  }
  static final String PACK="76f229e7c1f85170eda0c57620456a69689c14f2";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
@@ -1219,10 +1234,21 @@ public class Hop extends JavaPlugin implements Listener {
         }
     }
     if(t%40==0&&Wilds.hub(x,z)>0){
-        int k=Wilds.area(x,z);if(radius<43)k=7;if(k!=r.area){r.area=k;p.sendTitle(k==7?"§6Sunwell":"§a"+Landscape.names[k],"",10,32,10);}
+        int k=Wilds.area(x,z);if(radius<43)k=7;
+        if(k!=r.area){
+            r.area=k;
+            biomeArrival(p,k);
+        }
         if(k==5||k==6||w.getTime()>=12500)p.spawnParticle(Particle.END_ROD,l,8,6,2,6,.008);
     }
- }
+    }
+    void biomeArrival(Player p,int k){
+        String[] colors={"§a","§6","§c","§b","§f","§d","§3","§e"};
+        String[] names={"Whispering Woods","Honeyveil","Mushroom Glen","Crystal Depths","Frostpeak","Moonfall","Lilywater","Amber Dunes"};
+        String[] subtitles={"Fern paths and friendly trails","Honeycombs, flowers and busy wings","Spore paths and hidden clearings","Crystals, echoes and bright water","Snow layers and quiet pines","Moonlit ruins and violet light","Waterfalls, ponds and drifting petals","Sandstone, palms and buried secrets"};
+        String color=colors[Math.max(0,Math.min(k,colors.length-1))];
+        p.sendTitle(color+names[Math.max(0,Math.min(k,names.length-1))],color+subtitles[Math.max(0,Math.min(k,subtitles.length-1))],10,60,20);
+    }
  void guide(Player p,Location l,int x,int z,String label){
     var v=at(x,0,z).toVector().subtract(l.toVector()).setY(0);double d=v.length();if(d<.1)return;
     v.normalize();
@@ -1651,21 +1677,17 @@ public class Hop extends JavaPlugin implements Listener {
         }
         boolean clip=!r.mirror&&stat(p,"showAnimal")==0;
         if(clip!=r.clipped){r.clipped=clip;visibility(p,p);}
-        Location pose=body(p),prev=r.mob.getLocation();
+        Location pose=body(p);
         if(r.seat==null&&!r.mirror&&r.mob instanceof Rabbit&&p.isOnGround()){
             if(r.last!=null&&l.distanceSquared(r.last)>.001&&t-r.hop>=10){r.hop=t;r.mob.playEffect(EntityEffect.RABBIT_JUMP);}
 
         }
         r.walking=r.last!=null&&l.distanceSquared(r.last)>.0025;trail(p,r,l);r.last=l;
-        float delta=(pose.getYaw()-prev.getYaw())%360;
-        if(delta>180)delta-=360;if(delta< -180)delta+=360;
-        if(prev.distanceSquared(pose)<4){
-            float limit=r.walking?6f:8f;
-            pose.setYaw(prev.getYaw()+Math.clamp(delta*.45f,-limit,limit));
-        }
-        if(r.resting&&t%5==0){face(r.mob,pose.getYaw());if(r.mob instanceof Sittable s&&!s.isSitting())s.setSitting(true);}
-        if(prev.distanceSquared(pose)>.0001||Math.abs(delta)>.25)followPet(p,r,pose);
-        else if(!r.mirror&&!r.resting&&t%4==0)face(r.mob,prev.getYaw());
+        // Cosmetics and the animal must use the exact same pose. Smoothing the
+        // body yaw separately leaves glasses, coats and wings behind during a
+        // sprint turn or a fast spin, even with display interpolation disabled.
+        if(r.resting&&r.mob instanceof Sittable s&&!s.isSitting())s.setSitting(true);
+        followPet(p,r,pose);
         syncHand(p,r);flutter(p,r);
 
         if(t%4==0&&(!builder(p)||r.seat!=null||r.edit<0||p.getInventory().getHeldItemSlot()!=0))r.sample.clear();

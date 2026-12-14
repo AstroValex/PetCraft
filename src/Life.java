@@ -13,7 +13,11 @@ final class Life {
  static final String[] moods={"Curious","Delighted","Grumpy","Fuming"};
  static final String[] themes={"Garden café","Moonlit reading room","Seaside studio","Cozy bakery","Forest retreat"};
  static final String[] events={"Falling stars","Butterfly walk","Wandering trader","Aurora fishing","Lost parcel","Bloom festival","Treasure tide","Firefly dance","Mushroom hops"};
- static final int[][] routes={{5,3,4},{0,1,6},{1},{6},{4,2},{0},{6},{3,5},{2}};
+ // Butterfly Walk stays inside the biome where the player starts. Its three
+ // nearby stops are handled as a short chain around one landmark.
+ static final int[][] routes={{5,3,4},{0,0,0},{1},{6},{4,2},{0},{6},{3,5},{2}};
+ static final int[] butterflyX={0,10,-6},butterflyZ={0,4,9};
+ static final String[] butterflyStops={"Follow the butterflies to the grove", "Ring the nearby bell", "Fish at the nearby pool"};
  static final String[] tasks={"Collect starlight at three markers","Follow the butterflies through three regions","Trade 10 Acorns for a mystery furnishing","Catch a fish in Lilywater","Collect the parcel and deliver it","Water a new plant at home","Find the treasure at the Lilywater pool","Visit two glowing markers","Jump five times at the marker"};
  static int fragments(long owned){return (int)(owned>>>13)&127;}
  static int rotation(int window){int batch=Math.floorDiv(window,9),slot=Math.floorMod(window,9);
@@ -28,7 +32,24 @@ final class Life {
     return r.steps;
  }
  boolean done(Player p){return h.stat(p,"celebration")==window();}
- int destination(Player p){int[] a=routes[event()];return a[Math.min(a.length-1,progress(p))];}
+ int destination(Player p){
+    int e=event();
+    if(e==1){
+        Location l=p.getLocation();int region=0;
+        if(l.getWorld()==h.w&&Wilds.hub(l.getBlockX(),l.getBlockZ())>0){
+            int candidate=Wilds.area(l.getBlockX(),l.getBlockZ());
+            if(candidate<7)region=candidate;
+        }
+        return region;
+    }
+    int[] a=routes[e];return a[Math.min(a.length-1,progress(p))];
+ }
+ Location marker(Player p,int region){
+    int[] a=Wilds.sites[region];
+    if(event()!=1)return h.at(a[0],0,a[1]);
+    int step=Math.min(2,progress(p));
+    return h.at(a[0]+butterflyX[step],0,a[1]+butterflyZ[step]);
+ }
  void reward(Player p){
     if(done(p))return;
     h.put(p,"celebration",window());h.earn(p,18);bond(p);
@@ -40,7 +61,7 @@ final class Life {
     h.put(p,"seasonStepWindow",r.festival);h.put(p,"seasonSteps",n);
     if(n>=(event()==8?5:routes[event()].length)){reward(p);return;}
     r.mode=destination(p)+1;
-    p.sendMessage("§bLumi » "+(event()==8?n+"/5 jumps":"Next stop • "+Wilds.names[destination(p)]));
+    p.sendMessage("§bLumi » "+(event()==8?n+"/5 jumps":event()==1?butterflyStops[Math.min(2,n)]:"Next stop • "+Wilds.names[destination(p)]));
  }
  static int feeling(int hungry,int bored){
     int need=Math.max(hungry,bored);
@@ -91,6 +112,7 @@ final class Life {
     h.button(p,21,EMERALD,"§aGrove patrol • "+h.watch.progress(p)+"/3",()->p.sendMessage("§aFind roaming monsters outside Heartwood or defend the south gate. Punch to clear them!"),
         "§fThree defeats daily • +20 Acorns","§6Briar crown • 2% per defeat");
     int e=event(),next=destination(p),w=window();
+    String taskName=e==1?"Nearby chain • butterflies, bell, fish":tasks[e];
     h.button(p,14,CLOCK,done(p)?"§a✓ Event": "§6"+events[e],()->{
         if(w!=window()||done(p))return;
         if(e==5){p.sendMessage("§bUse Compass → Rooms to tend the garden.");return;}
@@ -107,7 +129,7 @@ final class Life {
             });h.button(p,15,RED_STAINED_GLASS,"§cCancel",()->menu(p));h.open(p);return;
         }
         r.mode=next+1;r.goal=null;h.toast(p,Wilds.names[next]+" • "+tasks[e]);
-    },"§f"+tasks[e],"§7Refresh • "+(600-h.nowSeconds()%600)+"s",done(p)?"§aComplete":e==5?"§eGo home":e==2&&near(p,next)?"§6Click to trade":"§bGuide me to "+Wilds.names[next],e==2?"§7Visit the marker, then reopen this page":"§6+18 Acorns and XP");
+    },"§f"+taskName,"§7Refresh • "+(600-h.nowSeconds()%600)+"s",done(p)?"§aComplete":e==5?"§eGo home":e==2&&near(p,next)?"§6Click to trade":e==1?"§bThree stops inside this biome":"§bGuide me to "+Wilds.names[next],e==1?"§7Lumi keeps every stop nearby":"§6+18 Acorns and XP");
     h.button(p,16,ECHO_SHARD,"§dRoot Sanctuary • "+count+"/7",()->{
         for(int i=0;i<7;i++)if((fragments(h.owned(p))&(1<<i))==0){
             r.mode=i+1;r.goal=null;p.sendMessage("§bLumi » "+Hop.hosts[i]+" in "+Wilds.names[i]+" • "+Adventure.hints[i]);return;
@@ -123,7 +145,7 @@ final class Life {
     h.open(p);
  }
  boolean near(Player p,int region){
-    int[] a=Wilds.sites[region];return p.getLocation().distanceSquared(h.at(a[0],0,a[1]))<25;
+    return p.getLocation().distanceSquared(marker(p,region))<25;
  }
  void shortcut(Player p){
     p.getInventory().setItem(17,h.item(p,ALLAY_SPAWN_EGG,h.stat(p,"quiet")==0?"§bLumi • quests & mood":"§aLumi • show or check quests","lumi"+feeling(p)));
@@ -133,13 +155,14 @@ final class Life {
     int quiet=h.stat(p,"quiet");
     if(!h.chosen(p)||r.match!=null||r.mirror||r.ride>=0||r.edit>=0&&r.flat){remove(r);return;}
     if(!r.flat&&h.t%10==0&&!done(p)){
-        int region=destination(p),e=event();int[] a=Wilds.sites[region];
-        Location mark=h.at(a[0],0,a[1]);
+        int region=destination(p),e=event();
+        Location mark=marker(p,region);
         if(p.getLocation().distanceSquared(mark)<900&&e!=5){
             p.spawnParticle(new Particle[]{Particle.END_ROD,Particle.CHERRY_LEAVES,Particle.WAX_ON,Particle.GLOW,Particle.ENCHANT,Particle.HAPPY_VILLAGER,Particle.NAUTILUS,Particle.GLOW,Particle.SPORE_BLOSSOM_AIR}[e],mark.add(0,1,0),16,1,.4,1,.025);
             if(near(p,region)){
                 if(r.hunt==null&&e==6&&h.t%60==0)h.toast(p,"Seek the pool southeast of the marker");
                 if(r.hunt==null&&e==2&&h.t%60==0)h.toast(p,"Wandering trader • Lumi → Clock");
+                if(e==1&&h.t%40==0)p.sendMessage("§bLumi » "+butterflyStops[Math.min(2,progress(p))]);
                 if(e==0||e==1||e==4||e==7)advance(p);
             }
         }
