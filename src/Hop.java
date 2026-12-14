@@ -199,6 +199,11 @@ public class Hop extends JavaPlugin implements Listener {
         carry=Entity.class.getMethod("teleport",Location.class,flags.getClass());
     }catch(ReflectiveOperationException ignored){carry=null;}
  }
+ void movePet(LivingEntity mob,Location pose){
+    if(carry!=null)try{carry.invoke(mob,pose,flags);return;}
+    catch(ReflectiveOperationException ignored){carry=null;}
+    mob.teleport(pose);
+ }
  double zoom(Player p,Run r){return r.mirror&&chosen(p)?(r.grid?.80:1.08):1;}
  void attach(Player p,Run r){
     for(Display part:parts(r)){
@@ -207,6 +212,7 @@ public class Hop extends JavaPlugin implements Listener {
         part.setTeleportDuration(0);
         part.setInterpolationDelay(0);
         part.setInterpolationDuration(0);
+        if(r.mob!=null&&part.getVehicle()!=r.mob)r.mob.addPassenger(part);
         if(zoom(p,r)!=1){
             var tr=part.getTransformation();
             tr.getScale().mul((float)zoom(p,r));tr.getTranslation().mul((float)zoom(p,r));part.setTransformation(tr);
@@ -224,21 +230,13 @@ public class Hop extends JavaPlugin implements Listener {
     // Passenger seats vary by mob and pose. Keep all origins at the same feet
     // and commit the body and every display in the same server tick.
     pose=pose.clone();pose.setPitch(0);
-    r.mob.teleport(pose);
+    movePet(r.mob,pose);
     face(r.mob,pose.getYaw());
-    Location head=pose.clone();
-    head.setYaw(pose.getYaw());
     for(var d:r.outfit){
-        d.setTeleportDuration(0);
-        d.setInterpolationDelay(0);
-        d.setInterpolationDuration(0);
-        d.teleport(r.headwear.contains(d)?head:pose);
+        if(d.getVehicle()!=r.mob)r.mob.addPassenger(d);
     }
     for(var d:r.rig.parts){
-        d.setTeleportDuration(0);
-        d.setInterpolationDelay(0);
-        d.setInterpolationDuration(0);
-        d.teleport(pose);
+        if(d.getVehicle()!=r.mob)r.mob.addPassenger(d);
     }
  }
  static final String PACK="76f229e7c1f85170eda0c57620456a69689c14f2";
