@@ -1674,7 +1674,7 @@ public class Hop extends JavaPlugin implements Listener {
  void resetPet(Player p){
     Run r=users.get(p);
     if(chosen(p))put(p,"petInitialized",1);
-    arcade.cancel(p);r.dev=0;r.testColor=-1;r.testWear=null;
+    arcade.cancel(p);exit(p);r.dev=0;r.testColor=-1;r.testWear=null;
     // Only avatar selection is cleared. Never clear the profile, room, or inventory backup.
     put(p,"species",null);put(p,"color",null);
     r.kind="RABBIT";r.preview=-1;r.spinStart=-1;r.pickerTicket++;

@@ -5,6 +5,8 @@ on:
     paths:
       - 'Paper26/build_polish.py'
       - 'Paper26/pack_polish.py'
+      - 'Paper26/test_rounds.py'
+      - 'Paper26/test_picker.py'
       - '.github/workflows/petcraft-polish.yml'
   workflow_dispatch:
 permissions:

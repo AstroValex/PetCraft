@@ -19,9 +19,10 @@ class Scenario {
     static class Player extends CommandSender {
         UUID id=UUID.randomUUID();
         UUID getUniqueId(){return id;}
+        String getName(){return "Tester";}
         void sendExperienceChange(float f,int l){}
     }
-    static class Bukkit {static boolean online=true;static boolean getOnlineMode(){return online;}}
+    static class Bukkit {static boolean online=true;static Player target;static boolean getOnlineMode(){return online;}static Player getPlayerExact(String n){return target!=null&&target.getName().equals(n)?target:null;}}
     static class Plaza {
         int selected=-1;
         void theme(int i){selected=i;}
@@ -32,7 +33,14 @@ class Scenario {
     Scenario watch=this;
     int starts,menus;
     boolean start(){starts++;return true;}
+    Map<String,Object> profile=new HashMap<>();
     void set(String key,String value){}
+    String k(Player p){return "";}
+    String getString(String key,String d){return (String)profile.getOrDefault(key,d);}
+    Scenario arcade=this;
+    void cancel(Player p){}
+    void exit(Player p){}
+    void lobby(Player p){users.get(p).mirror=false;}
     boolean getBoolean(String key,boolean d){return d;}
     Scenario getConfig(){return this;}
     void saveConfig(){}
@@ -41,17 +49,18 @@ class Scenario {
     void survey(Player p,Run r,String[] a){}
     void restoreSpecies(Player p,Run r){r.kind="RABBIT";}
     void toggleView(Player p){}
-    boolean chosen(Player p){return true;}
-    long worn(Player p){return 0;}
+    boolean chosen(Player p){return profile.containsKey("species");}
+    java.math.BigInteger worn(Player p){return java.math.BigInteger.ZERO;}
     void bar(Player p){}
     void pet(Player p,Run r){}
     int stat(Player p,String s){return 0;}
     void book(Player p){menus++;}
-    void choose(Player p){throw new AssertionError("Already chosen");}
-    int show;void put(Player p,String name,int value){if(name.equals("showAnimal"))show=value;}
-"""+h[h.index(" static final UUID DESIGNER"):h.index(" void restoreSpecies(")]+next(line for line in h.splitlines() if " boolean designer(" in line)+h[h.index(" public boolean onCommand("):h.index(" void tick()",h.index(" public boolean onCommand("))]+"""
+    int picker;
+    void choose(Player p){assert !chosen(p);picker++;}
+    int show;void put(Player p,String name,Object value){if(name.equals("showAnimal"))show=(Integer)value;if(value==null)profile.remove(name);else profile.put(name,value);}
+"""+h[h.index(" static final UUID DESIGNER"):h.index(" void restoreSpecies(")]+next(line for line in h.splitlines() if " boolean designer(" in line)+h[h.index(" int colorIndex("):h.index(" void tick()",h.index(" public boolean onCommand("))]+"""
     void commands(){
-        Player p=new Player();users.put(p,new Run());
+        Player p=new Player();users.put(p,new Run());Bukkit.target=p;profile.put("species","RABBIT");profile.put("color",0);profile.put("acorns",73);profile.put("door",9);
         for(String cmd:new String[]{"defend","season blossom","other"})onCommand(p,null,"pet",cmd.split(" "));
         assert starts==0&&menus==0&&plaza.selected==-1;
         p.id=DESIGNER;Bukkit.online=false;
@@ -61,10 +70,16 @@ class Scenario {
         onCommand(p,null,"pet",new String[]{"defend"});
         assert starts==1&&menus==0&&plaza.selected==0;
         for(String animal:pets){show=0;onCommand(p,null,"pet",new String[]{"dev",animal.toLowerCase(Locale.ROOT)});assert show==1&&users.get(p).kind.equals(animal);}
+        onCommand(p,null,"pet",new String[]{"dev","frog","3"});assert users.get(p).testColor==2;
+        onCommand(p,null,"pet",new String[]{"dev","off"});assert users.get(p).testColor==-1;
+        onCommand(p,null,"pet",new String[]{"recolor","2"});assert profile.get("color").equals(1);
+        Player outsider=new Player();onCommand(outsider,null,"pet",new String[]{"reset","Tester"});assert chosen(p);
         onCommand(p,null,"pet",new String[0]);assert menus==1;
-        System.out.println("Verified designer, offline denial, season, defend and menu routing passed");
+        onCommand(p,null,"pet",new String[]{"reset"});assert !chosen(p)&&!profile.containsKey("color")&&picker==1;
+        assert profile.get("acorns").equals(73)&&profile.get("door").equals(9)&&profile.get("petInitialized").equals(1);
+        System.out.println("Verified designer, offline denial, season, defend, menu routing, temporary palettes and safe reset passed");
     }
-    static class Run {String kind;int dev;long testWear;Object match;boolean mirror,flat,clipped;UUID home;}
+    static class Run {String kind;int dev,testColor=-1,ride=-1,preview=-1,spinStart=-1,pickerTicket;java.math.BigInteger testWear;Object match;boolean mirror,flat,clipped;UUID home;}
     final Map<Player,Run> users=new LinkedHashMap<>();
 """+h[h.index(" boolean renderAvatar("):h.index(" void visibility(")]+"""
     static class ItemDisplay {
@@ -83,7 +98,7 @@ class Scenario {
 """+ad[ad.index(" static int bell("):ad.index(" String verse(")]+pl[pl.index(" static int level("):pl.index(" void xp(")]+"""
 """+a[a.index("    static boolean won("):a.index("    String tally(")]+h[h.index(" static int growth("):h.index(" int nowSeconds(")]+"""
 """+next(line for line in h.splitlines() if "[] styles=" in line)+next(line for line in h.splitlines() if "[] category=" in line)+h[h.index(" static java.math.BigInteger toggle("):h.index(" void colorSpark(")]+pl[pl.index(" static int dayReward"):pl.index(" void claim(")]+pl[pl.index(" static int unlock"):pl.index(" static String rarity")]+"""
-"""+h[h.index(" static final String[] pets="):h.index(" static final String[] abilities=")]+h[h.index(" static int cooldown("):h.index(" boolean allies(")]+"""
+"""+h[h.index(" static final String[] pets="):h.index(" static final String[] styles=")]+h[h.index(" static String[] colorsFor("):h.index(" static Material swatch(")]+h[h.index(" static int cooldown("):h.index(" boolean allies(")]+"""
 """+ad[ad.index(" static long award("):ad.index(" void talk(")]+"""
     static void physics(){
         long collection=(1L<<47)|16;
