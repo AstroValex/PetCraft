@@ -18,24 +18,24 @@ final class Nest {
     {5,8,45,46,47,48,49,50,51,125,126,127},{76,77,9,79,80,7,78,81,82},
     {68,69,70,71,72,73,74,75,83,11},
     {97,98,99,100,101,102,103,104,105,106,107,108,109,110},{114,115,116,117,118}};
- static int cycle(int pos,int delta,int count){return Math.floorMod(pos+delta,count);}
- void tools(Player p,Hop.Run r){
+ // Retain 0..3 as the original saved cardinal directions. 4..7 are diagonals.
+ static int steps(int turn){return turn>=4?2*(turn-4)+1:2*Math.floorMod(turn,4);}
+ static int encoded(int step){step=Math.floorMod(step,8);return (step&1)==0?step/2:4+step/2;}
+ static int nextTurn(int turn){return encoded(steps(turn)+1);}
+ static int worldTurn(int turn,int side){return encoded(steps(turn)+2*side);}
+ static int degrees(int turn){return steps(turn)*45;}
+  void tools(Player p,Hop.Run r){
     var bag=p.getInventory();
-    if(h.builder(p)&&r.edit>=0){
-        bag.setItem(0,h.item(p,blocks[r.edit],"§aPlace • "+h.caption(p,r.edit),null));
-        bag.setItem(1,h.item(p,ARROW,"§bPrevious design",null));
-        bag.setItem(2,h.item(p,SPECTRAL_ARROW,"§bNext design",null));
-        bag.setItem(3,h.item(p,COMPASS,"§eTurn 90°",null));
-        bag.setItem(4,h.item(p,SHEARS,"§cRemove • aim at a piece",null));
-        bag.setItem(5,h.item(p,CLOCK,"§6Undo",null));
-        bag.setItem(6,h.item(p,BOOK,"§eCatalogue",null));
-        bag.setItem(8,h.item(p,LIME_DYE,"§aFinish editing",null));return;
-    }
     if(h.builder(p)){
-        bag.setItem(0,h.item(p,BRUSH,"§aDecorate • catalogue",null));
-        bag.setItem(1,h.item(p,SHEARS,"§cRemove • aim and use",null));
-        bag.setItem(3,h.item(p,CLOCK,"§6Undo last edit",null));
-    }
+        if(r.edit>=0){
+            bag.setItem(0,h.item(p,BRUSH,"§a"+furniture[r.edit],null,
+                "§fRight-click: place","§fLeft-click: rotate 45°","§fSneak + right-click: choose item","§fF: finish"));
+            bag.setItem(1,h.item(p,SHEARS,"§cRemove",null,"§fRight-click: remove","§fSneak + right-click: undo","§fF: finish"));
+            return;
+        }
+        bag.setItem(0,h.item(p,BRUSH,"§aDecorate",null,"§fRight-click: choose item"));
+        bag.setItem(1,h.item(p,SHEARS,"§cRemove",null,"§fRight-click: remove","§fSneak + right-click: undo"));
+    }else if(r.edit>=0){r.edit=-1;r.quote=-1;r.sample.clear();}
     bag.setItem(5,h.item(p,BUNDLE,"§dMy outfit",null));
     h.life.shortcut(p);
     bag.setItem(7,h.item(p,NAME_TAG,"§eFriends",null));
@@ -43,34 +43,46 @@ final class Nest {
  }
  void done(Player p,Hop.Run r){
     r.edit=-1;r.quote=-1;r.sample.clear();h.bar(p);p.getInventory().setHeldItemSlot(2);
-    h.toast(p,"Use furniture with an empty paw");
+    h.toast(p,"Decoration finished");
  }
  void choose(Player p,int group,int slot){
     if(!h.builder(p))return;
     Hop.Run r=h.users.get(p);h.stand(r);r.collection=group;r.cursor=slot;
     r.edit=catalog[group][slot];r.rotation=0;r.quote=-1;r.sample.clear();
     h.bar(p);p.getInventory().setHeldItemSlot(0);
-    h.toast(p,h.caption(p,r.edit)+(painting(r.edit)?" • aim at a wall":" • aim to preview"));
+    p.sendMessage("§7Sneak + right-click the brush to choose another item. F to finish.");
+    hint(p,r);
+ }
+ void hint(Player p,Hop.Run r){
+    int slot=p.getInventory().getHeldItemSlot();
+    if(slot==1){h.toast(p,"Right-click: Remove  •  Sneak + right-click: Undo");return;}
+    if(slot!=0){h.toast(p,"1 Decorate  •  2 Remove  •  F Done");return;}
+    h.toast(p,painting(r.edit)?"Aim at wall • Right-click: Hang":"Right-click: Place  •  Left-click: Rotate 45°");
+ }
+ boolean rotate(Player p,Hop.Run r){
+    if(!r.flat||!h.builder(p)||r.edit<0||r.mirror||p.getInventory().getHeldItemSlot()!=0||h.t<r.delay)return false;
+    if(painting(r.edit)){h.toast(p,"Wall pieces face the wall");r.delay=h.t+3;return true;}
+    r.rotation=nextTurn(r.rotation);r.sample.clear();r.quote=-1;r.delay=h.t+3;
+    h.toast(p,"Rotated "+degrees(r.rotation)+"°");return true;
  }
  boolean tool(Player p,Hop.Run r){
     int slot=p.getInventory().getHeldItemSlot();
     if(h.t<r.delay)return true;
-    if(r.edit>=0&&h.builder(p)){
-        switch(slot){
-            case 0->{return false;}
-            case 1,2->choose(p,r.collection,cycle(r.cursor,slot==1?-1:1,catalog[r.collection].length));
-            case 3->{r.rotation=(r.rotation+1)%4;r.sample.clear();p.getInventory().setHeldItemSlot(0);}
-            case 4->{h.aimDecor(p,true);return true;}
-            case 5->undo(p);
-            case 6->menu(p);
-            case 8->done(p,r);
-            default->{}
-        }
-    }else if(slot==0&&h.builder(p))menu(p);
-    else if(slot==1&&h.builder(p)){h.aimDecor(p,true);return true;}
-    else if(slot==3&&h.builder(p))undo(p);
+    if(h.builder(p)){
+        if(slot==0){
+            if(r.edit>=0&&!p.isSneaking())return false;
+            menu(p);
+        }else if(slot==1){
+            r.sample.clear();r.quote=-1;
+            if(p.isSneaking()){undo(p);r.delay=h.t+3;}else h.aimDecor(p,true);
+            return true;
+        }else if(r.edit>=0)return true;
+        else if(slot==5)h.studio(p,true);
+        else if(slot==7)h.social(p);
+        else if(slot==8)h.lobby(p);
+        else return false;
+    }else if(r.edit>=0){done(p,r);return true;}
     else if(slot==5)h.studio(p,true);
-
     else if(slot==7)h.social(p);
     else if(slot==8)h.lobby(p);
     else return false;
@@ -140,7 +152,7 @@ final class Nest {
     if(!h.builder(p)||host==null||c==null||h.stat(host,"revision")!=c.revision){h.toast(p,"No recent edit to undo");return;}
     stopSource(host,c.id);h.put(host,"revision",c.revision+1);r.undo=null;
     h.put(host,"decor."+c.id,c.material);h.put(host,"turn."+c.id,c.turn);h.put(host,"water."+c.id,c.water);h.put(host,"off."+c.id,c.off);
-    h.refreshFlat(r);p.getInventory().setHeldItemSlot(r.edit<0?2:0);h.toast(p,"Edit undone • purchases stay unlocked");
+    h.refreshFlat(r);r.sample.clear();h.toast(p,"Edit undone");
  }
  // Swap two independent sets of flat configuration sections. Never copy
  // ownership, harvest counters, permissions or guest state with the furniture.
@@ -167,7 +179,7 @@ final class Nest {
             h.button(p,24,CHEST,"§6Swap with saved 3.5 layout",()->switchRoom(p,"before36"),"§7Stores current room in its place");
     }
     h.button(p,18,BRUSH,"§aFloor & wall finishes",()->finishes(p));
-    h.button(p,22,BOOK,"§bHow to decorate",()->h.roomGuide(p),"§fPick a design • right-click to place","§fUse shears to remove • clock to undo");
+    h.button(p,22,BOOK,"§bControls",()->h.roomGuide(p),"§fRight-click: place • Left-click: rotate","§fSneak + right-click brush: choose item","§fShears: remove • F: done");
     h.button(p,26,LIME_DYE,"§aDone",()->done(p,r));h.open(p);
  }
  void browse(Player p,int group){
@@ -177,7 +189,7 @@ final class Nest {
         int i=catalog[group][j],slot=j;
         String state=h.freePiece(p,i)?"§aReady to place":!available(p,i)?"§d"+source(i):"§eLevel "+required[i]+" • "+(cost[i]==0?"Free":cost[i]+" Acorns");
         h.button(p,1+j%7+9*(j/7),blocks[i],"§f"+furniture[i],()->choose(p,group,slot),
-            state,painting(i)?"§7Hang on an interior wall":rug(i)?"§7One click • "+(span(i,0,false)==1?"5 × 3":"5 × 1"):small(i)?"§7Floor or tabletop":"§7Select to preview • paid unlocks ask twice");
+            state,painting(i)?"§7Hang on an interior wall":rug(i)?"§7One click • "+(span(i,0,false)==1?"5 × 3":"5 × 1"):small(i)?"§7Floor or tabletop":"§7Click to select");
     }
     h.button(p,18,ARROW,"§fBack",()->menu(p));
     h.button(p,22,GOLD_NUGGET,"§6"+h.stat(p,"acorns")+" Acorns • Level "+Plaza.level(h.stat(p,"xp")),()->browse(p,group));h.open(p);
@@ -213,17 +225,36 @@ final class Nest {
  static boolean rug(int i){return i>=111&&i<=113|| i==85||i==86||i==2||i>=60&&i<=67;}
  static boolean small(int i){return toy(i)||i>=114&&!painting(i)|| i==95||i==96||i==77||i==79||i==68||i>=55&&i<=59;}
  static boolean surface(int i){return i==4||i==87||i==88||i>=28&&i<=37||i==41||i==42;}
- static int span(int i,int turn,boolean x){
-    boolean longAxis=x==((turn&1)==0);
-    if(rug(i))return longAxis?2:i==86||i==61?0:1;
-    return longAxis&&(i==84||i>=87&&i<=89)?1:0;
+ // Furniture is built around its center. Use oriented rectangles for diagonal
+ // placement, room edges, targeting and movement; retain the old cardinal sizes.
+ static double halfWidth(int i){return rug(i)?2.49:i==84||i>=87&&i<=89?1.49:.49;}
+ static double halfDepth(int i){return rug(i)&&i!=86&&i!=61?1.49:.49;}
+ static double cos(int turn){return Math.cos(Math.toRadians(degrees(turn)));}
+ static double sin(int turn){return Math.sin(Math.toRadians(degrees(turn)));}
+ static double reach(int i,int turn,boolean x){
+    double c=Math.abs(cos(turn)),s=Math.abs(sin(turn));
+    return x?halfWidth(i)*c+halfDepth(i)*s:halfWidth(i)*s+halfDepth(i)*c;
+ }
+ static int span(int i,int turn,boolean x){return Math.max(0,(int)Math.ceil(reach(i,turn,x)-.5-1e-8));}
+ static boolean contains(int i,int turn,double dx,double dz,double margin){
+    double c=cos(turn),s=sin(turn);
+    return Math.abs(dx*c+dz*s)<halfWidth(i)+margin&&Math.abs(-dx*s+dz*c)<halfDepth(i)+margin;
+ }
+ static boolean intersects(double ax,double az,int a,double bx,double bz,int b,double dx,double dz){
+    double c=cos(a),s=sin(a),e=cos(b),f=sin(b);
+    double dot=Math.abs(c*e+s*f),cross=Math.abs(c*f-s*e);
+    return Math.abs(dx*c+dz*s)<ax+bx*dot+bz*cross-1e-8
+        && Math.abs(-dx*s+dz*c)<az+bx*cross+bz*dot-1e-8
+        && Math.abs(dx*e+dz*f)<bx+ax*dot+az*cross-1e-8
+        && Math.abs(-dx*f+dz*e)<bz+ax*cross+az*dot-1e-8;
  }
  static boolean covers(int id,int i,int turn,int u,int v){
-    return Math.abs(id%20-8-u)<=span(i,turn,true)&&Math.abs(id%1000/20-v)<=span(i,turn,false);
+    return contains(i,turn,u-(id%20-8),v-id%1000/20,.001);
  }
  static boolean valid(int i,int turn,int u,int v){
-    int x=span(i,turn,true),z=span(i,turn,false);
-    return Math.abs(u)+x<=7&&v-z>=25&&v+z<=39&&(rug(i)||Math.abs(u)>x||v-z>28);
+    double x=reach(i,turn,true),z=reach(i,turn,false);
+    return Math.abs(u)+x<=7.5&&v-z>=24.5&&v+z<=39.5
+        &&(rug(i)||!intersects(halfWidth(i),halfDepth(i),turn,.49,1.99,0,-u,26.5-v));
  }
  int covering(Hop.Run r,int u,int v,boolean carpet,int skip){
     for(var e:r.decor.cells.entrySet()){
@@ -235,8 +266,12 @@ final class Nest {
     return -1;
  }
  boolean overlap(Hop.Run r,int i,int turn,int u,int v,boolean carpet){
-    int x=span(i,turn,true),z=span(i,turn,false);
-    for(int a=u-x;a<=u+x;a++)for(int b=v-z;b<=v+z;b++)if(covering(r,a,b,carpet,-1)>=0)return true;
+    for(var e:r.decor.cells.entrySet()){
+        int id=e.getKey();if(id>=4000)continue;
+        var piece=e.getValue();int n=piece.legacyMat?-1:index(piece.tile);
+        if(rug(n)!=carpet)continue;
+        if(intersects(halfWidth(i),halfDepth(i),turn,halfWidth(n),halfDepth(n),piece.turn,id%20-8-u,id%1000/20-v))return true;
+    }
     return false;
  }
  int wallId(Hop.Run r,Block b){
@@ -310,7 +345,7 @@ final class Nest {
  }
  void preview(Player p,Hop.Run r,Block b,boolean wall,int u,double rise){
     Location l=b.getLocation().add(.5,wall?0:1+rise,.5);Hop.Rig ghost=r.sample;
-    Material m=blocks[r.edit];l.setYaw(90*(r.side+r.rotation));
+    Material m=blocks[r.edit];l.setYaw(degrees(worldTurn(r.rotation,r.side)));
     int v=Wilds.rz(-r.side&3,b.getX(),b.getZ());
     if(wall){
         if(ghost.tile==m&&!ghost.parts.isEmpty()&&ghost.last!=null&&ghost.last.equals(l))return;
@@ -817,14 +852,14 @@ final class Nest {
     return true;
  }
  boolean blocked(Hop.Run r,Location from,double x,double z){
-    for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++){
-        int bx=(int)Math.floor(x)+dx,bz=(int)Math.floor(z)+dz;
-        if(Math.abs(x-bx-.5)>=.63||Math.abs(z-bz-.5)>=.63)continue;
-        if(Math.abs(from.getX()-bx-.5)<.63&&Math.abs(from.getZ()-bz-.5)<.63)continue;
-        int u=Wilds.rx(-r.side&3,bx,bz),v=Wilds.rz(-r.side&3,bx,bz);
-        if(Math.abs(u)>7||v<25||v>39)continue;
-        int base=covering(r,u,v,false,-1);
-        if(base>=0&&h.heightOf(r.decor.cells.get(base).tile)>.1)return true;
+    for(var e:r.decor.cells.entrySet()){
+        int id=e.getKey();if(id>=1000)continue;
+        var piece=e.getValue();if(piece.parts.isEmpty()||h.heightOf(piece.tile)<=.1)continue;
+        int i=piece.legacyMat?-1:index(piece.tile);if(rug(i))continue;
+        Location center=piece.parts.get(0).getLocation();
+        int turn=worldTurn(piece.turn,r.side);
+        if(contains(i,turn,x-center.getX(),z-center.getZ(),.14)
+            &&!contains(i,turn,from.getX()-center.getX(),from.getZ()-center.getZ(),.14))return true;
     }
     return false;
  }
@@ -947,3 +982,4 @@ final class Nest {
     return false;
  }
 }
+

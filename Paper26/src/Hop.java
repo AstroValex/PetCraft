@@ -620,7 +620,7 @@ public class Hop extends JavaPlugin implements Listener {
     festival.cancel(p);Run state=users.get(p);archive.clear(state);life.remove(state);landSurvey(p,state);adventure.clear(state);state.trip++;state.last=null;village.release(p,state);stand(state);p.setVelocity(new Vector());p.setFallDistance(0);detach(state);p.teleport(dest);
  }
  void exit(Player p){
-    Run r=users.get(p);plaza.close(r);p.closeInventory();r.mirror=false;r.grid=false;r.tryOn=-1;r.decor.clear();r.sample.clear();if(r.flat)nest.finish(p,true);r.undo=null;nest.depart(p,r);r.home=null;r.flat=false;
+    Run r=users.get(p);r.edit=-1;r.quote=-1;plaza.close(r);p.closeInventory();r.mirror=false;r.grid=false;r.tryOn=-1;r.decor.clear();r.sample.clear();if(r.flat)nest.finish(p,true);r.undo=null;nest.depart(p,r);r.home=null;r.flat=false;
     if(r.match!=null)r.match.leave(p);
  }
  void lobby(Player p){
@@ -643,7 +643,7 @@ public class Hop extends JavaPlugin implements Listener {
  }
  void roomGuide(Player p){
     p.sendMessage("§6Loft • §fSlot 3 is your empty paw. Right-click furniture to use it.");
-    if(builder(p))p.sendMessage("§a1 Catalogue • 2 Remove • 4 Undo. Choose a design, aim and right-click. In edit mode use 2/3 to browse, 4 to turn and 9 to finish.");
+    if(builder(p))p.sendMessage("§aBrush: right-click to place, left-click to rotate. Sneak + right-click to choose. Shears: remove. F: done.");
  }
  static int growth(int now,int start){return start<=0?0:Math.max(0,Math.min(2,(now-start)/300));}
  int nowSeconds(){return (int)(System.currentTimeMillis()/1000);}
@@ -672,7 +672,7 @@ public class Hop extends JavaPlugin implements Listener {
             l.setY(167+id/1000-4);
             nest.frame(cell,l,m,r.side,u,v);continue;
         }
-        l.add(0,rise,0);l.setYaw(90*(r.side+turn));furnish(cell,l,m);
+        l.add(0,rise,0);l.setYaw(Nest.degrees(Nest.worldTurn(turn,r.side)));furnish(cell,l,m);
     }
     for(int id:old)r.decor.cells.remove(id).clear();
  }
@@ -706,10 +706,13 @@ public class Hop extends JavaPlugin implements Listener {
         Location pos=cell.parts.get(0).getLocation();
         int kind=cell.legacyMat?-1:Nest.index(cell.tile);double height=heightOf(cell.tile);
         if(preview&&Nest.rug(kind))continue;
-        var box=org.bukkit.util.BoundingBox.of(pos.clone().add(0,height/2,0),
-            .49+Nest.span(kind,cell.turn+r.side,true),height/2,.49+Nest.span(kind,cell.turn+r.side,false));
-        var cross=box.rayTrace(eye.toVector(),dir,range);
-        if(cross!=null){range=cross.getHitPosition().distance(eye.toVector());selected=cell;hitId=entry.getKey();target=w.getBlockAt(pos.getBlockX(),165,pos.getBlockZ());}
+        double yaw=Math.toRadians(pos.getYaw());
+        Vector localEye=eye.toVector().subtract(pos.toVector()).rotateAroundY(yaw);
+        Vector localDir=dir.clone().rotateAroundY(yaw);
+        var box=org.bukkit.util.BoundingBox.of(new Vector(0,height/2,0),
+            Nest.halfWidth(kind),height/2,Nest.halfDepth(kind));
+        var cross=box.rayTrace(localEye,localDir,range);
+        if(cross!=null){range=cross.getHitPosition().distance(localEye);selected=cell;hitId=entry.getKey();target=w.getBlockAt(pos.getBlockX(),165,pos.getBlockZ());}
     }
     if(erase){
         if(!builder(p))return;
@@ -722,7 +725,7 @@ public class Hop extends JavaPlugin implements Listener {
         nest.remember(host,r,hitId);
         for(String key:List.of("decor.","turn.","water.","off."))put(host,key+hitId,null);
         nest.stopSource(host,hitId);r.sample.clear();r.delay=t+6;refreshFlat(r);
-        toast(p,"Removed • use the clock to undo");return;
+        toast(p,"Removed • Sneak + right-click to undo");return;
     }
     if(r.edit<0){
         if(selected==null&&target!=null){hitId=nest.wallCover(r,nest.wallId(r,target));selected=r.decor.cells.get(hitId);}
@@ -782,8 +785,7 @@ public class Hop extends JavaPlugin implements Listener {
             double top=rise+heightOf(blocks[i]);
             for(Player g:users.keySet())if(r.home.equals(users.get(g).home)){
                 var pos=g.getLocation();
-                if(Math.abs(pos.getX()-b.getX()-.5)<.68+Nest.span(i,r.rotation+r.side,true)&&
-                   Math.abs(pos.getZ()-b.getZ()-.5)<.68+Nest.span(i,r.rotation+r.side,false)&&pos.getY()<166+top)error="Someone is standing here";
+                if(Nest.contains(i,Nest.worldTurn(r.rotation,r.side),pos.getX()-b.getX()-.5,pos.getZ()-b.getZ()-.5,.19)&&pos.getY()<166+top)error="Someone is standing here";
             }
         }
     }
@@ -802,7 +804,7 @@ public class Hop extends JavaPlugin implements Listener {
     }
     nest.remember(host,r,id);r.quote=-1;r.sample.clear();put(host,"off."+id,null);put(host,"water."+id,null);put(host,"turn."+id,r.rotation);put(host,key,blocks[i].name());r.delay=t+5;
     for(Player guest:users.keySet())if(r.home.equals(users.get(guest).home))paint(guest);
-    toast(p,"Placed • 5 Remove • 6 Undo • 9 Finish");
+    toast(p,"Placed");
  }
  void begin(Player p,String title){
     Run r=users.get(p);r.panel=Bukkit.createInventory(null,27,"§3"+title);r.buttons.clear();
@@ -1552,8 +1554,8 @@ public class Hop extends JavaPlugin implements Listener {
             }
         }
         use(p);
-    }else if(e.getAction().name().startsWith("LEFT")&&r.flat&&r.edit>=0&&t>=r.delay){
-        r.rotation=(r.rotation+1)%4;r.sample.clear();r.delay=t+3;toast(p,"Turned • "+r.rotation*90+"°");
+    }else if(e.getAction().name().startsWith("LEFT")&&r.flat){
+        nest.rotate(p,r);
     }
  }
  @EventHandler public void tapCart(PlayerInteractAtEntityEvent e){
@@ -1773,8 +1775,9 @@ public class Hop extends JavaPlugin implements Listener {
         }
         if(!r.flat&&village.inside(l,-1)){lobby(p);continue;}
         if(r.flat&&t%20==0){
+            if(r.edit>=0&&!builder(p))nest.done(p,r);
             if(t%60==0)paint(p);
-            if(r.edit>=0&&(r.quote<0||t>r.quoteUntil))toast(p,caption(p,r.edit)+" • 1 Place • 2/3 Browse • 4 Turn • 9 Done");
+            if(r.edit>=0&&builder(p)&&(r.quote<0||t>r.quoteUntil)&&t>=r.delay)nest.hint(p,r);
         }
         if(r.mirror&&chosen(p)&&l.distanceSquared(r.anchor)>1){style(p,8);continue;}
         if(!p.isInvisible())p.setInvisible(true);
@@ -1884,3 +1887,4 @@ public class Hop extends JavaPlugin implements Listener {
     for(Player p:Bukkit.getOnlinePlayers())login(p);
  }
 }
+

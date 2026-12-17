@@ -1,29 +1,28 @@
-"""Build the 4.0.5 avatar polish against the actual Paper 26.3 runtime.
+"""Build the 4.0.6 room controls against the actual Paper 26.3 runtime.
 No live release files are changed until compilation and validation succeed.
 """
 import argparse, hashlib, json, os, re, shutil, subprocess, sys, tempfile, urllib.request, zipfile
 from pathlib import Path
-from pack_polish import run as polish
 
 ROOT=Path(__file__).resolve().parent
-BASE_RELEASE='404 4.0.4'
-VERSION='4.0.5'
+BASE_RELEASE='405 4.0.5'
+VERSION='4.0.6'
 def hashfile(path,alg='sha256'):return hashlib.new(alg,path.read_bytes()).hexdigest()
 def checked(args,**kw):subprocess.run([str(x) for x in args],check=True,**kw)
 def main():
     p=argparse.ArgumentParser();p.add_argument('--server-root',type=Path);p.add_argument('--download-paper',action='store_true');p.add_argument('--install',action='store_true');p.add_argument('--publish-files',action='store_true')
     a=p.parse_args()
     release=(ROOT/'release.txt').read_text().split()
-    assert ' '.join(release[:2])==BASE_RELEASE,'Expected the verified 4.0.4 release as build input'
+    assert ' '.join(release[:2])==BASE_RELEASE,'Expected the verified 4.0.5 release as build input'
     assert hashfile(ROOT/'PetCraft.jar')==release[2] and hashfile(ROOT/'Grove-26-402.zip')==release[3],'Release mismatch'
     javac=shutil.which('javac');java=shutil.which('java')
     if not javac or not java:raise SystemExit('Java 25 JDK with javac is required.')
-    with tempfile.TemporaryDirectory(prefix='petcraft405-') as td:
+    with tempfile.TemporaryDirectory(prefix='petcraft406-') as td:
         stage=Path(td);src=stage/'src';shutil.copytree(ROOT/'src',src)
         shutil.copy(ROOT/'sources.txt',stage/'sources.txt')
-        pack=stage/'Grove-26-402.zip';polish(ROOT/pack.name,pack,src/'Hop.java')
+        pack=stage/'Grove-26-402.zip';shutil.copy(ROOT/pack.name,pack)
         h=src/'Hop.java';h.write_text(re.sub(r'static final String PACK="[a-f0-9]{40}"',f'static final String PACK="{hashfile(pack,"sha1")}"',h.read_text(encoding='utf-8')),encoding='utf-8')
-        yml=stage/'plugin.yml';yml.write_text((ROOT/'plugin.yml').read_text().replace('version: 4.0.4','version: '+VERSION),encoding='utf-8')
+        yml=stage/'plugin.yml';yml.write_text((ROOT/'plugin.yml').read_text().replace('version: 4.0.5','version: '+VERSION),encoding='utf-8')
         if a.download_paper:
             request=urllib.request.Request('https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/277',headers={'User-Agent':'PetCraft build (https://github.com/AstroValex/PetCraft)'})
             with urllib.request.urlopen(request,timeout=60) as res:meta=json.load(res)
@@ -53,10 +52,10 @@ def main():
         with zipfile.ZipFile(jar) as z:
             assert z.testzip() is None and 'hop/Hop.class' in z.namelist() and 'hop/QuaternionCompat.class' in z.namelist()
             assert ('version: '+VERSION).encode() in z.read('plugin.yml')
-        for test in ('test_avatars.py','test_picker.py','test_rounds.py'):
+        for test in ('test_avatars.py','test_picker.py','test_rounds.py','test_room.py'):
             shutil.copy(ROOT/test,stage/test)
             checked([sys.executable,stage/test],cwd=stage)
-        manifest=f'405 {VERSION} {hashfile(jar)} {hashfile(pack)}\n'
+        manifest=f'406 {VERSION} {hashfile(jar)} {hashfile(pack)}\n'
         if a.publish_files:
             for file in (jar,pack,yml):shutil.copy(file,ROOT/file.name)
             shutil.copy(h,ROOT/'src'/'Hop.java')
@@ -70,3 +69,4 @@ def main():
             print('Local verified release cached. Start with your existing START.bat.')
         print(manifest.strip())
 if __name__=='__main__':main()
+

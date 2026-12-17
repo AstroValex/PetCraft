@@ -1,12 +1,13 @@
-name: Build and publish PetCraft 4.0.5
+name: Build and publish PetCraft 4.0.6
 on:
   push:
     branches: [main]
     paths:
       - 'Paper26/build_polish.py'
-      - 'Paper26/pack_polish.py'
       - 'Paper26/test_rounds.py'
       - 'Paper26/test_picker.py'
+      - 'Paper26/test_room.py'
+      - 'Paper26/src/Nest.java'
       - '.github/workflows/petcraft-polish.yml'
   workflow_dispatch:
 permissions:
@@ -24,12 +25,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      - name: Compile, refit pack and validate
+      - name: Compile and validate room controls
         run: python3 Paper26/build_polish.py --download-paper --publish-files
       - name: Publish verified assets atomically
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Paper26/PetCraft.jar Paper26/Grove-26-402.zip Paper26/plugin.yml Paper26/src/Hop.java Paper26/release.txt
-          git commit -m "Publish verified PetCraft 4.0.5 avatar polish"
+          git commit -m "Publish verified PetCraft 4.0.6 room controls"
           git push origin HEAD:main
+
