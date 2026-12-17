@@ -101,7 +101,7 @@ final class Village implements Listener {
         taps[i]=h.w.spawn(l.clone().add(0,-.56,.58),Interaction.class,e->{
             e.setInteractionWidth(3.25f);e.setInteractionHeight(1.7f);e.setPersistent(false);e.setResponsive(true);
         });h.props.add(taps[i]);
-        for(BlockDisplay d:rig.parts){d.setTeleportDuration(1);d.setViewRange(1.5f);h.props.add(d);}cabins.add(rig);
+        for(Display d:rig.parts){d.setTeleportDuration(1);d.setViewRange(1.5f);h.props.add(d);}cabins.add(rig);
     }
     spin();
  }
