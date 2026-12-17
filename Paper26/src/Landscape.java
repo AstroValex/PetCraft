@@ -233,12 +233,23 @@ final class Landscape {
         if(x%4==0)b(x,y-1,20,x%8==0?OCHRE_FROGLIGHT:PEARLESCENT_FROGLIGHT);
         if((x-48)%24==0)box(x,0,20,x,y,20,STRIPPED_DARK_OAK_LOG);
     }
+    // Striped hot-air balloons drifting high over the fair (decorative, tethered).
+    Material[][] stripes={{RED_WOOL,WHITE_WOOL},{LIGHT_BLUE_WOOL,YELLOW_WOOL},{PINK_WOOL,PURPLE_WOOL},{LIME_WOOL,ORANGE_WOOL}};
     for(int i=0;i<4;i++){
-        int x=52+i*21,y=12+i%3*4,z=32+i%2*5;
-        box(x,0,z,x,y,z,IRON_CHAIN);box(x-1,y,z-1,x+1,y+1,z+1,SPRUCE_PLANKS);
-        for(int d:new int[]{-1,1})b(x+d,y+2,z,SPRUCE_FENCE);
-        for(int n=0;n<=7;n++)disc(x,y+3+n,z,4-Math.abs(n-4)/2,new Material[]{PINK_WOOL,CYAN_WOOL,YELLOW_WOOL}[i%3]);
-        b(x,y-1,z,SHROOMLIGHT);
+        int x=56+i*19,y=26+i%2*6,z=-30+i%2*72;
+        box(x-1,y-6,z-1,x+1,y-5,z+1,SPRUCE_PLANKS);b(x,y-5,z,AIR);
+        for(int d:new int[]{-1,1})for(int f:new int[]{-1,1})box(x+d,y-4,z+f,x+d,y-1,z+f,IRON_CHAIN);
+        for(int j=0;j<=9;j++){
+            double r=j<2?1.5+j:j<7?3.6+.3*Math.sin((j-2)*.6):3.6-(j-6)*.8;
+            int rr=(int)Math.round(r);
+            for(int u=-rr;u<=rr;u++)for(int v=-rr;v<=rr;v++){
+                double dd=Math.hypot(u,v);
+                if(dd>r+.4||dd<r-1.1&&j>0&&j<9)continue;
+                int seg=(int)((Math.atan2(v,u)+Math.PI)/(Math.PI/4));
+                b(x+u,y+j,z+v,stripes[i][seg%2]);
+            }
+        }
+        b(x,y+10,z,GOLD_BLOCK);b(x,y-1,z,OCHRE_FROGLIGHT);
     }
  }
  void region(int i){
@@ -263,11 +274,17 @@ final class Landscape {
         if(i==3||i==4){
             for(int y=0;y<height;y++)disc(u,y,v,(height-y)/6,y>height-6?Wilds.crown[i]:i==4?PACKED_ICE:TUFF);
         }else{
+            height=10+Wilds.hash(u,v)%9;
             box(u-1,0,v-1,u+1,height,v+1,Wilds.bark[i]);
             if(i==1){b(u,3,v+2,BEE_NEST);b(u,4,v+2,OAK_LEAVES);}
-            for(int y=-3;y<=3;y++)disc(u,height+y,v,6-Math.abs(y),i==5?PURPLE_STAINED_GLASS:i==1&&y==0?HONEYCOMB_BLOCK:Wilds.crown[i]);
-            box(u+2,height-7,v,u+2,height-3,v,IRON_CHAIN);
-            b(u+2,height-8,v,i==1||i==2?SHROOMLIGHT:i==5?PEARLESCENT_FROGLIGHT:VERDANT_FROGLIGHT);
+            Material leaf=i==5?PALE_OAK_LEAVES:i==0?AZALEA_LEAVES:Wilds.crown[i];
+            Material alt=i==5?PURPLE_STAINED_GLASS:i==0?FLOWERING_AZALEA_LEAVES:i==1?OAK_LEAVES:i==6?PINK_PETALS:null;
+            if(i==6)alt=null;
+            blob(u,height+1,v,6.2,3.0,6.2,leaf,alt,u*13+v);
+            blob(u+2,height+3,v-1,3.6,1.8,3.6,leaf,alt,u*7+v);
+            if(i==2)for(int g=0;g<12;g++)b(u+(int)Math.round(Math.cos(g*.52)*4),height-1,v+(int)Math.round(Math.sin(g*.52)*4),SHROOMLIGHT);
+            box(u+3,height-5,v,u+3,height-2,v,IRON_CHAIN);
+            b(u+3,height-6,v,i==1||i==2?SHROOMLIGHT:i==5?PEARLESCENT_FROGLIGHT:VERDANT_FROGLIGHT);
         }
     }
     for(int k=0;k<18;k++){
@@ -281,28 +298,39 @@ final class Landscape {
         }
         if(i==0)tree(u,v);
         if(i==1){box(u,0,v,u,height,v,OAK_LOG);b(u+1,3,v,BEE_NEST);for(int n=-4;n<=4;n++)disc(u,height+n,v,5-Math.abs(n)/2,n==0?HONEY_BLOCK:HONEYCOMB_BLOCK);}
-        if(i==2){box(u,0,v,u,height,v,MUSHROOM_STEM);for(int j=0;j<4;j++)disc(u,height+j,v,6-j,j==3?SHROOMLIGHT:RED_MUSHROOM_BLOCK);}
+        if(i==2){box(u,0,v,u,height,v,MUSHROOM_STEM);blob(u,height+1,v,5,2.6,5,(u+v)%2==0?RED_MUSHROOM_BLOCK:BROWN_MUSHROOM_BLOCK,null,u+v);for(int g=0;g<10;g++)b(u+(int)Math.round(Math.cos(g*.63)*3),height,v+(int)Math.round(Math.sin(g*.63)*3),SHROOMLIGHT);}
         if(i==3||i==4)for(int y=0;y<height*2;y++)disc(u,y,v,Math.max(0,(height*2-y)/4),i==4?(y>height?SNOW_BLOCK:PACKED_ICE):(y>height?AMETHYST_BLOCK:DEEPSLATE));
-        if(i==5){box(u,0,v,u,height,v,WARPED_STEM);for(int y=-2;y<=2;y++)disc(u,height+y,v,6-Math.abs(y),PURPLE_STAINED_GLASS);b(u,height-3,v,PEARLESCENT_FROGLIGHT);}
+        if(i==5){box(u,0,v,u,height,v,WARPED_STEM);blob(u,height+1,v,4.6,2.2,4.6,PALE_OAK_LEAVES,PURPLE_STAINED_GLASS,u*3+v);b(u+2,height-2,v,IRON_CHAIN);b(u+2,height-3,v,PEARLESCENT_FROGLIGHT);}
         
     }
     disc(x,-1,z,4,POLISHED_ANDESITE);b(x,-1,z,OCHRE_FROGLIGHT);
  }
+ void blob(int x,int y,int z,double rx,double ry,double rz,Material m,Material alt,int seed){
+    int a=(int)Math.ceil(rx),c=(int)Math.ceil(ry),d=(int)Math.ceil(rz);
+    for(int i=-a;i<=a;i++)for(int j=-c;j<=c;j++)for(int k=-d;k<=d;k++){
+        double e=(i*i)/(rx*rx)+(j*j)/(ry*ry)+(k*k)/(rz*rz);
+        int hh=Wilds.hash(x+i+seed*7,(y+j)*31+z+k);
+        if(e>1.05||e>.72&&hh%5==0)continue;
+        b(x+i,y+j,z+k,alt!=null&&hh%7<2?alt:m);
+    }
+ }
+ /** Hub tree: a characterful oak with two limbs and a soft layered crown. Cherry or blossom variants by seed. */
  void tree(int x,int z){
-    int seed=Wilds.hash(x,z),height=9+seed%7;
-    box(x,-1,z,x,height,z,SPRUCE_LOG);
-    disc(x,height+2,z,4,CHERRY_LEAVES);disc(x,height+3,z,3,CHERRY_LEAVES);
-    for(int i=0;i<5;i++){
-        double angle=i*1.257+seed%13*.4;
-        int reach=3+(seed+i)%3,y=height+i%3-1;
-        int a=x,c=z;
-        for(int j=1;j<=reach;j++){
-            a=x+(int)Math.round(j*Math.cos(angle));c=z+(int)Math.round(j*Math.sin(angle));
-            box(a,y-reach+j-1,c,a,y-reach+j,c,SPRUCE_LOG);
-            if(j<=2)b(a,0,c,j==1?AZALEA_LEAVES:i%2==0?FLOWERING_AZALEA:FERN);
-        }
-        for(int n=-2;n<=2;n++)disc(a,y+n,c,4-Math.abs(n),seed%3==0?CHERRY_LEAVES:i%2==0?FLOWERING_AZALEA_LEAVES:OAK_LEAVES);
-        if(i==1||i==4){box(a,y-4,c,a,y-3,c,IRON_CHAIN);b(a,y-5,c,OCHRE_FROGLIGHT);}
+    int seed=Wilds.hash(x,z),height=7+seed%5,kind=seed%3;
+    Material log=kind==1?CHERRY_LOG:OAK_LOG,leaf=kind==1?CHERRY_LEAVES:OAK_LEAVES,alt=kind==0?FLOWERING_AZALEA_LEAVES:kind==2?AZALEA_LEAVES:null;
+    box(x,-1,z,x,height,z,log);
+    for(int i=0;i<2;i++){
+        double ang=seed%13*.48+i*Math.PI;
+        int ex=x+(int)Math.round(Math.cos(ang)*3),ez=z+(int)Math.round(Math.sin(ang)*3),ey=height-1-i;
+        b((x+ex)/2,ey-1,(z+ez)/2,log);b(ex,ey,ez,log);
+        blob(ex,ey+1,ez,2.4,1.5,2.4,leaf,alt,seed+i);
+    }
+    blob(x,height+1,z,3.4,2.1,3.4,leaf,alt,seed);
+    if(seed%4==0){b(x+2,height-2,z,IRON_CHAIN);b(x+2,height-3,z,LANTERN);}
+    for(int i=0;i<6;i++){
+        double ang=i*1.05+seed;
+        int fx=x+(int)Math.round(Math.cos(ang)*2.5),fz=z+(int)Math.round(Math.sin(ang)*2.5);
+        if((seed+i)%2==0)b(fx,0,fz,kind==1?PINK_PETALS:i%3==0?FERN:SHORT_GRASS);
     }
  }
  void bench(int x,int z){
@@ -322,7 +350,7 @@ final class Landscape {
     Material[] flowers={PINK_TULIP,ALLIUM,CORNFLOWER,AZURE_BLUET,OXEYE_DAISY,WHITE_TULIP,FERN,FLOWERING_AZALEA};
     for(int x=-76;x<=132;x++)for(int z=-70;z<=90;z++){
         double radius=Math.hypot(x,z);
-        if(radius<19||x>=-22&&x<=-17||z>18&&z<33&&x>=-14&&x<100||x>40&&z>-23&&z<=30||Math.abs(x)<6&&z>18||Math.abs(x)<40&&z>35)continue;
+        if(radius<19||x>=-22&&x<=-17||z>18&&z<33&&x>=-14&&x<100||x>40&&z>-30&&z<=48||Math.abs(x)<6&&z>18||Math.abs(x)<40&&z>35)continue;
         if(rng.nextInt(9)==0)b(x,0,z,flowers[rng.nextInt(flowers.length)]);
         if(radius>42&&(z<27||Math.abs(x)>58)&&rng.nextInt(190)==0)tree(x,z);
     }
@@ -1162,7 +1190,7 @@ final class Landscape {
     b(-38,1,43,LANTERN);box(-42,0,47,-40,0,47,CYAN_CARPET);
  }
  void build(){
-    boutique();sanctuary();
+    boutique();h.makeover.lobby();sanctuary();
     var ladder=(org.bukkit.block.data.Directional)LADDER.createBlockData();
     ladder.setFacing(org.bukkit.block.BlockFace.SOUTH);
     for(int y=100;y<=127;y++)h.w.getBlockAt(-4,y,12).setBlockData(ladder,false);

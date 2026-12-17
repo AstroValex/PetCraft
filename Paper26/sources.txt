@@ -20,3 +20,4 @@ src/Commons.java
 src/QuaternionCompat.java
 src/Wheel.java
 src/Creator.java
+src/Makeover.java

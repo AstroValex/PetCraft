@@ -160,6 +160,7 @@ class Rig:
         self.kind, self.boxes, self.a = kind, boxes, anchors
 
 def _leg(name, x, z, w, d, h, paint, pose_angle, top_y, foot=None):
+    if top_y - h < FOOT: h = max(.4, top_y - FOOT)
     b = box(name, (x, top_y - h, z), (w, h, d), paint)
     if pose_angle:
         b.rot = ('x', pose_angle, (x, top_y, z))

@@ -8,6 +8,9 @@ import static org.bukkit.Material.*;
 
 /** Pure, deterministic terrain. Generation never reads a live chunk or touches another chunk. */
 final class Wilds extends ChunkGenerator {
+ static final org.bukkit.block.data.BlockData VINE_TIP=org.bukkit.Bukkit.createBlockData("minecraft:cave_vines[berries=true]"),VINE_TIP_DARK=org.bukkit.Bukkit.createBlockData("minecraft:cave_vines[berries=false]"),
+    VINE_GLOW=org.bukkit.Bukkit.createBlockData("minecraft:cave_vines_plant[berries=true]"),VINE_PLAIN=org.bukkit.Bukkit.createBlockData("minecraft:cave_vines_plant[berries=false]"),
+    MOSS_TIP=org.bukkit.Bukkit.createBlockData("minecraft:pale_hanging_moss[tip=true]"),MOSS_HANG=org.bukkit.Bukkit.createBlockData("minecraft:pale_hanging_moss[tip=false]");
  static int rx(int s,int u,int v){return switch(s){case 1->-v;case 2->-u;case 3->v;default->u;};}
  static int rz(int s,int u,int v){return switch(s){case 1->u;case 2->-v;case 3->-u;default->v;};}
  static final int[] gateX={-10,-10,10,10},gateZ={8,-10,-10,2},starX={-10,10,-10},starZ={-10,-10,10};
@@ -264,35 +267,29 @@ final class Wilds extends ChunkGenerator {
             p.box(x,y+1,z,x+3,y+1,z,bark[k]);p.set(x,y+2,z,bark[k]);p.set(x+2,y+2,z,MOSS_CARPET);continue;
         }
         int h=9+n%13;
-        if(k!=3)p.box(x,y+1,z,x,y+h,z,bark[k]);
-        if(k==3){
-            h=4+n%10;
-            for(int arm=-1;arm<=1;arm++){
-                int tip=arm==0?h:3+(n/7)%5;
-                for(int j=0;j<tip;j++){
-                    int dx=arm*(2+j/3);
-                    p.disc(x+dx,y+1+j,z+arm,Math.min(2,(tip-j)/3),j<2?TUFF:j==tip-1?BUDDING_AMETHYST:j%4==2?PURPLE_STAINED_GLASS:AMETHYST_BLOCK);
+        switch(k){
+            case 0 -> ancient(p,x,y,z,n);
+            case 1 -> {if(n%3==0)flower(p,x,y,z,n);else honey(p,x,y,z,n);}
+            case 2 -> mushroom(p,x,y,z,n);
+            case 4 -> {if(n%4==0)iceSpike(p,x,y,z,n);else spruce(p,x,y,z,n);}
+            case 5 -> moonTree(p,x,y,z,n);
+            case 6 -> blossom(p,x,y,z,n);
+            default -> {
+                h=4+n%10;
+                for(int arm=-1;arm<=1;arm++){
+                    int tip=arm==0?h:3+(n/7)%5;
+                    for(int j=0;j<tip;j++){
+                        int dx=arm*(2+j/3);
+                        p.disc(x+dx,y+1+j,z+arm,Math.min(2,(tip-j)/3),j<2?TUFF:j==tip-1?BUDDING_AMETHYST:j%4==2?PURPLE_STAINED_GLASS:AMETHYST_BLOCK);
+                    }
+                    p.set(x+arm*(2+(tip-1)/3),y+1+tip,z+arm,arm==0?PEARLESCENT_FROGLIGHT:AMETHYST_CLUSTER);
+                }
+                for(int u=-4;u<=4;u++)for(int v=-4;v<=4;v++){
+                    if(u*u+v*v>17)continue;
+                    int floorY=height(x+u,z+v);
+                    if(floorY<y&&u*u+v*v<=10)p.box(x+u,floorY+1,z+v,x+u,y,z+v,DEEPSLATE);
                 }
             }
-            for(int u=-4;u<=4;u++)for(int v=-4;v<=4;v++){
-                if(u*u+v*v>17)continue;
-                int floorY=height(x+u,z+v);
-                if(floorY<y&&u*u+v*v<=10)p.box(x+u,floorY+1,z+v,x+u,y,z+v,DEEPSLATE);
-            }
-        }else if(k==4){
-            for(int j=0;j<9;j++){
-                int rad=4-j/2;
-                p.disc(x,y+h-6+j,z,rad,SPRUCE_LEAVES);
-                if(j%2==1)p.disc(x,y+h-5+j,z,rad,SNOW);
-            }
-            p.set(x,y+h+3,z,SNOW_BLOCK);
-        }else{
-            for(int j=-2;j<=2;j++)p.disc(x,y+h+j,z,5-Math.abs(j),crown[k]);
-            if(k==1){
-                p.box(x+1,y+h-5,z,x+2,y+h-3,z+1,HONEYCOMB_BLOCK);
-                p.set(x-1,y+3,z,BEE_NEST);p.set(x-1,y+4,z,HONEYCOMB_BLOCK);
-            }
-            if(k==5||n%3==0){p.set(x+2,y+h-3,z,IRON_CHAIN);p.set(x+2,y+h-4,z,k==5?PEARLESCENT_FROGLIGHT:SHROOMLIGHT);}
         }
     }
     for(int a=cell(x0-18);a<=cell(x0+33);a++)for(int b=cell(z0-18);b<=cell(z0+33);b++)
@@ -322,6 +319,121 @@ final class Wilds extends ChunkGenerator {
     var detail=drawings.get(key(cx,cz));
     if(detail!=null)for(Tile q:detail)data.setBlock(q.x,q.y,q.z,q.m);
  }
+
+ // ------------------------------------------------------------------ biome trees (radius <= 6 for seams)
+ /** Whispering Woods: a thick, ancient tree with limbs, a layered azalea canopy and glow-berry vines. */
+ static void ancient(Paint p,int x,int y,int z,int n){
+    int h=10+n%7;
+    p.box(x,y+1,z,x+1,y+h,z+1,DARK_OAK_LOG);
+    for(int[] r:new int[][]{{-1,0},{2,1},{0,-1},{1,2}})p.set(x+r[0],y+1,z+r[1],DARK_OAK_WOOD);
+    int[][] limbs={{-1,-1},{2,-1},{-1,2},{2,2}};
+    for(int i=0;i<4;i++){
+        if((n>>i)%3==0)continue;
+        int lx=x+limbs[i][0],lz=z+limbs[i][1],ly=y+h-3+i%2;
+        int ex=lx+(limbs[i][0]<0?-2:2),ez=lz+(limbs[i][1]<0?-2:2);
+        p.set(lx,ly,lz,DARK_OAK_WOOD);p.set((lx+ex)/2,ly+1,(lz+ez)/2,DARK_OAK_WOOD);
+        p.blob(ex,ly+2,ez,2.6,1.7,2.6,AZALEA_LEAVES,FLOWERING_AZALEA_LEAVES,n+i);
+        for(int v=0;v<3;v++)p.hang(ex-1+v,ly,ez+(v%2==0?2:-2),2+(n+v)%3,(n+v)%2==0);
+    }
+    p.blob(x,y+h+1,z,4.2,2.4,4.2,FLOWERING_AZALEA_LEAVES,AZALEA_LEAVES,n);
+    p.blob(x+1,y+h+3,z+1,2.6,1.6,2.6,AZALEA_LEAVES,FLOWERING_AZALEA_LEAVES,n+5);
+    for(int v=-3;v<=3;v+=2)p.hang(x+v,y+h-1,z+(v==-1||v==1?4:-3),2+(n>>v+3)%4,true);
+    for(int u=-2;u<=3;u++)for(int w=-2;w<=3;w++)if(p.at(x+u,y+1,z+w)==AIR&&(u+w+n)%3==0)p.set(x+u,y+1,z+w,MOSS_CARPET);
+ }
+ /** Honeyveil: oak with a honey canopy, bee nest and honey drips. */
+ static void honey(Paint p,int x,int y,int z,int n){
+    int h=8+n%6;
+    p.box(x,y+1,z,x,y+h,z,OAK_LOG);p.set(x+1,y+h-3,z,OAK_LOG);p.set(x-1,y+h-2,z,OAK_LOG);
+    p.blob(x,y+h+1,z,3.8,2.2,3.8,OAK_LEAVES,HONEYCOMB_BLOCK,n);
+    p.blob(x+(n%3-1)*2,y+h+3,z+(n/3%3-1)*2,2.4,1.5,2.4,OAK_LEAVES,FLOWERING_AZALEA_LEAVES,n+3);
+    p.set(x,y+h-3,z-1,BEE_NEST);
+    for(int i=0;i<4;i++){int u=x+(i%2==0?-2:2),w=z+(i<2?-2:2);p.set(u,y+h-1,w,HONEY_BLOCK);if((n+i)%2==0)p.set(u,y+h-2,w,HONEY_BLOCK);}
+ }
+ /** Honeyveil: a giant sunflower with a glowing heart. */
+ static void flower(Paint p,int x,int y,int z,int n){
+    int h=7+n%6;
+    p.box(x,y+1,z,x,y+h,z,BAMBOO_BLOCK);
+    p.blob(x+1,y+h/2,z,1.6,.8,1.6,AZALEA_LEAVES,null,n);p.blob(x-1,y+h/2+2,z,1.4,.7,1.4,AZALEA_LEAVES,null,n+1);
+    for(int u=-4;u<=4;u++)for(int w=-4;w<=4;w++){
+        double d=Math.hypot(u,w);
+        if(d<=1.5)p.set(x+u,y+h+1,z+w,d<.8?OCHRE_FROGLIGHT:BROWN_MUSHROOM_BLOCK);
+        else if(d<=3.6)p.set(x+u,y+h+1,z+w,(int)((Math.atan2(w,u)+Math.PI)*8/Math.PI)%2==0?YELLOW_WOOL:HONEYCOMB_BLOCK);
+        else if(d<=4.3&&(int)((Math.atan2(w,u)+Math.PI)*8/Math.PI)%2==0)p.set(x+u,y+h,z+w,YELLOW_WOOL);
+    }
+ }
+ /** Mushroom Glen: tall domed mushrooms (red, brown or glowing teal) with lit gills. */
+ static void mushroom(Paint p,int x,int y,int z,int n){
+    int h=7+n%8,kind=n%3;
+    int lean=(n/5)%3-1;
+    for(int j=1;j<=h;j++)p.set(x+(j>h/2?lean:0),y+j,z,MUSHROOM_STEM);
+    int cx=x+lean,cy=y+h;
+    Material cap=kind==0?RED_MUSHROOM_BLOCK:kind==1?BROWN_MUSHROOM_BLOCK:WARPED_WART_BLOCK;
+    if(kind==1){
+        p.disc(cx,cy+1,z,5,cap);p.disc(cx,cy+2,z,3,cap);
+        for(int i=0;i<8;i++){double a=i*Math.PI/4;p.set(cx+(int)Math.round(Math.cos(a)*3),cy,z+(int)Math.round(Math.sin(a)*3),SHROOMLIGHT);}
+    }else{
+        p.blob(cx,cy+1,z,4.4,3.2,4.4,cap,kind==2?SEA_LANTERN:null,n);
+        for(int u=-5;u<=5;u++)for(int w=-5;w<=5;w++)for(int j=-3;j<=0;j++){
+            double d=Math.hypot(u,w);
+            if(d<3.3&&j>=-3)p.set(cx+u,cy+1+j,z+w,j==0&&d<1?MUSHROOM_STEM:AIR);
+        }
+        for(int i=0;i<10;i++){double a=i*Math.PI/5;p.set(cx+(int)Math.round(Math.cos(a)*3),cy+1,z+(int)Math.round(Math.sin(a)*3),kind==2?VERDANT_FROGLIGHT:SHROOMLIGHT);}
+        if(kind==2)for(int i=0;i<4;i++)p.hang(cx+(i<2?-3:3),cy,z+(i%2==0?-1:1),2+(n+i)%2,true);
+    }
+ }
+ /** Frostpeak: a layered snowy spruce. */
+ static void spruce(Paint p,int x,int y,int z,int n){
+    int h=12+n%8;
+    p.box(x,y+1,z,x,y+h,z,SPRUCE_LOG);
+    for(int j=0;j<h-2;j++){
+        int t=h-j,r=Math.min(4,1+t/3)-(j%2);
+        if(r<=0||j<3)continue;
+        p.disc(x,y+j,z,r,SPRUCE_LEAVES);
+        if(j%2==1)p.disc(x,y+j+1,z,Math.max(0,r-1),SNOW);
+    }
+    p.set(x,y+h,z,SPRUCE_LEAVES);p.set(x,y+h+1,z,SNOW);
+ }
+ /** Frostpeak: a glassy ice spike. */
+ static void iceSpike(Paint p,int x,int y,int z,int n){
+    int h=9+n%9;
+    for(int j=0;j<h;j++){
+        int r=Math.max(0,(h-j)/4);
+        p.disc(x,y+1+j,z,r,j%5==2?BLUE_ICE:PACKED_ICE);
+    }
+    p.set(x,y+h+1,z,BLUE_ICE);
+ }
+ /** Moonfall: a spiralling warped trunk under a pale, moonlit canopy with hanging moss and lantern moons. */
+ static void moonTree(Paint p,int x,int y,int z,int n){
+    int h=10+n%7;
+    for(int j=1;j<=h;j++){
+        double a=j*.55+n;int ox=(int)Math.round(Math.cos(a)*.9),oz=(int)Math.round(Math.sin(a)*.9);
+        p.set(x+ox,y+j,z+oz,WARPED_STEM);
+    }
+    p.blob(x,y+h+1,z,4.5,2.3,4.5,PALE_OAK_LEAVES,PURPLE_STAINED_GLASS,n);
+    p.blob(x-1,y+h+3,z+1,2.6,1.4,2.6,PALE_OAK_LEAVES,null,n+2);
+    for(int i=0;i<6;i++){
+        int u=x+(int)Math.round(Math.cos(i*1.05+n)*3.4),w=z+(int)Math.round(Math.sin(i*1.05+n)*3.4);
+        int len=2+(n+i)%4;
+        for(int k=0;k<len;k++){if(p.at(u,y+h-k,w)!=AIR)break;p.put(u,y+h-k,w,k==len-1?MOSS_TIP:MOSS_HANG);}
+    }
+    p.set(x+3,y+h-1,z,IRON_CHAIN);p.set(x+3,y+h-2,z,PEARLESCENT_FROGLIGHT);
+    p.set(x-3,y+h,z-1,IRON_CHAIN);p.set(x-3,y+h-1,z-1,PEARLESCENT_FROGLIGHT);
+ }
+ /** Lilywater: a cherry blossom with a wide umbrella canopy and petals underfoot. */
+ static void blossom(Paint p,int x,int y,int z,int n){
+    int h=6+n%4,dir=n%4;
+    int[] d={1,0,-1,0,0,1,0,-1};
+    p.box(x,y+1,z,x,y+h,z,CHERRY_LOG);
+    int bx=x+d[dir*2]*2,bz=z+d[dir*2+1]*2;
+    p.set(x+d[dir*2],y+h-1,z+d[dir*2+1],CHERRY_WOOD);p.set(bx,y+h,bz,CHERRY_WOOD);
+    p.blob(x,y+h+1,z,4.6,1.7,4.6,CHERRY_LEAVES,null,n);
+    p.blob(bx,y+h+2,bz,2.8,1.3,2.8,CHERRY_LEAVES,null,n+1);
+    for(int i=0;i<10;i++){
+        double a=i*Math.PI/5;int u=x+(int)Math.round(Math.cos(a)*4.4),w=z+(int)Math.round(Math.sin(a)*4.4);
+        if((n+i)%2==0&&p.at(u,y+h,w)==AIR)p.set(u,y+h,w,CHERRY_LEAVES);
+    }
+    for(int u=-4;u<=4;u++)for(int w=-4;w<=4;w++)if(p.at(x+u,y+1,z+w)==AIR&&hash(x+u,z+w)%3==0&&u*u+w*w<=16)p.set(x+u,y+1,z+w,PINK_PETALS);
+ }
  static class Paint {
     final ChunkData data; final int ox,oz;
     Paint(ChunkData d,int x,int z){data=d;ox=x;oz=z;}
@@ -333,6 +445,24 @@ final class Wilds extends ChunkGenerator {
     void disc(int x,int y,int z,int r,Material m){
         for(int i=Math.max(-r,ox-x);i<=Math.min(r,ox+15-x);i++)for(int j=Math.max(-r,oz-z);j<=Math.min(r,oz+15-z);j++)
             if(i*i+j*j<=r*r+1)set(x+i,y,z+j,m);
+    }
+    void put(int x,int y,int z,org.bukkit.block.data.BlockData d){if((x-ox>>>4)==0&&(z-oz>>>4)==0)data.setBlock(x-ox,y,z-oz,d);}
+    Material at(int x,int y,int z){return (x-ox>>>4)==0&&(z-oz>>>4)==0?data.getType(x-ox,y,z-oz):AIR;}
+    /** Ellipsoid with a ragged, hand-placed looking edge. alt replaces some blocks for texture. */
+    void blob(int x,int y,int z,double rx,double ry,double rz,Material m,Material alt,int seed){
+        int a=(int)Math.ceil(rx),b=(int)Math.ceil(ry),c=(int)Math.ceil(rz);
+        for(int i=-a;i<=a;i++)for(int j=-b;j<=b;j++)for(int k=-c;k<=c;k++){
+            double d=(i*i)/(rx*rx)+(j*j)/(ry*ry)+(k*k)/(rz*rz);
+            int hh=hash(x+i+seed*7,(y+j)*31+z+k);
+            if(d>1.05||d>.72&&hh%5==0)continue;
+            set(x+i,y+j,z+k,alt!=null&&hh%7<2?alt:m);
+        }
+    }
+    void hang(int x,int y,int z,int len,boolean glow){
+        for(int k=0;k<len;k++){
+            if(at(x,y-k,z)!=AIR)return;
+            put(x,y-k,z,k==len-1?(glow?VINE_TIP:VINE_TIP_DARK):(glow&&k%2==0?VINE_GLOW:VINE_PLAIN));
+        }
     }
     void relic(int x,int z,int type){
         if(x<ox-16||x>ox+31||z<oz-16||z>oz+31)return;

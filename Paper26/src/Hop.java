@@ -60,6 +60,7 @@ public class Hop extends JavaPlugin implements Listener {
  Festival festival=new Festival(this);
  Archive archive=new Archive(this);
  Wheel wheel=new Wheel(this);
+ Makeover makeover=new Makeover(this);
  Creator creator=new Creator(this);
  class Run {
     int pickerTicket,spinStart=-1;
@@ -369,7 +370,7 @@ public class Hop extends JavaPlugin implements Listener {
     }
     if(r.mob!=null){r.mob.teleport(pose);face(r.mob,pose.getYaw());}
  }
- static final String PACK="6077f8dce7c4ccd8b0b0ed9be95daf9a59f87914";
+ static final String PACK="b9b3b6f9f306f88a41cd7ddd866529ce1d89705e";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
  final Set<UUID> dressed=new HashSet<>();
  void welcomePack(Player p){
@@ -1751,7 +1752,7 @@ public class Hop extends JavaPlugin implements Listener {
  void tick(){
     t++;if(t%100==0&&dirty){saveConfig();dirty=false;}
     if(t%2==0)arcade.tick();
-    village.tick();commons.tick();watch.tick();nest.music();
+    village.tick();commons.tick();watch.tick();nest.music();makeover.spin();
     for(Player p:new ArrayList<>(users.keySet())){
         Run r=users.get(p);Location l=p.getLocation();
         int food=meter(r.ready-t,r.recharge);
@@ -1790,7 +1791,7 @@ public class Hop extends JavaPlugin implements Listener {
         if(r.flat&&builder(p)&&r.seat==null&&r.edit>=0&&p.getInventory().getHeldItemSlot()==0&&t%4==0)aimDecor(p,false,true);
         if(t%5==0)life.tick(p,r);
         if(r.flat&&t%8==0)nest.swim(r);
-        plaza.tick(p,r);if(r.wheel!=null)wheel.tick(p,r);
+        plaza.tick(p,r);if(r.wheel!=null)wheel.tick(p,r);makeover.ambience(p,r);
         if(t%10==0&&r.ride<0&&r.match==null&&r.home==null&&!r.mirror&&chosen(p)&&!festival.active.containsKey(p)&&!festival.vault.contains(p))explore(p,r,l);
         if(t%3==0&&r.hunt!=null||t%20==0)archive.tick(p,r);
         festival.tick(p,r,l);
@@ -1858,7 +1859,7 @@ public class Hop extends JavaPlugin implements Listener {
     if(!getConfig().contains("player-limit")){getConfig().set("player-limit",0);saveConfig();}
     watch.until=getConfig().getLong("sillyUntil",0);
     Wilds wild=new Wilds();land.prepare(wild);
-    w=new WorldCreator("heartwood_sky11").generator(wild).biomeProvider(new SkyColors()).generateStructures(false).createWorld();
+    w=new WorldCreator("heartwood_sky12").generator(wild).biomeProvider(new SkyColors()).generateStructures(false).createWorld();
     getCommand("room").setExecutor(commons);chart=new IslandChart(this);w.setSpawnLocation(0,100,6);
     w.setGameRule(GameRule.DO_FIRE_TICK,false);
     w.setGameRule(GameRule.DO_MOB_LOOT,false);
@@ -1876,7 +1877,7 @@ public class Hop extends JavaPlugin implements Listener {
     initCarry();
     w.addPluginChunkTicket(0,2,this);
     for(int i=-2;i<=7;i++)for(int j=0;j<=1;j++)w.addPluginChunkTicket(i,j,this);
-    land.build();festival.start();life.build();arcade.setup();village.start();plaza.start();Bukkit.getPluginManager().registerEvents(plaza,this);
+    land.build();festival.start();life.build();arcade.setup();village.start();plaza.start();makeover.decor();makeover.carousel();Bukkit.getPluginManager().registerEvents(plaza,this);
     Bukkit.getPluginManager().registerEvents(village,this);
     Bukkit.getPluginManager().registerEvents(this,this);Bukkit.getScheduler().runTaskTimer(this,this::tick,1,1);
 

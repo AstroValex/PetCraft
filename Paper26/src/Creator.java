@@ -43,23 +43,23 @@ final class Creator {
     h.plaza.labelAt(p,r,0,1.92,2.3,"§6§lCHOOSE YOUR ANIMAL");
     var name=h.plaza.labelAt(p,r,0,1.58,2.2,"§f§l"+nice(r.kind)+"\n§b"+BLURB[k]);
     var tr=name.getTransformation();tr.getScale().set(.62f);name.setTransformation(tr);
-    h.plaza.control(p,r,70,1.05,1.05,"§e◀");
-    h.plaza.control(p,r,71,-1.05,1.05,"§e▶");
-    // all seven animals as little cards along the bottom
+    h.plaza.control(p,r,70,.78,1.5,"§e§l◀");
+    h.plaza.control(p,r,71,-.78,1.5,"§e§l▶");
+    // all seven animals as little cards along the bottom, in front of the big preview
     for(int i=0;i<Hop.pets.length;i++){
-        double x=1.5-i*.5;
-        mini(p,r,x,.05,i,i==k);
-        h.plaza.control(p,r,50+i,x,.0,(i==k?"§a▶ ":"§7")+nice(Hop.pets[i]));
+        double x=1.35-i*.45;
+        mini(p,r,x,.02,i,i==k);
+        h.plaza.control(p,r,50+i,x,.4,(i==k?"§a":"§7")+nice(Hop.pets[i]));
     }
-    // colour swatches
+    // colour swatches stacked on the left
     for(int i=0;i<labels.length;i++){
-        double x=(labels.length-1)*.21-i*.42;
-        swatch(p,r,x,.55,SWATCH[k][i],i==r.preview);
-        h.plaza.control(p,r,60+i,x,.42,(i==r.preview?"§a✓ ":"§f")+labels[i]);
+        double y=1.22-i*.25;
+        swatch(p,r,1.28,y-.08,SWATCH[k][i],i==r.preview);
+        h.plaza.control(p,r,60+i,1.72,y-.04,(i==r.preview?"§a✓ ":"§f")+labels[i]);
     }
-    h.plaza.control(p,r,72,1.55,.6,"§b⟳ Turn");
-    h.plaza.control(p,r,73,-1.55,.6,r.confirmBuy?"§a§l✓ Tap again":"§a§lConfirm");
-    if(r.confirmBuy)h.plaza.labelAt(p,r,-1.55,.32,1.74,"§cYour animal is permanent");
+    h.plaza.control(p,r,72,-1.45,1.1,"§b⟳ Turn");
+    h.plaza.control(p,r,73,-1.45,.7,r.confirmBuy?"§a§l✓ Tap again":"§a§lConfirm");
+    if(r.confirmBuy)h.plaza.labelAt(p,r,-1.45,.45,1.74,"§cYour animal is permanent");
  }
  static String nice(String kind){return kind.charAt(0)+kind.substring(1).toLowerCase(Locale.ROOT);}
  void mini(Player p,Hop.Run r,double x,double y,int i,boolean selected){
@@ -71,9 +71,9 @@ final class Creator {
         it.setItemMeta(meta);
     }
     final ItemStack stack=it;
-    ItemDisplay d=h.w.spawn(h.at(x,126+y+.18,2.25),ItemDisplay.class,e->{e.setVisibleByDefault(false);e.setPersistent(false);});
+    ItemDisplay d=h.w.spawn(h.at(x,126+y,1.62),ItemDisplay.class,e->{e.setVisibleByDefault(false);e.setPersistent(false);});
     d.setItemStack(stack);d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
-    var tr=d.getTransformation();float s=selected?.46f:.36f;tr.getScale().set(s);
+    var tr=d.getTransformation();float s=selected?.40f:.30f;tr.getScale().set(s);
     tr.getLeftRotation().rotationY((float)Math.toRadians(selected?20:0));
     d.setTransformation(tr);d.setBrightness(new Display.Brightness(15,15));d.setGlowing(selected);
     if(selected)d.setGlowColorOverride(Color.fromRGB(0x9fffa0));
@@ -84,9 +84,9 @@ final class Creator {
     meta.setItemModel(new NamespacedKey("petcraft","swatch"));
     var data=meta.getCustomModelDataComponent();data.setColors(List.of(Color.fromRGB(rgb)));data.setStrings(List.of(selected?"on":"off"));meta.setCustomModelDataComponent(data);
     it.setItemMeta(meta);
-    ItemDisplay d=h.w.spawn(h.at(x,126+y+.12,2.24),ItemDisplay.class,e->{e.setVisibleByDefault(false);e.setPersistent(false);});
+    ItemDisplay d=h.w.spawn(h.at(x,126+y,1.9),ItemDisplay.class,e->{e.setVisibleByDefault(false);e.setPersistent(false);});
     d.setItemStack(it);d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
-    var tr=d.getTransformation();tr.getScale().set(selected?.52f:.42f);d.setTransformation(tr);
+    var tr=d.getTransformation();tr.getScale().set(selected?.42f:.32f);d.setTransformation(tr);
     d.setBrightness(new Display.Brightness(15,15));
     r.studio.add(d);p.showEntity(h,d);
  }

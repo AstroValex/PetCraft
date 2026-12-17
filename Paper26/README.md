@@ -1,4 +1,20 @@
-# PetCraft 4.0.4 for Paper 26.3
+# PetCraft 4.1.0 for Paper 26.3
+
+## What's new in 4.1.0
+- **Handmade animals**: all seven animals rebuilt with painted fur, faces, ears and tails (33 colours, 7 poses).
+- **Fitted wardrobe**: 111 pieces (30 new). Each piece is fitted to every species: hats sit between the ears, glasses on the eye line, coats wrap the body, wings root at the shoulders, charms hang from a collar under the chin.
+- **Real furniture**: all 128 home pieces are single textured models (no more stacked blocks). The TV plays an animated nature channel.
+- **Travel wheel**: right-click the compass for a radial wheel. Look at a destination and click. Arcade and Discoveries open sub-wheels.
+- **Character creator**: new players pick their animal and colour in the fitting room with a big live preview.
+- **Heartwood Hall**: the lobby inside the Great Tree is rebuilt (heart fountain, lantern chandelier, Maple's Wardrobe with mannequins, Daily Bunny, reading nook, café).
+- **Fairground**: plush carousel, striped hot-air balloons, clear paths.
+- **Biomes**: every grove has its own trees (ancient azaleas, giant sunflowers, glowing mushrooms, snowy spruces and ice spikes, pale moon trees, cherry blossoms) plus ambient particles.
+- The island generates in a fresh world folder, `heartwood_sky12`.
+
+Art lives in `art/` (Python). `python3 art/build_pack.py OUT.zip` regenerates the pack; `python3 build_release.py --server-root <Local-26.3> --publish-files` builds and verifies a release.
+
+---
+
 
 Stop the server. Extract PetCraft-Update.zip beside paper.jar or paper-26.3-277.jar, replacing START.bat, Local26.java and Local26.class. Keep Local-26.3 intact. Run START.bat with Java 25. This Windows launcher uses curl to fetch executable plugin updates and the paired pack from AstroValex/PetCraft main. Use only if you trust this repository. The first launch requires internet. Files are SHA-256 checked against release.txt and cached. Recognized plugin upgrades back up the previous JAR in Local-26.3/backups. Back up worlds separately.
 

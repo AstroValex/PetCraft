@@ -21,9 +21,7 @@ final class Plaza implements Listener {
     for(int sign:new int[]{-1,1}){
         for(int x=5;x<=8;x++){
             if(sign>0)h.block(x,4,-2,x%2==0?WHITE_WOOL:trim);
-            h.block(sign*x,7,0,leaf);
         }
-        for(int x:new int[]{3,8})for(int z:new int[]{-3,3})h.block(sign*x,3,z,lamp);
         for(int u=-2;u<=2;u++)h.block(sign*10+u,9,19,u%2==0?trim:leaf);
         for(int j=-30;j<=30;j++)for(int z=25;z<=29;z++)
             if((j/3)%2!=0)h.block(-64+j,10,sign*z,z==25?trim:j<0?RED_WOOL:BLUE_WOOL);
@@ -52,12 +50,6 @@ final class Plaza implements Listener {
     hosts.put(host,true);h.props.add(host);
     host.setCustomName("§6Maple • right-click");host.setCustomNameVisible(false);host.setRotation(0,0);
     h.sign(7,3,-4,"§dMaple • Shop");
-    for(int x:new int[]{6,7}){
-        ArmorStand a=h.actor(h.at(x,1,-4),ArmorStand.class,.86);a.setBasePlate(false);a.setArms(true);
-        a.getEquipment().setHelmet(new org.bukkit.inventory.ItemStack(x==6?GOLDEN_HELMET:LEATHER_HELMET));
-        a.getEquipment().setChestplate(new org.bukkit.inventory.ItemStack(x==6?ELYTRA:LEATHER_CHESTPLATE));
-        h.props.add(a);hosts.put(a,true);
-    }
  }
  void burst(Location l){
     int seed=h.t/9;
@@ -69,7 +61,7 @@ final class Plaza implements Listener {
     }
     h.w.spawnParticle(Particle.FIREWORK,l,65,.2,.2,.2,.18);
  }
- static int unlock(int n){if(n>80)return 1+Hop.prices[n]/40;return n>=60?new int[]{1,2,4,6}[n%4]:n<24?1:new int[]{2,5,10,18}[n%4];}
+ static int unlock(int n){if(n>80)return 2+n%5;return n>=60?new int[]{1,2,4,6}[n%4]:n<24?1:new int[]{2,5,10,18}[n%4];}
  static String rarity(int n){
     if(n>110)return "§fClassic";
     if(n>80)return new String[]{"§aUncommon","§bRare","§dEpic","§6Legendary"}[Math.min(3,Hop.prices[n]/60)];

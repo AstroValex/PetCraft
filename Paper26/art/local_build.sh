@@ -9,8 +9,9 @@ CP=$(cd $SRV && sed "s#\(^\|:\)libraries#\1$SRV/libraries#g; s#versions/#$SRV/ve
 OUT=$(mktemp -d)
 mkdir -p $OUT/classes
 (cd $OUT/classes && unzip -q "$OLDPWD/PetCraft.jar" 'hop/courses.bin' plugin.yml)
-$J/javac -nowarn -encoding UTF-8 -cp "$CP" -d $OUT/classes @sources.txt 2>&1 | grep -v '^Note:' || true
-test -f $OUT/classes/hop/Hop.class || { echo BUILD FAILED; exit 1; }
+if ! $J/javac -nowarn -encoding UTF-8 -cp "$CP" -d $OUT/classes @sources.txt > $OUT/javac.log 2>&1; then
+  grep -v '^Note:\|warning: \[removal\]\|GameRule\|^ *\^\|Picked up' $OUT/javac.log; echo BUILD FAILED; exit 1
+fi
 cp plugin.yml $OUT/classes/plugin.yml
 (cd $OUT/classes && zip -qr ../PetCraft.jar .)
 cp $OUT/PetCraft.jar ${1:-$SRV/plugins/HopAround.jar}
