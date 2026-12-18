@@ -301,47 +301,7 @@ final class Nest {
  void frame(Hop.Rig a,Location l,Material m,int side,int u,int v){
     int turn=side+(v==24?0:u>0?1:3);
     l.setYaw(turn*90);l.add(l.getDirection().multiply(.51));
-    int i=index(m);
-    if(i>=119&&i<=121){
-        Material trim=i==119?CUT_COPPER:i==120?DARK_PRISMARINE:POLISHED_BLACKSTONE;
-        a.add(l,trim,0,.20,.05,.26,.56,.1);
-        a.add(l,trim,0,.72,.2,.08,.08,.4);
-        for(double y:new double[]{.24,.65})a.add(l,trim,0,y,.36,.38,.07,.38);
-        a.add(l,a.stage==1?GRAY_STAINED_GLASS:i==119?OCHRE_FROGLIGHT:i==120?SEA_LANTERN:PEARLESCENT_FROGLIGHT,0,.31,.36,.29,.34,.29);
-        for(int sign:new int[]{-1,1})a.add(l,GOLD_BLOCK,.15*sign,.31,.5,.025,.34,.025);
-        if(a.stage!=1)for(BlockDisplay d:a.parts)d.setBrightness(new Display.Brightness(15,15));
-        return;
-    }
-    if(i>=122&&i<=124){
-        int k=i-122;
-        a.add(l,DARK_OAK_PLANKS,0,.035,0,2.94,1.93,.08);
-        a.add(l,BIRCH_PLANKS,0,.10,.05,2.82,1.8,.025);
-        a.add(l,new Material[]{LIGHT_BLUE_CONCRETE,BLUE_TERRACOTTA,PINK_TERRACOTTA}[k],0,.17,.075,2.68,1.66,.028);
-        a.add(l,k==2?ORANGE_CONCRETE:END_STONE,.65-k*.6,1.29,.105,.32,.32,.025);
-        for(int j=-6;j<=6;j++){
-            double x=j*.20,y=.48+.33*Math.cos(j*.85+k)+.08*Math.sin(j*3);
-            a.add(l,k==2?RED_TERRACOTTA:DARK_PRISMARINE,x,.17,.13,.201,y+.24,.03);
-            if(k==1)a.add(l,SNOW_BLOCK,x,y+.30,.155,.201,.12,.027);
-            a.add(l,k==0?CYAN_CONCRETE:k==1?SPRUCE_PLANKS:BROWN_TERRACOTTA,x,.17,.19,.201,.17+.11*Math.cos(j*.65),.03);
-        }
-        return;
-    }
-    a.add(l,DARK_OAK_PLANKS,0,.025,0,.95,.95,.07);
-    a.add(l,BIRCH_PLANKS,0,.072,.041,.86,.856,.02);
-    int theme=index(m)-92;
-    if(theme<0){a.add(l,m,0,.12,.06,.76,.76,.025);return;}
-    Material sky=new Material[]{PURPLE_TERRACOTTA,PINK_TERRACOTTA,LIGHT_BLUE_TERRACOTTA}[theme];
-    a.add(l,sky,0,.12,.06,.76,.76,.02);
-    a.add(l,theme==0?ORANGE_CONCRETE:END_STONE,.16,.62,.08,.14,.14,.02);
-    a.add(l,theme==0?BLUE_TERRACOTTA:GREEN_TERRACOTTA,0,.12,.08,.76,.24,.02);
-    for(int j=-2;j<=2;j++){
-        double y=.36+.055*Math.abs(j);
-        if(theme==0)a.add(l,j==1?YELLOW_TERRACOTTA:LIGHT_BLUE_TERRACOTTA,j*.14,.18+(j%2)*.06,.1,.10,.03,.02);
-        else {
-            a.add(l,DARK_OAK_LOG,j*.14,.29,.1,.03,y-.23,.02);
-            a.add(l,theme==1?PINK_WOOL:GREEN_WOOL,j*.14,y,.12,.14,theme==1?.13:.24,.02);
-        }
-    }
+    h.furnish(a,l,m);
  }
  void preview(Player p,Hop.Run r,Block b,boolean wall,int u,double rise){
     Location l=b.getLocation().add(.5,wall?0:1+rise,.5);Hop.Rig ghost=r.sample;
@@ -349,10 +309,12 @@ final class Nest {
     int v=Wilds.rz(-r.side&3,b.getX(),b.getZ());
     if(wall){
         if(ghost.tile==m&&!ghost.parts.isEmpty()&&ghost.last!=null&&ghost.last.equals(l))return;
-        ghost.clear();ghost.only=p;ghost.tile=m;ghost.last=l.clone();frame(ghost,l,m,r.side,u,v);return;
+        ghost.clear();ghost.only=p;ghost.tile=m;ghost.last=l.clone();frame(ghost,l,m,r.side,u,v);
+        for(Display d:ghost.parts){d.setGlowing(true);d.setGlowColorOverride(Color.fromRGB(0x9fe8ff));}return;
     }
     if(ghost.tile!=m||ghost.turn!=r.rotation||ghost.parts.isEmpty()){
         ghost.clear();ghost.only=p;ghost.tile=m;ghost.turn=r.rotation;h.furnish(ghost,l,m);
+        for(Display d:ghost.parts){d.setGlowing(true);d.setGlowColorOverride(Color.fromRGB(0x9fe8ff));}
     }
     ghost.follow(l,false,h.t);
  }
@@ -494,7 +456,7 @@ final class Nest {
             a.add(l,BLACK_CONCRETE,x,y,z,.018,.052,.018);
             if(a.stage!=1)a.add(l,i==127?SEA_LANTERN:SHROOMLIGHT,x,y+.03,z,.052,.094,.052);
         }
-        if(a.stage!=1)for(BlockDisplay d:a.parts)d.setBrightness(new Display.Brightness(15,15));
+        if(a.stage!=1)for(Display d:a.parts)d.setBrightness(new Display.Brightness(15,15));
         return true;
     }
     if(i>=36&&i<=39){
@@ -794,7 +756,7 @@ final class Nest {
             a.add(l,wood,0,0,0,.47,.09,.47);a.add(l,GOLD_BLOCK,0,.09,0,.075,top-.45,.075);
             a.add(l,a.stage==1?GRAY_WOOL:m,0,top-.39,0,.36,.33,.36);
             a.add(l,n==3?RED_MUSHROOM_BLOCK:wood,0,top-.06,0,n==3?.73:.45,.06,n==3?.73:.45);
-            if(a.stage!=1)for(BlockDisplay d:a.parts)d.setBrightness(new Display.Brightness(15,15));
+            if(a.stage!=1)for(Display d:a.parts)d.setBrightness(new Display.Brightness(15,15));
         }
         case 5 -> {
             double y=.36+Math.max(0,a.stage)*.17;

@@ -113,14 +113,14 @@ class Scenario {
             for(int i=1;i<=ticks;i++)assert meter(i,ticks)<20&&meter(i,ticks)>=8&&meter(i,ticks)<=meter(i-1,ticks);
         }
         new Scenario().commands();
-        assert styles.length==81&&category.length==81&&dayReward(1,1)==0&&dayReward(1,2)==25;
+        assert styles.length==111&&category.length==111&&dayReward(1,1)==0&&dayReward(1,2)==25;
         assert unlock(23)==1&&unlock(24)==2&&unlock(25)==5&&unlock(26)==10&&unlock(47)==18;
-        for(int i=0;i<81;i++)for(int j=0;j<81;j++){
+        for(int i=0;i<styles.length;i++)for(int j=0;j<styles.length;j++){
             var zero=java.math.BigInteger.ZERO;
             var mask=toggle(zero.setBit(i),j);
             assert mask.equals(i==j?zero:category[i]==category[j]?zero.setBit(j):zero.setBit(i).setBit(j));
         }
-        System.out.println("All 6561 outfit pairs, daily claim and rarity gates passed");
+        System.out.println("All "+styles.length*styles.length+" outfit pairs, daily claim and rarity gates passed");
         assert !won(2,2)&&won(3,2)&&won(0,3)&&resumeAt(70)==170;
         assert growth(1000,0)==0&&growth(1299,1000)==0&&growth(1300,1000)==1&&growth(1600,1000)==2;
         System.out.println("First to three, 60+40 tick restart and garden milestones passed");

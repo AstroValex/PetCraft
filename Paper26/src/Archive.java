@@ -25,8 +25,8 @@ final class Archive {
         }
         clear();sage=h.actor(spot(),Rabbit.class,1.52);sage.setRabbitType(Rabbit.Type.SALT_AND_PEPPER);
         sage.setRotation(30,0);sage.setCustomName("§dFolio");sage.setCustomNameVisible(true);
-        ItemStack it=new ItemStack(LEATHER_HELMET);var meta=it.getItemMeta();meta.setItemModel(new NamespacedKey("petcraft","nightcap"));it.setItemMeta(meta);
-        hat=display(spot().add(0,1.02,0),it,.55f,null);
+        ItemStack it=new ItemStack(LEATHER_HELMET);var meta=it.getItemMeta();meta.setItemModel(new NamespacedKey("petcraft","icon_0"));it.setItemMeta(meta);
+        hat=display(spot().add(0,1.18,0),it,.5f,null);
     }
     void clear(){if(sage!=null)sage.remove();if(hat!=null)hat.remove();sage=null;hat=null;}
  }
