@@ -11,7 +11,7 @@ final class RootWatch {
  BossBar bar;
  final List<LivingEntity> pests=new ArrayList<>();
  final Map<UUID,Integer> punches=new HashMap<>();
- int next=20*60*30,begin,health;
+ int next=20*60*8,begin,health;
  long until;
  boolean nearby(Player p){
     Hop.Run r=h.users.get(p);
@@ -25,7 +25,7 @@ final class RootWatch {
     for(Player p:h.users.keySet())if(nearby(p))p.sendTitle("§aProtect Heartwood!","South gate • go out past the wooden arch",4,64,8);
     return true;
  }
- static final String[] names={"Bramble crawler","Hive thief","Sporeling","Shard mite","Frost scout","Night spark","Bog hopper","Dune walker"};
+ static final String[] names={"Bramble crawler","Honey blob","Spore spinner","Shard skitter","Frost blob","Ember blob","Bog blob","Dune crawler"};
  final LivingEntity[] roaming=new LivingEntity[8];
  final int[] expires=new int[8],hits=new int[8];
  final Map<UUID,Integer> last=new HashMap<>();
@@ -33,19 +33,13 @@ final class RootWatch {
  static int region(int x,int z){return Wilds.hub(x,z)<10||Math.hypot(x,z)<105?-1:Wilds.dunes(x,z)<36?7:Wilds.area(x,z);}
  LivingEntity spawn(int n,Location l){
     LivingEntity a=switch(n){
-        case 0->h.actor(l,Spider.class,.68);
-        case 1->h.actor(l,CaveSpider.class,.95);
-        case 2->h.actor(l,MagmaCube.class,.76);
-        case 3->h.actor(l,Silverfish.class,1.35);
-        case 4->h.actor(l,Stray.class,.68);
-        case 5->h.actor(l,Endermite.class,1.35);
-        case 6->h.actor(l,Slime.class,.8);
-        default->h.actor(l,Husk.class,.69);
+        case 0,7->h.actor(l,Spider.class,.5);
+        case 2,3->h.actor(l,CaveSpider.class,.7);
+        case 5->h.actor(l,MagmaCube.class,.7);
+        default->h.actor(l,Slime.class,.7);
     };
     if(a instanceof Slime slime)slime.setSize(2);
-    if(a.getEquipment()!=null)a.getEquipment().clear();
-    if(a instanceof Stray)a.getEquipment().setHelmet(new org.bukkit.inventory.ItemStack(Material.LEATHER_HELMET));
-    a.setCanPickupItems(false);a.setCustomName("§c"+names[n]);a.setCustomNameVisible(true);return a;
+    a.setCanPickupItems(false);a.setCustomName("§c"+names[n]);a.setCustomNameVisible(false);return a;
  }
  int progress(Player p){return h.stat(p,"patrolDay")==h.adventure.day()?h.stat(p,"patrol"):0;}
  static boolean drop(int roll){return roll>=0&&roll<2;}
@@ -79,11 +73,11 @@ final class RootWatch {
                 &&l.clone().subtract(0,.2,0).getBlock().getType().isSolid())a.teleport(l);
         }
     }
-    if(h.t%400!=0)return;
+    if(h.t%200!=0)return;
     for(Player p:h.users.keySet())if(h.festival.free(p)){
         var l=p.getLocation();int n=region(l.getBlockX(),l.getBlockZ());
         if(n<0||tried[n]||roaming[n]!=null)continue;
-        tried[n]=true;if(random.nextDouble()>.32)continue;
+        tried[n]=true;if(random.nextDouble()>.55)continue;
         for(int j=0;j<14;j++){
             double a=random.nextDouble()*Math.PI*2,d=10+random.nextInt(11);
             int x=l.getBlockX()+(int)Math.round(Math.cos(a)*d),z=l.getBlockZ()+(int)Math.round(Math.sin(a)*d);
@@ -94,6 +88,24 @@ final class RootWatch {
             roaming[n]=spawn(n,spot);hits[n]=2;expires[n]=h.t+1800;break;
         }
     }
+ }
+ /** A real left-click on a critter. Cute but squishy: two bops and it poofs into XP. */
+ boolean strike(Player p,Entity e){
+    if(!(e instanceof LivingEntity target))return false;
+    boolean defense=pests.contains(target);int n=Arrays.asList(roaming).indexOf(target);
+    if(!defense&&n<0)return false;
+    if(h.t-last.getOrDefault(p.getUniqueId(),-20)<6)return true;
+    last.put(p.getUniqueId(),h.t);
+    target.playHurtAnimation(p.getLocation().getYaw());
+    h.w.playSound(target.getLocation(),target instanceof Slime?Sound.ENTITY_SLIME_HURT:Sound.ENTITY_SPIDER_HURT,1,1.3f);
+    var push=target.getLocation().subtract(p.getLocation()).toVector().setY(0);
+    if(push.lengthSquared()>.01){Location to=target.getLocation().add(push.normalize().multiply(.6));if(to.getBlock().isPassable())target.teleport(to);}
+    if(defense){punches.put(p.getUniqueId(),h.t);pests.remove(target);}
+    else{if(--hits[n]>0){target.setGlowing(true);return true;}roaming[n]=null;}
+    h.w.spawnParticle(target instanceof Slime?Particle.ITEM_SLIME:Particle.POOF,target.getLocation().add(0,.3,0),18,.3,.3,.3,.05);
+    h.w.playSound(target.getLocation(),Sound.ENTITY_SLIME_SQUISH,1,1.5f);
+    target.remove();reward(p,defense?3:8);
+    return true;
  }
  void hit(Player p){
     if(h.t-last.getOrDefault(p.getUniqueId(),-20)<6)return;
@@ -119,7 +131,7 @@ final class RootWatch {
     }
     target.remove();reward(p,defense?3:8);
  }
- static boolean wave(int age){return age>=140&&age<1340&&(age-140)%60==0;}
+ static boolean wave(int age){return age>=100&&age<1100&&(age-100)%40==0;}
  static int batch(int count){return Math.min(5,1+(count-1)/2);}
  void tick(){
     if(h.t%10==0)patrol();
@@ -145,8 +157,8 @@ final class RootWatch {
     if(wave(age)){
         int batch=batch(count);
         for(int i=0;i<batch;i++){
-            int x=((age-140)/60+i)%3*6-6;
-            LivingEntity s=spawn(((age-140)/60+i)%8,h.at(x,0,33));
+            int x=((age-100)/40+i)%3*6-6;
+            LivingEntity s=spawn(((age-100)/40+i)%8,h.at(x,0,33));
             s.setGlowing(true);pests.add(s);
         }
     }
@@ -157,18 +169,25 @@ final class RootWatch {
             it.remove();s.remove();health=Math.max(0,health-10);
             h.w.playSound(l,Sound.BLOCK_WOOD_BREAK,1,.7f);
         }else{
-            l.setZ(l.getZ()-.16);l.setX(l.getX()+(.5-l.getX())*.016);
+            l.setZ(l.getZ()-.24);l.setX(l.getX()+(.5-l.getX())*.016);
             l.setY(100+.48*Math.abs(Math.sin((age+s.getEntityId())*.15)));l.setYaw(180);s.teleport(l);
         }
     }
+    if(h.t%20==0&&health<100)for(Player p:h.users.keySet())if(nearby(p)&&health<=40)p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.NAUSEA,60,0,false,false,false));
     bar.setProgress(health*.01);bar.setColor(health>40?BarColor.GREEN:BarColor.RED);
-    bar.setTitle("Heartwood "+health+"% • "+(age<140?"South gate • starts in "+((140-age+19)/20):"Punch raiders at south gate")+" • "+Math.max(0,(1520-age)/20)+"s");
-    if(health==0||age>=1520){
+    bar.setTitle("Heartwood "+health+"% • "+(age<100?"South gate • starts in "+((100-age+19)/20):"Punch raiders at south gate")+" • "+Math.max(0,(1240-age)/20)+"s");
+    if(health==0||age>=1240){
         if(health==0){
-            until=System.currentTimeMillis()+3600000L;h.getConfig().set("sillyUntil",until);h.dirty=true;
+            until=System.currentTimeMillis()+3600000L;h.getConfig().set("sillyUntil",until);
+            h.flipUntil=System.currentTimeMillis()+600000L;h.getConfig().set("flipUntil",h.flipUntil);h.dirty=true;
         }
         for(Player p:h.users.keySet()){
-            if(health==0)p.sendMessage("§dTopsy-turvy hour! The woodland animals forgot which way is up.");
+            if(health==0){
+                p.sendTitle("§d§lTOPSY-TURVY!","§fThe tree is dizzy • everyone is upside down for 10 minutes",5,80,15);
+                p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.NAUSEA,20*60,0,false,false,false));
+                p.playSound(p.getLocation(),Sound.ENTITY_ILLUSIONER_CAST_SPELL,1,.7f);
+                h.pet(p,h.users.get(p));
+            }
             else if(punches.containsKey(p.getUniqueId())){h.earn(p,20);p.sendTitle("§aTree saved!","+20 Acorns",4,42,6);}
         }
         stop();
@@ -176,6 +195,6 @@ final class RootWatch {
  }
  void stop(){
     for(var m:pests)m.remove();pests.clear();punches.clear();
-    if(bar!=null)bar.removeAll();bar=null;next=h.t+36000;
+    if(bar!=null)bar.removeAll();bar=null;next=h.t+18000;
  }
 }

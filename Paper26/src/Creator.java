@@ -17,8 +17,8 @@ final class Creator {
     {0xe3762f,0xeef1f4},
     {0xd9d3c7,0xf5f6f7,0x2f2d33,0xb8643a,0x7f8085},
     {0xd98b45,0xefe7d6,0x79b35a},
-    {0xf28aa8,0x7fd6b4,0xf4c24f,0x7cc4f2,0xb79af0},
-    {0xf28aa8,0x7fd6b4,0xf4c24f,0x7cc4f2,0xb79af0}};
+    {0xf6b2b8,0xf7c3c4,0x4a3f45,0xe7a46c,0xf8eee2},
+    {0xfbf8f2,0xb8743f,0x34323b,0xefc276,0xf4f1ea}};
  static final String[] BLURB={
     "Double jump • springy and quick","Pounce • leap at friends and toys","Blink • dash a few blocks ahead",
     "Lone wolf sprint • burst of speed","High leap • the best jumper","Charge • barrel through games","Flutter • glide down from heights"};

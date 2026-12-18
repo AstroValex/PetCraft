@@ -53,7 +53,7 @@ final class Life {
  void reward(Player p){
     if(done(p))return;
     h.put(p,"celebration",window());h.earn(p,18);bond(p);
-    p.sendMessage("§bLumi » "+events[event()]+" complete! §6+18 Acorns • +18 XP");
+    p.sendTitle("§b"+events[event()]+" complete!","§6+18 Acorns • +18 XP",5,60,10);react(p,"§b♪ Yay!");
     p.spawnParticle(Particle.END_ROD,p.getLocation().add(0,1,0),24,.55,.4,.55,.035);
  }
  void advance(Player p){
@@ -61,7 +61,7 @@ final class Life {
     h.put(p,"seasonStepWindow",r.festival);h.put(p,"seasonSteps",n);
     if(n>=(event()==8?5:routes[event()].length)){reward(p);return;}
     r.mode=destination(p)+1;
-    p.sendMessage("§bLumi » "+(event()==8?n+"/5 jumps":event()==1?butterflyStops[Math.min(2,n)]:"Next stop • "+Wilds.names[destination(p)]));
+    h.toast(p,"Lumi • "+(event()==8?n+"/5 jumps":event()==1?butterflyStops[Math.min(2,n)]:"Next stop • "+Wilds.names[destination(p)]));
  }
  static int feeling(int hungry,int bored){
     int need=Math.max(hungry,bored);
@@ -71,11 +71,11 @@ final class Life {
  void fun(Player p){h.put(p,"bored",0);}
  void bond(Player p){fun(p);h.put(p,"bond",h.stat(p,"bond")+1);}
  void win(Player p,int game){
-    h.put(p,"lumiWins",h.stat(p,"lumiWins")+1);bond(p);
+    h.put(p,"lumiWins",h.stat(p,"lumiWins")+1);bond(p);react(p,"§a♪ We won!");
     if(h.stat(p,"quiet")==0)p.sendMessage("§bLumi » We won! That’s victory "+h.stat(p,"lumiWins")+" together.");
  }
  int catchFish(Player p,int i,Location at){
-    fun(p);h.put(p,"lastFish",i+1);
+    fun(p);h.put(p,"lastFish",i+1);react(p,"§b! A fish!");
     if(at.getY()<85&&Math.abs(at.getX())<11&&Math.abs(at.getZ())<11&&h.stat(p,"sanctuary")>0){
         if(h.stat(p,"moonfish")==0){h.put(p,"moonfish",1);bond(p);p.sendMessage("§bLumi » A luminous pearl! We found a rare moonfish!");return 24;}
     }
@@ -98,7 +98,7 @@ final class Life {
         boolean daily=h.stat(p,"snack")!=h.adventure.day();
         if(daily){h.put(p,"snack",h.adventure.day());h.put(p,"bond",h.stat(p,"bond")+1);}
 
-        h.toast(p,daily?"Lumi loves it! +1 friendship":"Crunch! Lumi is full.");
+        h.toast(p,daily?"Lumi loves it! +1 friendship":"Crunch! Lumi is full.");react(p,"§d♥ Yum!");
     },"§fFree • first treat each day gives a heart");
     h.button(p,19,WRITABLE_BOOK,"§6Quests",()->{
         h.begin(p,"Stories & collections");h.missions(p);h.back(p);h.open(p);
@@ -132,9 +132,9 @@ final class Life {
     },"§f"+taskName,"§7Refresh • "+(600-h.nowSeconds()%600)+"s",done(p)?"§aComplete":e==5?"§eGo home":e==2&&near(p,next)?"§6Click to trade":e==1?"§bThree stops inside this biome":"§bGuide me to "+Wilds.names[next],e==1?"§7Lumi keeps every stop nearby":"§6+18 Acorns and XP");
     h.button(p,16,ECHO_SHARD,"§dRoot Sanctuary • "+count+"/7",()->{
         for(int i=0;i<7;i++)if((fragments(h.owned(p))&(1<<i))==0){
-            r.mode=i+1;r.goal=null;p.sendMessage("§bLumi » "+Hop.hosts[i]+" in "+Wilds.names[i]+" • "+Adventure.hints[i]);return;
+            r.mode=i+1;r.goal=null;p.sendTitle("§b"+Hop.hosts[i],"§f"+Wilds.names[i]+" • right-click them for quests",5,70,10);return;
         }
-        p.sendMessage("§bLumi » Click the amethyst in the reading nook left of the lift.");
+        p.sendMessage("§bLumi » Touch the glowing book in the reading nook.");
     },"§fFinish each guide’s first story","§7Click for your next clue");
     for(int slot:new int[]{12,14,16,25}){
         var icon=r.panel.getItem(slot);if(icon==null)continue;
@@ -162,7 +162,7 @@ final class Life {
             if(near(p,region)){
                 if(r.hunt==null&&e==6&&h.t%60==0)h.toast(p,"Seek the pool southeast of the marker");
                 if(r.hunt==null&&e==2&&h.t%60==0)h.toast(p,"Wandering trader • Lumi → Clock");
-                if(e==1&&h.t%40==0)p.sendMessage("§bLumi » "+butterflyStops[Math.min(2,progress(p))]);
+                if(e==1&&h.t%40==0)h.toast(p,"Lumi • "+butterflyStops[Math.min(2,progress(p))]);
                 if(e==0||e==1||e==4||e==7)advance(p);
             }
         }
@@ -201,9 +201,15 @@ final class Life {
     if(h.t%40==0)for(Player other:h.users.keySet()){
         if(h.canSee(other,p))other.showEntity(h,r.spirit);else other.hideEntity(h,r.spirit);
     }
-    r.needs.teleport(l.clone().add(0,.35,0));
-    if(r.face!=mood||h.t%20==0)r.needs.setText("§bLumi §f• "+(h.stat(p,"hungry")>=600?"Cookie?":h.stat(p,"bored")>=600?"Let's play!":"Tap me"));
+    r.needs.teleport(l.clone().add(0,.38,0));
+    emote(p,r,mood,l);
     r.lumi.teleport(l.clone().subtract(0,.48,0));r.spirit.teleport(l);
+    int spun=h.t-r.spin;
+    if(spun>=0&&spun<=16&&spun%4==0){
+        var tr=r.spirit.getTransformation();
+        tr.getLeftRotation().rotationY((float)(Math.PI/2*(spun/4)));
+        r.spirit.setInterpolationDelay(0);r.spirit.setInterpolationDuration(4);r.spirit.setTransformation(tr);
+    }
     if(r.face!=mood){
         ItemStack it=new ItemStack(new Material[]{CYAN_STAINED_GLASS,LIME_STAINED_GLASS,ORANGE_STAINED_GLASS,RED_STAINED_GLASS}[mood]);
         var meta=it.getItemMeta();meta.setItemModel(new NamespacedKey("petcraft","lumi"+mood));it.setItemMeta(meta);r.spirit.setItemStack(it);
@@ -212,38 +218,55 @@ final class Life {
         r.face=mood;
     }
  }
+ // Lumi drifts around you like a little buddy: mostly beside or behind, never parked in front of the camera.
  Location flight(Player p,Hop.Run r,int mood){
-    Location origin=p.getEyeLocation();
-    if(r.spirit!=null&&r.spirit.isValid()){
-        Location old=r.spirit.getLocation();
-        var v=old.toVector().subtract(origin.toVector());
-        if(v.lengthSquared()>1.2&&v.lengthSquared()<6.25&&v.normalize().dot(origin.getDirection())>.89&&clear(origin,old))return old;
+    Location eye=p.getEyeLocation();
+    double seed=Math.floorMod(p.getUniqueId().hashCode(),1000)*.37,t=h.t;
+    r.still=r.walking?0:r.still+1;
+    double side=Math.sin(t*.0035+seed)>=0?1:-1;
+    double rel=side*(Math.PI*.58+.30*Math.sin(t*.017+seed)),rad=1.55+.30*Math.sin(t*.029+seed),up=-.05+.22*Math.sin(t*.085+seed);
+    if(r.walking){rel=side*(Math.PI*(p.isSprinting()?.86:.72));rad=1.4;up=.05+.12*Math.sin(t*.2);}
+    else if(r.still>200){rel=side*Math.PI*.5;rad=.62;up=-.18+.05*Math.sin(t*.05);}          // dozes by your shoulder
+    else if(Math.floorMod((int)(t+seed*7),700)<90){                                     // a short exploring loop
+        double k=Math.floorMod((int)(t+seed*7),700)/90.0;
+        rel=side*(Math.PI*.55+k*Math.PI*2);rad=2.4+.8*Math.sin(k*Math.PI);up=.35*Math.sin(k*Math.PI);
     }
-    double phase=h.t*.012+Math.floorMod(p.getUniqueId().hashCode(),360);
-    double angle=phase,radius=1.85+.19*Math.sin(phase*1.7);
-    if(!r.walking&&h.t%240<90)for(Player q:h.users.keySet()){
-        var other=h.users.get(q);
-        if(q==p||other.spirit==null||!other.spirit.isValid()||!h.canSee(p,q)||q.getWorld()!=p.getWorld())continue;
-        var v=q.getLocation().subtract(p.getLocation());
-        if(v.lengthSquared()>24||v.lengthSquared()<2)continue;
-        angle=Math.atan2(-v.getX(),v.getZ())+.33+.22*Math.sin(h.t*.09);
-        radius=Math.min(2.04,v.length()*.46);break;
-    }
-    for(int i=0;i<9;i++){
-        double a=angle+i*2.4,d=i<5?radius:.84;
-        Location dest=origin.clone().add(-d*Math.sin(a),.22+.21*Math.sin(phase*3+i),d*Math.cos(a));
-        if(!clear(origin,dest))continue;
-        if(r.spirit!=null&&r.spirit.isValid()){
-            Location old=r.spirit.getLocation();var delta=dest.toVector().subtract(old.toVector());
-            if(delta.lengthSquared()>.09&&old.distanceSquared(origin)<6.25){
-                Location step=old.add(delta.normalize().multiply(.30));
-                if(step.distanceSquared(origin)>1.15&&clear(origin,step))return step;
-            }
+    double yaw=Math.toRadians(eye.getYaw())+rel;
+    Location old=r.spirit!=null&&r.spirit.isValid()?r.spirit.getLocation():null;
+    for(int i=0;i<6;i++){
+        double a=yaw+(i==0?0:(i%2==0?1:-1)*((i+1)/2)*.6),d=i<3?rad:rad*.6;
+        Location dest=eye.clone().add(-Math.sin(a)*d,up,Math.cos(a)*d);
+        if(!clear(eye,dest))continue;
+        if(old!=null&&old.getWorld()==dest.getWorld()&&old.distanceSquared(eye)<16){
+            var delta=dest.toVector().subtract(old.toVector());
+            double len=delta.length(),max=r.walking?.55:.22;
+            if(len>max){Location step=old.clone().add(delta.multiply(max/len));if(clear(eye,step))return step;}
         }
         return dest;
     }
     return null;
  }
+ // Small reactions above Lumi: a heart, a note, a sleepy z, a puff when it needs you.
+ void emote(Player p,Hop.Run r,int mood,Location at){
+    int beat=Math.floorMod(h.t+p.getEntityId()*13,160);
+    String bubble="";
+    if(h.stat(p,"hungry")>=600)bubble=beat<60?"§6Cookie?":"";
+    else if(h.stat(p,"bored")>=600)bubble=beat<60?"§eLet's play!":"";
+    else if(r.still>200)bubble=beat<80?"§7z §8z":"";
+    else if(r.emote>h.t)bubble=r.emoteText;
+    if(!bubble.equals(r.needs.getText())){r.needs.setText(bubble);r.needs.setBackgroundColor(bubble.isEmpty()?Color.fromARGB(0,0,0,0):Color.fromARGB(150,20,20,40));}
+    if(beat!=0&&beat!=80)return;
+    Location top=at.clone().add(0,.45,0);
+    switch(r.still>200?4:mood){
+        case 1->p.getWorld().spawnParticle(Particle.HEART,top,1,.1,.05,.1,0);
+        case 0->p.getWorld().spawnParticle(Particle.NOTE,top,1,.15,.05,.15,1);
+        case 2->p.getWorld().spawnParticle(Particle.CLOUD,top,4,.12,.05,.12,.01);
+        case 3->p.getWorld().spawnParticle(Particle.SMOKE,top,6,.12,.05,.12,.01);
+        default->{}
+    }
+    if(mood<=1&&r.still<200&&Math.floorMod(h.t/160+p.getEntityId(),3)==0)r.spin=h.t;   // happy twirl
+ }
+ void react(Player p,String text){Hop.Run r=h.users.get(p);if(r==null)return;r.emote=h.t+50;r.emoteText=text;r.spin=h.t;}
  boolean clear(Location a,Location b){
     for(int i=1;i<=5;i++)if(!a.clone().add(b.toVector().subtract(a.toVector()).multiply(i*.2)).getBlock().isPassable())return false;
     for(int d:new int[]{-1,1})if(!b.clone().add(.27*d,0,0).getBlock().isPassable()||!b.clone().add(0,0,.27*d).getBlock().isPassable()||!b.clone().add(0,.26*d,0).getBlock().isPassable())return false;
@@ -287,22 +310,23 @@ final class Life {
  boolean click(Player p,Block b){
     if(b.getX()==-6&&b.getZ()==-5&&b.getY()==102){
         if(fragments(h.owned(p))!=127&&h.users.get(p).dev==0){menu(p);return true;}
-        Location landing=h.at(0,-24,6);landing.setYaw(180);landing.setPitch(5);h.travel(p,landing);
+        Location landing=h.at(0,-24,10);landing.setYaw(180);landing.setPitch(5);h.travel(p,landing);
         if(fragments(h.owned(p))==127&&h.stat(p,"sanctuary")==0){
             h.put(p,"sanctuary",1);h.put(p,"owned",h.owned(p)|(3L<<56));h.saveConfig();
             p.sendTitle("§bRoot Sanctuary","§dShrine • Halo mist • Rootkeeper mantle",5,60,8);
         }
         return true;
     }
-    if(b.getY()==77&&b.getX()==0&&b.getZ()==8){h.lobby(p);return true;}
+    if(b.getY()==76&&b.getX()==0&&b.getZ()==12){h.lobby(p);return true;}
     return false;
  }
  void build(){
-    h.sign(-6,3,-4,"§dRoot Sanctuary • 7 shards");
-    h.sign(0,-22,8,"§dReturn to the tree");
-    for(int d:new int[]{-1,1}){
-        var squid=h.actor(h.at(2*d,-25.4,-1),GlowSquid.class,.67);h.props.add(squid);
-        var ax=h.actor(h.at(d,-25.1,1),Axolotl.class,.82);ax.setVariant(Axolotl.Variant.BLUE);h.props.add(ax);
+    h.sign(0,-21,12,"§dReturn to the tree");
+    for(int k=0;k<4;k++){
+        double a=k*Math.PI/2+.4;
+        var ax=h.actor(h.at((int)Math.round(Math.cos(a)*6),-25.1,(int)Math.round(Math.sin(a)*6)),Axolotl.class,.82);
+        ax.setVariant(Axolotl.Variant.values()[k%Axolotl.Variant.values().length]);h.props.add(ax);
     }
+    h.makeover.sanctuarySpirits();
  }
 }

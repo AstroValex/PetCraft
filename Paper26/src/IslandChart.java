@@ -23,32 +23,84 @@ final class IslandChart extends MapRenderer {
         h.getConfig().set("atlas37",view.getId());h.saveConfig();
         for(MapRenderer old:view.getRenderers())view.removeRenderer(old);
         view.setTrackingPosition(false);view.addRenderer(this);
-        int[] hues={0x41835a,0xe6a438,0xb65452,0x8370b9,0xb6e3f0,0x6746a0,0x34ab9a};
-        Graphics2D g=base.createGraphics();
+        drawBase();
+    }
+    static int mix(int a,int b,double t){
+        t=Math.max(0,Math.min(1,t));
+        int r=(int)((a>>16&255)*(1-t)+(b>>16&255)*t),g=(int)((a>>8&255)*(1-t)+(b>>8&255)*t),bl=(int)((a&255)*(1-t)+(b&255)*t);
+        return r<<16|g<<8|bl;
+    }
+    /** A painted explorer's chart: soft biome colours, hill shading, foam on the coast, dotted trails. */
+    void drawBase(){
+        int[] hues={0x5f9e5c,0xe2b85c,0xc77a6c,0x9b8fd6,0xe4eef4,0x8a6cc0,0x5cbcaa};
         for(int u=0;u<128;u++)for(int v=0;v<128;v++){
-            int x=(u-64)*5,z=(v-64)*5;
-            double edge=Wilds.shore(x,z);
-            Color c=new Color(edge<0?0x183052:edge<6?0xefd69e:Wilds.dunes(x,z)<36?0xffc671:Wilds.vent(x,z)<35?0xb54a29:
-                Wilds.falls(x,z)||Wilds.height(x,z)<98?0x398aca:Wilds.hub(x,z)<1?0xa0be62:hues[Wilds.area(x,z)]);
-            if(edge>6&&Wilds.road(x,z))c=new Color(0xf8d69e);
-            g.setColor(c);g.fillRect(u,v,1,1);
+            int x=(u-64)*5,z=(v-64)*5,n=Wilds.hash(u,v);
+            double edge=Wilds.shore(x,z);int c;
+            if(edge<0){
+                c=mix(0x3f86b8,0x1d3f6e,Math.min(1,-edge/40.0));
+                if(edge>-4)c=mix(c,0xd8f0ff,.55);                       // surf
+                else if((u*3+v*5+n%3)%23==0)c=mix(c,0x9fd2f0,.45);        // little wave marks
+            }else if(edge<5)c=mix(0xf3dfa8,0xe8cf90,(n%5)/5.0);
+            else if(Wilds.dunes(x,z)<36)c=mix(0xf2c578,0xe0ab5a,(n%4)/4.0);
+            else if(Wilds.vent(x,z)<35)c=0xc8643a;
+            else if(Wilds.falls(x,z)||Wilds.height(x,z)<98)c=mix(0x58aee0,0x3b8cc8,Math.min(1,(98-Wilds.height(x,z))/6.0));
+            else{
+                double dc=Math.hypot(x,z);
+                c=Wilds.hub(x,z)>=1?hues[Wilds.area(x,z)]:dc<32?mix(0x3c7a3e,0x6aa860,dc/32):mix(0xb9d47e,0xa3c26a,(n%7)/7.0);
+                // hill shading: light from the north-west
+                double slope=Wilds.height(x,z)-Wilds.height(x-5,z-5);
+                c=slope>0?mix(c,0xffffff,Math.min(.28,slope*.05)):mix(c,0x203020,Math.min(.3,-slope*.06));
+                if(n%9==0)c=mix(c,0x1e3a1e,.18);                      // stippled canopy
+                if(Wilds.road(x,z))c=((u+v)%3==0)?0xfdf1cf:mix(c,0xfdf1cf,.45);
+            }
+            base.setRGB(u,v,c);
         }
-
+        Graphics2D g=base.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_OFF);
+        // frame
+        g.setColor(new Color(0x5a4126));g.drawRect(0,0,127,127);g.setColor(new Color(0xc9a86a));g.drawRect(1,1,125,125);
+        // landmarks: a gold diamond for each guide, a heart for the Great Tree
         String[] regions={"Woods","Honey","Shroom","Crystal","Frost","Moon","Lily"};
         int[][] labels={{23,43},{21,103},{23,17},{64,11},{106,26},{109,89},{90,119}};
         for(int i=0;i<7;i++){
             int[] a=Wilds.sites[i];int x=pixel(a[0]),z=pixel(a[1]);
-            g.setColor(Color.WHITE);g.fillRect(x-1,z-1,3,3);
-            tag(g,regions[i],labels[i][0],labels[i][1]);
+            diamond(g,x,z,0xffd24a);
+            label(g,regions[i],labels[i][0],labels[i][1]);
         }
-        tag(g,"Dunes",82,39);
-        tag(g,"Tree",59,53);tag(g,"Pawball",32,65);
-        tag(g,"Wheel",97,52);tag(g,"Cookies",107,62);tag(g,"Freeze",104,77);
-        tag(g,"Millpond",53,82);tag(g,"Sunwell",58,95);tag(g,"N",119,9);
-        g.setColor(new Color(0xffda6a));
-        for(int[] a:new int[][]{{64,64},{51,64},{81,62},{76,66},{86,66},{64,76},{53,105}})
-            g.fillRect(a[0]-1,a[1]-1,3,3);
+        diamond(g,pixel(92),pixel(-122),0xff9a3c);label(g,"Dunes",82,39);
+        int tx=pixel(0),tz=pixel(0);
+        g.setColor(new Color(0x2c1a10));g.fillRect(tx-3,tz-2,7,5);
+        g.setColor(new Color(0xff6f9c));g.fillRect(tx-2,tz-1,2,2);g.fillRect(tx+1,tz-1,2,2);g.fillRect(tx-1,tz+1,3,1);g.fillRect(tx,tz+2,1,1);
+        label(g,"Tree",tx,tz-5);
+        // compass rose
+        int cx=117,cy=14;
+        g.setColor(new Color(0x2c1a10));g.fillOval(cx-6,cy-6,13,13);
+        g.setColor(new Color(0xf6e7c1));g.drawOval(cx-6,cy-6,12,12);
+        g.setColor(new Color(0xff5a5a));g.fillPolygon(new int[]{cx,cx-2,cx+2},new int[]{cy-5,cy,cy},3);
+        g.setColor(new Color(0xf6e7c1));g.fillPolygon(new int[]{cx,cx-2,cx+2},new int[]{cy+5,cy,cy},3);
+        g.setColor(Color.WHITE);glyphs(g,"N",cx-1,cy-8);
         g.dispose();
+    }
+    static void diamond(Graphics2D g,int x,int z,int rgb){
+        g.setColor(new Color(0x2c1a10));g.fillPolygon(new int[]{x,x+3,x,x-3},new int[]{z-3,z,z+3,z},4);
+        g.setColor(new Color(rgb));g.fillPolygon(new int[]{x,x+2,x,x-2},new int[]{z-2,z,z+2,z},4);
+    }
+    /** Outlined lettering with no box, so the land shows through. */
+    static void label(Graphics2D g,String text,int center,int y){
+        int width=text.length()*4-1,x=Math.clamp(center-width/2,2,126-width);
+        g.setColor(new Color(0x2c1a10));
+        for(int[] o:new int[][]{{-1,0},{1,0},{0,-1},{0,1}})glyphs(g,text,x+o[0],y-3+o[1]);
+        g.setColor(new Color(0xfff6dc));glyphs(g,text,x,y-3);
+    }
+    static void glyphs(Graphics2D g,String text,int x,int y){
+        String glyphs="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_";
+        String[] rows={"2575","6567","3443","6556","7467","7464","3457","5755","7227","1152","5655","4447","5755","6755","2552","6564","2553","6565","3616","7222","5557","5552","5575","5225","5522","7247","7557","2627","7347","7317","5571","7616","4677","7122","7577","7711","0007"};
+        for(char c:text.toUpperCase(Locale.ROOT).toCharArray()){
+            int n=glyphs.indexOf(c);
+            if(n>=0)for(int j=0;j<4;j++)for(int i=0;i<3;i++)
+                if(((rows[n].charAt(j)-48)&(4>>i))!=0)g.fillRect(x+i,y+j,1,1);
+            x+=4;
+        }
     }
     static void tag(Graphics2D g,String text,int center,int y){
         String glyphs="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_";

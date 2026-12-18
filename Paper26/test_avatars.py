@@ -7,7 +7,7 @@ z = zipfile.ZipFile('Grove-26-402.zip')
 names = set(z.namelist())
 assert 'displayAnchor' not in h and 'p.addPassenger(d)' in h
 assert 'meta.setCustomModelDataComponent(data)' in h
-POSES = set('stand sit stepL stepR runL runR jump'.split())
+POSES = set('stand sit stepL stepR runL runR jump idle blink'.split())
 
 def resolve(m):
     t = m['type']

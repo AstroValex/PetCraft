@@ -1,6 +1,18 @@
-# PetCraft 4.1.0 for Paper 26.3
+# PetCraft 4.2.0 for Paper 26.3
 
-## What's new in 4.1.0
+## What's new in 4.2.0
+- **Livelier animals**: happier faces, idle breathing, blinking and tail lifts. Pigs and chickens lost their scarves and gained real coat colours (Pink, Spotted, Berkshire, Ginger, Cream / White, Brown, Black, Buff, Speckled). Softer wolf colouring.
+- **Wardrobe pop-up**: right-click the wardrobe item (or Wardrobe on the wheel) and a card opens in front of you with your animal on it. Look at a piece to try it on, click to wear or buy.
+- **Cleaner travel wheel**: solid backdrop, a glowing slice on the option you look at, readable label pills.
+- **Quests on the wheel**: right-click a grove guide for Story, Daily and Lost relic quests. Done = emerald. A reward card shows what you have unlocked. Progress shows in a bar at the top, not chat. Moonfall's star stones are restored and are now clicked.
+- **Lumi**: drifts beside or behind you, twirls, dozes on your shoulder, and shows little hearts, notes and bubbles.
+- **First person**: your model sits a little behind the camera so you look over your snout.
+- **Critters**: spiders and slimes you can bop for XP. They never hurt you. Tree raids are faster; if the tree falls, everyone is upside down for 10 minutes and the world wobbles for a minute.
+- **The Undercroft**: over 50 underground vaults themed by biome, joined by lantern passages and sneak-only crawlways, with ladder wells to the surface, dart traps and a daily treasure chest in each.
+- **Root Sanctuary**: a glowing geode with a spiralling world-root, a luminous moat, rainbow glass ceiling and orbiting light spirits.
+- **Lobby**: calmer floor, no clutter, proper furniture. Folio has 30 riddles. The map is repainted and no longer teleports.
+
+## 4.1.0
 - **Handmade animals**: all seven animals rebuilt with painted fur, faces, ears and tails (33 colours, 7 poses).
 - **Fitted wardrobe**: 111 pieces (30 new). Each piece is fitted to every species: hats sit between the ears, glasses on the eye line, coats wrap the body, wings root at the shoulders, charms hang from a collar under the chin.
 - **Real furniture**: all 128 home pieces are single textured models (no more stacked blocks). The TV plays an animated nature channel.
@@ -9,7 +21,7 @@
 - **Heartwood Hall**: the lobby inside the Great Tree is rebuilt (heart fountain, lantern chandelier, Maple's Wardrobe with mannequins, Daily Bunny, reading nook, café).
 - **Fairground**: plush carousel, striped hot-air balloons, clear paths.
 - **Biomes**: every grove has its own trees (ancient azaleas, giant sunflowers, glowing mushrooms, snowy spruces and ice spikes, pale moon trees, cherry blossoms) plus ambient particles.
-- The island generates in a fresh world folder, `heartwood_sky12`.
+- The island generates in a fresh world folder, `heartwood_sky13`.
 
 Art lives in `art/` (Python). `python3 art/build_pack.py OUT.zip` regenerates the pack; `python3 build_release.py --server-root <Local-26.3> --publish-files` builds and verifies a release.
 

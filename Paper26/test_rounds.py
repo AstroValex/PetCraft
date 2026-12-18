@@ -134,10 +134,10 @@ class Scenario {
         assert goalMouth(-30,101,0)&&goalMouth(30,103,2)&&!goalMouth(30,105,0)&&!goalMouth(30,102,5);
         double v=lift(-60);for(int i=0;i<10;i++){double next=bounce(v);assert next==0||next<v;v=next;}assert v==0;
         int waves=0,last=0;
-        for(int age=0;age<=1520;age+=2)if(wave(age)){waves++;last=age;}
-        assert waves==20&&last+2*Math.ceil(14/.16)<1520;
+        for(int age=0;age<=1240;age+=2)if(wave(age)){waves++;last=age;}
+        assert waves==25&&last+2*Math.ceil(14/.24)<1240;
         assert batch(1)==1&&batch(4)==2&&batch(100)==5;
-        System.out.println("Loft, bounce decay, crossbar, 20 defense waves and spawn caps passed");
+        System.out.println("Loft, bounce decay, crossbar, 25 defense waves and spawn caps passed");
     }
     static void wheel(){
         for(int i=0;i<8;i++){

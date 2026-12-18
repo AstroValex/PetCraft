@@ -12,14 +12,16 @@ final class Wheel {
  final Hop h;
  Wheel(Hop h){this.h=h;}
  record Option(String label,String sub,String model,Material icon,Runnable go){}
+ /** One reward row in the side card: an icon, a name and whether you already have it. */
+ record Reward(String model,Material icon,String label,boolean have){}
  static final class State {
     final List<Display> parts=new ArrayList<>();
     final List<ItemDisplay> icons=new ArrayList<>();
     final List<TextDisplay> labels=new ArrayList<>();
-    List<Option> options;Location center,hold;Vector dir,right,up;TextDisplay title;ItemDisplay ring;
+    List<Option> options;Location center,hold;Vector dir,right,up;TextDisplay title;ItemDisplay ring,slice;
     int hover=-2,opened;boolean sub;String heading;
  }
- static final double DIST=2.1,RADIUS=.82;
+ static final double DIST=2.3,RADIUS=.86;static final float RING=2.45f;
 
  List<Option> main(Player p){
     Hop.Run r=h.users.get(p);
@@ -30,7 +32,7 @@ final class Wheel {
     o.add(new Option("Discoveries",Integer.bitCount(h.stat(p,"found"))+"/7 groves found","icon_51",FILLED_MAP,()->open(p,groves(p),"§a§lThe Island",true)));
     o.add(new Option("Friends",h.group(p).size()+" in party • invitations","icon_40",NAME_TAG,()->h.social(p)));
     o.add(new Option("Canopy Terrace","Balcony above the village","furn_11",AMETHYST_BLOCK,()->h.lookout(p)));
-    o.add(new Option("Wardrobe","Maple’s shop • "+h.stat(p,"acorns")+" Acorns","icon_0",LEATHER_CHESTPLATE,()->h.shop(p)));
+    o.add(new Option("Wardrobe","Outfits • "+h.stat(p,"acorns")+" Acorns","icon_0",LEATHER_CHESTPLATE,()->h.closet.open(p)));
     o.add(new Option("Room keypad","Visit a friend’s number","furn_77",OAK_DOOR,()->h.commons.pad(p,p,"")));
     return o;
  }
@@ -74,7 +76,8 @@ final class Wheel {
     if(r.wheel!=null){close(p);return;}
     open(p,main(p),"§6§lWhere to?",false);
  }
- void open(Player p,List<Option> options,String heading,boolean sub){
+ void open(Player p,List<Option> options,String heading,boolean sub){open(p,options,heading,sub,null,null);}
+ void open(Player p,List<Option> options,String heading,boolean sub,String sideTitle,List<Reward> rewards){
     Hop.Run r=h.users.get(p);
     if(r.wheel!=null)clear(p,r);
     State s=new State();s.options=options;s.heading=heading;s.sub=sub;s.opened=h.t;r.wheel=s;
@@ -87,16 +90,36 @@ final class Wheel {
     s.right=dir.clone().crossProduct(up).normalize();
     s.up=s.right.clone().crossProduct(dir).normalize();
     s.center=eye.clone().add(dir.clone().multiply(DIST));
-    s.ring=icon(p,s,s.center.clone().add(dir.clone().multiply(.06)),"wheel_ring",null,2.25f,Display.Billboard.CENTER);
-    s.title=text(p,s,s.center.clone(),"",.42f);
+    s.ring=icon(p,s,s.center.clone().add(dir.clone().multiply(.08)),"wheel_ring",null,RING,Display.Billboard.CENTER);
+    s.slice=icon(p,s,s.center.clone().add(dir.clone().multiply(.05)),"wheel_slice_"+Math.max(3,Math.min(10,options.size()))+"_0",null,RING,Display.Billboard.CENTER);
+    if(s.slice!=null)s.slice.setItemStack(new ItemStack(AIR));
+    s.title=text(p,s,s.center.clone().add(s.up.clone().multiply(-.08)),"",.27f);
+    s.title.setBackgroundColor(Color.fromARGB(0,0,0,0));
     int n=options.size();
     for(int i=0;i<n;i++){
         Option o=options.get(i);
         double a=2*Math.PI*i/n;
         Location at=s.center.clone().add(s.right.clone().multiply(Math.sin(a)*RADIUS)).add(s.up.clone().multiply(Math.cos(a)*RADIUS));
-        s.icons.add(icon(p,s,at,o.model(),o.icon(),.34f,Display.Billboard.CENTER));
-        Location lab=at.clone().add(s.up.clone().multiply(-.27));
-        s.labels.add(text(p,s,lab,"§f"+o.label(),.24f));
+        s.icons.add(icon(p,s,at.clone().add(s.up.clone().multiply(.06)),o.model(),o.icon(),.36f,Display.Billboard.CENTER));
+        Location lab=at.clone().add(s.up.clone().multiply(-.24)).subtract(dir.clone().multiply(.02));
+        TextDisplay label=text(p,s,lab,"§f"+o.label(),.25f);
+        label.setBackgroundColor(Color.fromARGB(170,14,16,30));
+        s.labels.add(label);
+    }
+    if(rewards!=null&&!rewards.isEmpty()){
+        // the reward card sits to the right of the wheel
+        double cx=RING/2+.95,top=.18*rewards.size()+.22;
+        long have=rewards.stream().filter(Reward::have).count();
+        TextDisplay head=text(p,s,s.center.clone().add(s.right.clone().multiply(cx)).add(s.up.clone().multiply(top)),
+            "§6§l"+sideTitle+"\n"+(have==rewards.size()?"§a✔ All unlocked":"§7"+have+" / "+rewards.size()+" unlocked"),.24f);
+        head.setBackgroundColor(Color.fromARGB(215,14,16,30));
+        for(int k=0;k<rewards.size();k++){
+            Reward w=rewards.get(k);double y=top-.36-k*.36;
+            Location row=s.center.clone().add(s.right.clone().multiply(cx)).add(s.up.clone().multiply(y));
+            icon(p,s,row.clone().add(s.right.clone().multiply(-.5)),w.model(),w.icon(),.24f,Display.Billboard.CENTER);
+            TextDisplay t=text(p,s,row.clone().add(s.right.clone().multiply(.12)).add(s.up.clone().multiply(-.05)),(w.have()?"§a✔ ":"§8✖ §7")+w.label(),.22f);
+            t.setBackgroundColor(Color.fromARGB(w.have()?190:150,w.have()?20:14,w.have()?52:16,w.have()?30:30));
+        }
     }
     hover(p,s,-1);
     p.playSound(p.getLocation(),Sound.UI_TOAST_IN,.6f,1.6f);
@@ -114,7 +137,7 @@ final class Wheel {
  TextDisplay text(Player p,State s,Location at,String msg,float scale){
     TextDisplay d=h.w.spawn(at,TextDisplay.class,e->{e.setVisibleByDefault(false);e.setPersistent(false);});
     d.setText(msg);d.setBillboard(Display.Billboard.CENTER);d.setAlignment(TextDisplay.TextAlignment.CENTER);
-    d.setBackgroundColor(Color.fromARGB(0,0,0,0));d.setShadowed(true);d.setLineWidth(220);
+    d.setBackgroundColor(Color.fromARGB(0,0,0,0));d.setShadowed(false);d.setLineWidth(200);d.setSeeThrough(false);
     var tr=d.getTransformation();tr.getScale().set(scale);d.setTransformation(tr);d.setBrightness(new Display.Brightness(15,15));d.setViewRange(.3f);
     p.showEntity(h,d);s.parts.add(d);return d;
  }
@@ -131,14 +154,22 @@ final class Wheel {
     s.hover=i;
     for(int j=0;j<s.icons.size();j++){
         ItemDisplay d=s.icons.get(j);if(d==null)continue;
-        var tr=d.getTransformation();tr.getScale().set(j==i?.5f:.34f);
-        d.setInterpolationDelay(0);d.setInterpolationDuration(3);d.setTransformation(tr);d.setGlowing(j==i);
-        s.labels.get(j).setText((j==i?"§e§l":"§f")+s.options.get(j).label());
+        var tr=d.getTransformation();tr.getScale().set(j==i?.52f:.36f);
+        d.setInterpolationDelay(0);d.setInterpolationDuration(3);d.setTransformation(tr);
+        TextDisplay label=s.labels.get(j);
+        label.setText((j==i?"§0§l":"§f")+s.options.get(j).label());
+        label.setBackgroundColor(j==i?Color.fromARGB(235,255,206,110):Color.fromARGB(170,14,16,30));
     }
-    if(i<0)s.title.setText(s.heading+"\n§7"+(s.sub?"Look here to go back":"Look here to close")+"\n§8sneak to cancel");
+    if(s.slice!=null){
+        int n=Math.max(3,Math.min(10,s.options.size()));
+        ItemStack it=new ItemStack(i<0?AIR:PAPER);
+        if(i>=0){var m=it.getItemMeta();m.setItemModel(new NamespacedKey("petcraft","wheel_slice_"+n+"_"+i));it.setItemMeta(m);}
+        s.slice.setItemStack(it);
+    }
+    if(i<0)s.title.setText(s.heading+"\n§7"+(s.sub?"look here • back":"look here • close"));
     else{
         Option o=s.options.get(i);
-        s.title.setText("§f§l"+o.label()+"\n§7"+o.sub()+"\n§aClick to go");
+        s.title.setText("§e§l"+o.label()+"\n§f"+o.sub()+"\n§a▶ click");
         p.playSound(p.getLocation(),Sound.BLOCK_NOTE_BLOCK_HAT,.35f,1.8f);
     }
  }

@@ -34,18 +34,46 @@ def build(out: Path):
     tint = [{'type': 'minecraft:custom_model_data', 'index': 0, 'default': 0xffffff}]
     write_item(out, 'swatch', select(0, [('on', {'type': 'minecraft:model', 'model': 'petcraft:item/swatch_on', 'tints': tint})],
                                      {'type': 'minecraft:model', 'model': 'petcraft:item/swatch', 'tints': tint}))
-    # ---- travel wheel ring: soft dark disc with a glowing rim and spokes
-    W = 128
-    im = Image.new('RGBA', (W, W)); d = ImageDraw.Draw(im)
-    d.ellipse((2, 2, W - 3, W - 3), fill=(20, 22, 40, 150), outline=(255, 214, 120, 230), width=3)
-    d.ellipse((W * .36, W * .36, W * .64, W * .64), fill=(40, 34, 70, 200), outline=(255, 214, 120, 200), width=2)
-    for i in range(8):
-        a = math.radians(i * 45 + 22.5)
-        d.line((W / 2 + math.sin(a) * W * .15, W / 2 - math.cos(a) * W * .15, W / 2 + math.sin(a) * W * .48, W / 2 - math.cos(a) * W * .48), fill=(255, 214, 120, 90), width=1)
-    im.save(tex / 'wheel_ring.png')
-    j = {'textures': {'t': 'petcraft:item/wheel_ring', 'particle': 'petcraft:item/wheel_ring'},
-         'elements': [{'from': [0, 0, 8], 'to': [16, 16, 8], 'shade': False, 'light_emission': 15,
-                       'faces': {'south': {'uv': [0, 0, 16, 16], 'texture': '#t'}, 'north': {'uv': [16, 0, 0, 16], 'texture': '#t'}}}],
-         'display': {'gui': {'rotation': [0, 0, 0], 'scale': [1, 1, 1]}}}
-    (mdl / 'wheel_ring.json').write_text(json.dumps(j))
-    write_item(out, 'wheel_ring', m_ref('wheel_ring'))
+    # ---- travel wheel ring: an opaque night-blue disc, warm rim, hub and soft spokes
+    W = 256
+    def plane(name, img, emissive=True):
+        img.save(tex / f'{name}.png')
+        j = {'textures': {'t': f'petcraft:item/{name}', 'particle': f'petcraft:item/{name}'},
+             'elements': [{'from': [0, 0, 8], 'to': [16, 16, 8], 'shade': False, 'light_emission': 15 if emissive else 0,
+                           'faces': {'south': {'uv': [0, 0, 16, 16], 'texture': '#t'}, 'north': {'uv': [16, 0, 0, 16], 'texture': '#t'}}}],
+             'display': {'gui': {'rotation': [0, 0, 0], 'scale': [1, 1, 1]}, 'fixed': {'rotation': [0, 0, 0], 'scale': [1, 1, 1]}}}
+        (mdl / f'{name}.json').write_text(json.dumps(j))
+        write_item(out, name, m_ref(name))
+    def big(): return Image.new('RGBA', (W * 2, W * 2))
+    def shrink(im): return im.resize((W, W), Image.LANCZOS)
+    im = big(); d = ImageDraw.Draw(im); S2 = W * 2
+    d.ellipse((4, 4, S2 - 5, S2 - 5), fill=(16, 18, 34, 228))
+    d.ellipse((4, 4, S2 - 5, S2 - 5), outline=(255, 206, 110, 255), width=10)
+    d.ellipse((22, 22, S2 - 23, S2 - 23), outline=(255, 206, 110, 70), width=3)
+    hub = S2 * .25
+    d.ellipse((S2 / 2 - hub, S2 / 2 - hub, S2 / 2 + hub, S2 / 2 + hub), fill=(28, 26, 52, 245), outline=(255, 206, 110, 200), width=6)
+    shrink(im).save(tex / 'wheel_ring_full.png')
+    plane('wheel_ring', shrink(im))
+    # one glowing wedge per (option count, index) so nothing has to rotate in game
+    for n in range(3, 11):
+        for i in range(n):
+            im = big(); d = ImageDraw.Draw(im)
+            c = S2 / 2; step = 360 / n; mid = i * step - 90       # PIL angles: 0 = east, clockwise
+            r0, r1 = S2 * .265, S2 * .475
+            pts = []
+            for k in range(33):
+                a = math.radians(mid - step / 2 + 2 + (step - 4) * k / 32); pts.append((c + math.cos(a) * r1, c + math.sin(a) * r1))
+            for k in range(32, -1, -1):
+                a = math.radians(mid - step / 2 + 2 + (step - 4) * k / 32); pts.append((c + math.cos(a) * r0, c + math.sin(a) * r0))
+            d.polygon(pts, fill=(255, 196, 92, 120))
+            d.arc((c - r1, c - r1, c + r1, c + r1), mid - step / 2 + 2, mid + step / 2 - 2, fill=(255, 236, 170, 255), width=8)
+            plane(f'wheel_slice_{n}_{i}', shrink(im))
+    # ---- wardrobe panel: rounded dark card with a gold hairline; tiles for buttons
+    def card(w, h, fill, line, lw, r):
+        im = Image.new('RGBA', (w, h)); d = ImageDraw.Draw(im)
+        d.rounded_rectangle((2, 2, w - 3, h - 3), radius=r, fill=fill, outline=line, width=lw)
+        return im.resize((W, W), Image.LANCZOS)
+    plane('panel_bg', card(680, 400, (16, 18, 34, 225), (255, 206, 110, 230), 6, 40))
+    plane('tile', card(256, 256, (40, 44, 74, 235), (120, 130, 190, 200), 6, 44))
+    plane('tile_on', card(256, 256, (92, 72, 30, 245), (255, 214, 120, 255), 12, 44))
+    plane('tile_own', card(256, 256, (30, 64, 48, 240), (120, 220, 150, 230), 8, 44))

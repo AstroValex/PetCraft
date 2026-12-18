@@ -1111,27 +1111,64 @@ final class Landscape {
         box(a,-8,c,a+1,-8,c+1,(i+j)%3==0?SEA_LANTERN:CHISELED_SANDSTONE);
     }
  }
+ /** The Root Sanctuary: a glowing geode under the Great Tree. A spiralling world-root of light
+  *  rises from an island ringed by a luminous moat, under a ceiling of stained-glass auroras. */
  void sanctuary(){
-    b(-6,2,-5,AMETHYST_BLOCK);
-    side=0;
-    for(int x=-10;x<=10;x++)for(int z=-10;z<=10;z++){
-        int d=x*x+z*z;if(d>100)continue;
-        int roof=-16-d/26;
-        boolean pond=x*x+(z+1)*(z+1)<=16;
-        box(x,-27,z,x,-25,z,d%6==0?SEA_LANTERN:d<40?PRISMARINE:MOSS_BLOCK);
-        box(x,-24,z,x,roof,z,d>=81?DEEPSLATE_BRICKS:AIR);
-        b(x,roof,z,d%11==0?PEARLESCENT_FROGLIGHT:d%3==0?FLOWERING_AZALEA_LEAVES:MOSS_BLOCK);
-        if(pond)box(x,-26,z,x,-25,z,WATER);
-        if(d>=65&&d<81&&Math.abs(x)>1){
-            box(x,-24,z,x,-24+d%3,z,d%2==0?AMETHYST_BLOCK:AZALEA_LEAVES);
-            if(d%4==0)b(x,-23+d%3,z,PEARLESCENT_FROGLIGHT);
+    int R=13;
+    for(int x=-R-2;x<=R+2;x++)for(int z=-R-2;z<=R+2;z++){
+        double d=Math.hypot(x,z);if(d>R+2)continue;
+        int n=Wilds.hash(x*7,z*13);
+        if(d>R){                                                    // crystal crust
+            box(x,-27,z,x,-11,z,n%5==0?BUDDING_AMETHYST:n%5==1?CALCITE:n%7==2?PEARLESCENT_FROGLIGHT:AMETHYST_BLOCK);continue;
+        }
+        int roof=-11-(int)Math.round(d*d/34.0);
+        box(x,-27,z,x,-26,z,SEA_LANTERN);
+        box(x,-24,z,x,roof-1,z,AIR);
+        // ceiling: rainbow glass bands lit from behind
+        Material[] aurora={MAGENTA_STAINED_GLASS,PURPLE_STAINED_GLASS,BLUE_STAINED_GLASS,CYAN_STAINED_GLASS,LIME_STAINED_GLASS,YELLOW_STAINED_GLASS,PINK_STAINED_GLASS};
+        b(x,roof,z,aurora[(int)(d*.9+Math.sin(Math.atan2(z,x)*3)*1.4+7)%7]);
+        b(x,roof+1,z,n%3==0?OCHRE_FROGLIGHT:n%3==1?PEARLESCENT_FROGLIGHT:VERDANT_FROGLIGHT);
+        // floor: moss with a golden-angle spiral of light
+        double ang=Math.atan2(z,x),spiral=Math.floorMod((int)Math.round((ang/(2*Math.PI))*8+d*.55),8);
+        Material floor=d<4.6?CALCITE:d<7.4?WATER:spiral==0?SEA_LANTERN:n%4==0?MOSS_CARPET:MOSS_BLOCK;
+        if(floor==WATER){b(x,-26,z,SEA_LANTERN);b(x,-25,z,WATER);if(n%5==0)b(x,-24,z,LILY_PAD);}
+        else if(floor==MOSS_CARPET){b(x,-25,z,MOSS_BLOCK);b(x,-24,z,MOSS_CARPET);}
+        else b(x,-25,z,floor);
+        // walls: glowing berry curtains near the edge
+        if(d>R-1.6&&n%2==0){int len=2+n%5;for(int k=0;k<len;k++)b(x,roof-1-k,z,AIR);}
+    }
+    // four moss bridges over the moat
+    for(int s2=0;s2<4;s2++)for(int t=4;t<=8;t++)for(int w=-1;w<=1;w++){
+        int x=s2==0?t:s2==1?-t:w,z=s2==2?t:s2==3?-t:w;
+        b(x,-25,z,w==0?CHISELED_STONE_BRICKS:MOSSY_STONE_BRICKS);b(x,-24,z,AIR);
+    }
+    // the world-root: a twisting trunk with three spirals of light, fanning out over the ceiling
+    for(int y=-24;y<=-11;y++){
+        for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++)if(x*x+z*z<=5)b(x,y,z,STRIPPED_MANGROVE_WOOD);
+        for(int k=0;k<3;k++){
+            double a=y*.55+k*2*Math.PI/3;
+            int x=(int)Math.round(Math.cos(a)*2.3),z=(int)Math.round(Math.sin(a)*2.3);
+            b(x,y,z,new Material[]{PEARLESCENT_FROGLIGHT,VERDANT_FROGLIGHT,OCHRE_FROGLIGHT}[k]);
         }
     }
-    for(int x:new int[]{-5,5})for(int z:new int[]{-5,4}){
-        box(x,-24,z,x,-18,z,DARK_OAK_LOG);disc(x,-19,z,2,FLOWERING_AZALEA_LEAVES);
-        b(x,-20,z,SHROOMLIGHT);
+    for(int k=0;k<8;k++){
+        double a=k*Math.PI/4;
+        for(int t=2;t<=12;t++){
+            int x=(int)Math.round(Math.cos(a+t*.08)*t),z=(int)Math.round(Math.sin(a+t*.08)*t);
+            int y=-11-(int)Math.round(t*t/34.0)-1;
+            b(x,y,z,t%4==0?SHROOMLIGHT:MANGROVE_ROOTS);
+            if(t%3==0)b(x,y-1,z,MANGROVE_ROOTS);
+        }
     }
-    b(0,-23,8,AMETHYST_BLOCK);
+    // crystal trees around the moat
+    for(int k=0;k<6;k++){
+        double a=k*Math.PI/3+.5;int x=(int)Math.round(Math.cos(a)*10),z=(int)Math.round(Math.sin(a)*10);
+        if(Math.abs(x)<=1||Math.abs(z)<=1)continue;
+        box(x,-24,z,x,-21,z,AMETHYST_BLOCK);disc(x,-20,z,2,k%2==0?CHERRY_LEAVES:FLOWERING_AZALEA_LEAVES);
+        b(x,-20,z,PEARLESCENT_FROGLIGHT);b(x,-19,z,AMETHYST_CLUSTER);
+    }
+    // the return stone
+    b(0,-25,12,CHISELED_STONE_BRICKS);b(0,-24,12,AMETHYST_BLOCK);b(0,-23,12,AIR);
  }
  void commons(){
     // Continuous outside ladder. Each deck has a clear walk-off on either side.
@@ -1209,7 +1246,7 @@ final class Landscape {
             (z>0?org.bukkit.block.BlockFace.NORTH:org.bukkit.block.BlockFace.SOUTH));
         block.setBlockData(stair,false);
     }
-    h.sign(-4,3,12,"§e↑ Sky garden • Disco • Terrace");
+    h.sign(-4,3,12,"§e↑ Sky garden");
     h.sign(0,12,10,"§ePlay together • tap a key");h.sign(0,22,10,"§dTap the mixer");
 
     for(int s=-1;s<4;s++)for(int j=0;j<=1;j++){
@@ -1225,9 +1262,7 @@ final class Landscape {
 
 
     h.sign(0,3,19,"§6HEARTWOOD • enter");h.sign(-15,3,25,"§aPawball • west");h.sign(18,4,25,"§6✦ ARCADE • east ✦");
-    h.sign(0,3,-6,"§6Home • door");
-    for(int s:new int[]{-1,1})h.sign(4*s,2,-6,"§bTerrace");
-    h.sign(-10,3,0,"§aPawball • watch or play");h.sign(10,3,0,"§6Arcade • east");
+    h.sign(0,5,-6,"§6Rooms");
     h.sign(0,3,38,"§bMillpond • fishing\n§fUse your rod • sit on cherry benches");
  }
 }
