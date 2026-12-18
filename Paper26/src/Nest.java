@@ -925,7 +925,11 @@ final class Nest {
     if(i>=28&&i<35){h.social(p);return true;}
     if(i==40){h.book(p);return true;}
     if(i==41){h.studio(p,true);return true;}
-    if(i==42){h.map(p);return true;}
+    if(i==42){   // the map cabinet lends you the island chart to read; it never teleports
+        var bag=p.getInventory();boolean has=bag.getItemInOffHand().getType()==FILLED_MAP;
+        bag.setItemInOffHand(has?new org.bukkit.inventory.ItemStack(AIR):h.chart.item());
+        h.toast(p,has?"Chart returned to the cabinet":"Island chart in your off hand • use the cabinet again to put it back");return true;
+    }
     if(i==38||i==39){
         p.playSound(l,Sound.BLOCK_FURNACE_FIRE_CRACKLE,.8f,1.2f);
         if(h.stat(p,"hungry")>=60){h.put(p,"hungry",0);h.toast(p,i==38?"Lumi enjoyed warm porridge":"Lumi enjoyed a fresh roll");}
@@ -939,7 +943,7 @@ final class Nest {
         p.getInventory().setItem(4,new org.bukkit.inventory.ItemStack(SPYGLASS));p.getInventory().setHeldItemSlot(4);
         h.toast(p,"Hold use to zoom • switch slots to put away");return true;
     }
-    if(i==82){h.map(p);return true;}
+    if(i==82){h.toast(p,"The stars wheel overhead • "+Integer.bitCount(h.stat(p,"found"))+"/7 groves discovered");p.spawnParticle(Particle.END_ROD,p.getLocation().add(0,2,0),30,1.5,.6,1.5,.01);return true;}
     if(i==43){menu(p);return true;}
     return false;
  }

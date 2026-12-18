@@ -46,7 +46,10 @@ final class IslandChart extends MapRenderer {
             else if(Wilds.falls(x,z)||Wilds.height(x,z)<98)c=mix(0x58aee0,0x3b8cc8,Math.min(1,(98-Wilds.height(x,z))/6.0));
             else{
                 double dc=Math.hypot(x,z);
-                c=Wilds.hub(x,z)>=1?hues[Wilds.area(x,z)]:dc<32?mix(0x3c7a3e,0x6aa860,dc/32):mix(0xb9d47e,0xa3c26a,(n%7)/7.0);
+                // the meadow melts into each biome exactly like the ground does, no hard rectangle
+                double blend=Wilds.smooth((Wilds.hub(x,z)+16+Wilds.noise(x,z,12)*9)/34.0);
+                c=mix(mix(0xa9cf74,0x93bd62,(n%7)/7.0),hues[Wilds.area(x,z)],blend);
+                if(dc<30)c=mix(0x3c7a3e,c,dc/30);
                 // hill shading: light from the north-west
                 double slope=Wilds.height(x,z)-Wilds.height(x-5,z-5);
                 c=slope>0?mix(c,0xffffff,Math.min(.28,slope*.05)):mix(c,0x203020,Math.min(.3,-slope*.06));
