@@ -45,6 +45,7 @@ final class Archive {
  }
  void clear(Hop.Run r){
     if(r.hunt!=null&&r.hunt.book!=null)r.hunt.book.remove();
+    if(r.hunt!=null)h.adventure.untrack(r);
     r.hunt=null;
  }
  static boolean rare(int roll){return roll<5;}
@@ -53,12 +54,12 @@ final class Archive {
     for(Desk desk:desks)if(desk.sage==entity){
         if(r.flat||r.mirror||r.match!=null||r.ride>=0||!h.chosen(p)||p.getLocation().distanceSquared(desk.spot())>36)return true;
         int day=h.adventure.day();
-        if(h.stat(p,"folioDay")==day){h.toast(p,"Already returned • next volume at midnight UTC");return true;}
+        if(h.stat(p,"folioDay")==day){p.sendTitle("§dFolio","§fYou already returned today’s volume • a new one at midnight UTC",5,70,15);return true;}
         if(r.hunt!=null&&r.hunt.day!=day)clear(r);
         if(r.hunt!=null){
-            if(r.hunt.source!=desk){h.toast(p,"Go back to the library that sent you");return true;}
-            if(!r.hunt.carrying){h.toast(p,"Follow the clue and walk over the glowing book");return true;}
-            clear(r);h.put(p,"folioDay",day);
+            if(r.hunt.source!=desk){p.sendTitle("§dFolio","§fBring it to the library that sent you",4,50,10);return true;}
+            if(!r.hunt.carrying){p.sendTitle("§dFolio","§fFollow the sparkles and walk over the glowing book",4,50,10);return true;}
+            clear(r);h.adventure.untrack(r);h.put(p,"folioDay",day);
             boolean rare=rare(java.util.concurrent.ThreadLocalRandom.current().nextInt(100))&&(h.owned(p)&(1L<<58))==0;
             if(rare)h.put(p,"owned",h.owned(p)|(1L<<58));
             h.earn(p,32);h.life.fun(p);h.saveConfig();
@@ -75,7 +76,7 @@ final class Archive {
             if(!b.getType().isSolid()||!b.getRelative(0,1,0).isPassable()||!b.getRelative(0,2,0).isPassable())continue;
             r.goal=null;r.mode=0;
             r.hunt=new Hunt(desk,h.at(x,y-98.55,z));
-            p.sendMessage("§dFolio » My enchanted volume fell outside! Walk over it, then return to me on foot. Fast travel ends the search. One daily return • 32 Acorns & XP • 5% Runes of Ink.");
+            p.sendTitle("§dFolio’s lost volume","§fIt blew outside! Find the glowing book, then walk it back",5,80,12);
             return true;
         }
         h.toast(p,"Let the surrounding chunks load and try again.");return true;
@@ -93,7 +94,8 @@ final class Archive {
         q.carrying=true;if(q.book!=null)q.book.remove();q.book=null;
         p.playSound(l,Sound.BLOCK_ENCHANTMENT_TABLE_USE,.75f,1);return;
     }
-    if(h.t%20==0)h.toast(p,(q.carrying?"Return to Folio":"Lost volume")+" • "+(to.getZ()<l.getZ()?"north":"south")+(to.getX()<l.getX()?"west":"east")+" • "+(d<9?"nearby":d<30?"close":"far"));
+    if(h.t%10==0)h.adventure.track(p,r,q.carrying?"Lost volume • walk it back to Folio • "+(int)d+"m":"Lost volume • "+(d<4?"§c§lBURNING HOT!":d<9?"§6Hot!":d<18?"§eWarm":d<32?"§bCool":"§9Ice cold"),q.carrying?.5+.5*Math.max(0,1-d/60):Math.max(0,1-d/60));
+    if(!q.carrying&&h.t%5==0&&d<56)for(int k=0;k<6;k++)p.spawnParticle(Particle.END_ROD,q.target.clone().add(0,1+k*.9+(h.t%20)*.045,0),1,.05,.05,.05,0);
     if(!q.carrying&&d>26){if(q.book!=null)q.book.remove();q.book=null;return;}
     Location pos=q.carrying?h.body(p).add(0,Fit.of(r.kind).back+.36,0):to.clone().add(0,.1*Math.sin(h.t*.1),0);
     if(q.book==null||!q.book.isValid())q.book=display(pos,new ItemStack(ENCHANTED_BOOK),q.carrying?.32f:.52f,q.carrying?null:p);

@@ -27,16 +27,17 @@ final class Makeover {
     }
     for(int y=9;y<=17;y++)for(int x=-8;x<=8;x++)for(int z=-8;z<=8;z++)
         if(Math.hypot(x,z)<=7.3&&!(x==-4&&z==12))b(x,y,z,AIR);
-    // 2. Floor: dark rim, inlaid ring, sixteen petal parquet, calcite ring.
+    // 2. Floor: one calm parquet. Birch field, thin cherry inlay along sixteen petals, dark rim, calcite medallion.
     for(int x=-15;x<=15;x++)for(int z=-15;z<=15;z++){
         double d=Math.hypot(x,z);if(d>trunk(0)-2.2)continue;
-        double a=Math.atan2(z,x);int seg=(int)Math.floor((a+Math.PI)/(Math.PI/8));
+        double a=(Math.atan2(z,x)+Math.PI)/(Math.PI/4);
+        double edge=Math.abs(a-Math.round(a))*Math.PI/4*d;      // distance to the nearest of eight seams, in blocks
         Material m;
         if(d>12.4)m=DARK_OAK_PLANKS;
-        else if(d>11.5)m=STRIPPED_DARK_OAK_WOOD;
-        else if(d>5.4)m=seg%2==0?CHERRY_PLANKS:BIRCH_PLANKS;
-        else if(d>4.5)m=CALCITE;
-        else m=d>3.4?MOSSY_STONE_BRICKS:PRISMARINE_BRICKS;
+        else if(d>11.6)m=STRIPPED_DARK_OAK_WOOD;
+        else if(d>5.2)m=edge<.45&&d>6?STRIPPED_CHERRY_WOOD:BIRCH_PLANKS;
+        else if(d>4.4)m=CALCITE;
+        else m=d>3.4?POLISHED_DIORITE:PRISMARINE_BRICKS;
         b(x,-1,z,m);
     }
     // 3. Heart fountain: calcite rim, still water, a glowing heart crystal.
@@ -58,7 +59,7 @@ final class Makeover {
         for(int y=low+1;y<=12;y++)b(x,y,z,IRON_CHAIN);
         data(x,low,z,"minecraft:lantern[hanging=true]");
     }
-    // 5. Glow-berry vines and lanterns around the bark wall.
+    // 5. Glow-berry vines around the bark wall.
     for(int i=0;i<28;i++){
         double a=i*2*Math.PI/28;
         double rr=trunk(6)-2.6;
@@ -67,42 +68,33 @@ final class Makeover {
         int len=2+Wilds.hash(x,z)%3;
         for(int k=0;k<len;k++)data(x,8-k,z,k==len-1?"minecraft:cave_vines[berries=true]":"minecraft:cave_vines_plant[berries="+((k+i)%2==0)+"]");
     }
-    // 6. North: the Rooms lift, flanked by the two Terrace lift lanterns (x=±4, z=-6).
+    // 6. North: the Rooms lift in copper. The old terrace posts beside it are gone.
     for(int x=-2;x<=2;x++)for(int y=0;y<=4;y++)if(Math.abs(x)==2||y==4)b(x,y,-7,y==4?CHISELED_COPPER:WAXED_CUT_COPPER);
     b(0,2,-7,AIR);b(0,3,-7,WAXED_COPPER_GRATE);b(-1,3,-7,WAXED_COPPER_GRATE);b(1,3,-7,WAXED_COPPER_GRATE);
     for(int x=-1;x<=1;x++)b(x,-1,-6,WAXED_CUT_COPPER);
-    for(int s:new int[]{-1,1}){
-        b(4*s,0,-6,POLISHED_DEEPSLATE);b(4*s,1,-6,POLISHED_DEEPSLATE_WALL);b(4*s,2,-6,SEA_LANTERN);
-        data(4*s,3,-6,"minecraft:amethyst_cluster[facing=up]");
-    }
-    // 7. North-east: Maple's Wardrobe (shop area x 5..8, z -6..-3).
-    for(int x=4;x<=9;x++)for(int z=-7;z<=-2;z++)b(x,-1,z,(x+z)%2==0?PINK_TERRACOTTA:WHITE_TERRACOTTA);
-    for(int x=5;x<=8;x++){
-        b(x,0,-3,x==6?STRIPPED_CHERRY_WOOD:CHERRY_PLANKS);
-        b(x,0,-6,BARREL);
-        b(x,1,-6,new Material[]{PINK_WOOL,LIGHT_BLUE_WOOL,YELLOW_WOOL,LIME_WOOL}[x-5]);
-        b(x,2,-6,new Material[]{WHITE_WOOL,MAGENTA_WOOL,ORANGE_WOOL,CYAN_WOOL}[x-5]);
-        b(x,3,-6,CHERRY_SLAB);
-        b(x,4,-6,x%2==0?PINK_WOOL:WHITE_WOOL);b(x,4,-5,x%2==0?WHITE_WOOL:PINK_WOOL);
-        data(x,4,-4,"minecraft:"+(x%2==0?"pink":"white")+"_carpet");
-    }
-    b(5,1,-3,POTTED_PINK_TULIP);b(8,1,-3,DECORATED_POT);
+    for(int s:new int[]{-1,1})for(int y=0;y<=4;y++){b(4*s,y,-6,AIR);b(3*s,y,-6,AIR);}
+    // 7. North-east: Maple's Wardrobe. A cherry counter, nothing stacked on the floor.
+    for(int x=4;x<=9;x++)for(int z=-7;z<=-2;z++)for(int y=0;y<=7;y++)if(Math.hypot(x,z)<trunk(y)-2.5)b(x,y,z,AIR);
+    for(int x=5;x<=8;x++)for(int z=-6;z<=-2;z++)for(int y=0;y<=7;y++)b(x,y,z,AIR);   // the old boutique footprint
+    for(int x=5;x<=8;x++)b(x,0,-3,x==5||x==8?CHISELED_QUARTZ_BLOCK:STRIPPED_CHERRY_WOOD);
     // 8. North-west: reading nook. The middle shelf (-6,2,-5) is the secret Sanctuary book.
+    for(int x=-9;x<=-4;x++)for(int z=-4;z<=-1;z++)for(int y=0;y<=4;y++)b(x,y,z,AIR);
     for(int x=-8;x<=-5;x++){for(int y=0;y<=3;y++)b(x,y,-5,y==3?CHERRY_SLAB:BOOKSHELF);}
     b(-6,2,-5,CHISELED_BOOKSHELF);
-    for(int x=-9;x<=-4;x++)for(int z=-4;z<=-1;z++)b(x,-1,z,(x+z)%2==0?GREEN_TERRACOTTA:LIME_TERRACOTTA);
-    // 9. South-west: Daily Bunny pedestal at (-6,0,4) under a blossom arch.
-    for(int x=-8;x<=-4;x++)for(int z=2;z<=6;z++)if(Math.hypot(x+6,z-4)<=2.3)b(x,-1,z,GOLD_BLOCK);
-    for(int[] o:new int[][]{{-8,4},{-4,4},{-6,2},{-6,6}})b(o[0],0,o[1],POTTED_FLOWERING_AZALEA_BUSH);
-    for(int s:new int[]{-1,1}){
-        for(int y=0;y<=3;y++)b(-6+3*s,y,3,STRIPPED_CHERRY_LOG);
-        b(-6+3*s,4,3,FLOWERING_AZALEA_LEAVES);
+    // 9. South-west: the Daily Bunny on a quartz plinth, no gold floor or arch.
+    for(int x=-9;x<=-3;x++)for(int z=1;z<=7;z++)for(int y=0;y<=4;y++)if(Math.hypot(x,z)<trunk(y)-2.5)b(x,y,z,AIR);
+    // East passage to the arcade: one wood, warm lamps, planters.
+    for(int x=9;x<=17;x++){
+        for(int z=-2;z<=2;z++)b(x,-1,z,Math.abs(z)==2?STRIPPED_DARK_OAK_WOOD:BIRCH_PLANKS);
+        for(int z:new int[]{-3,3}){
+            for(int y=0;y<=4;y++)b(x,y,z,x%4==1?STRIPPED_DARK_OAK_LOG:DARK_OAK_PLANKS);
+            if(x%4==3){b(x,2,z,OCHRE_FROGLIGHT);b(x,0,z/3*2,POTTED_FERN);b(x,1,z/3*2,AIR);}
+            else if(x%4!=1)b(x,0,z/3*2,AIR);
+        }
     }
-    for(int x=-8;x<=-4;x++)b(x,4,3,x==-6?PEARLESCENT_FROGLIGHT:FLOWERING_AZALEA_LEAVES);
-    // 10. South-east: café corner floor.
-    for(int x=4;x<=9;x++)for(int z=2;z<=7;z++)if(Math.hypot(x,z)<11.2)b(x,-1,z,(x/2+z/2)%2==0?SMOOTH_QUARTZ:OAK_PLANKS);
-    // 11. Entrance carpet from the south door to the fountain.
-    for(int z=4;z<=14;z++)for(int x=-1;x<=1;x++)if(Math.hypot(x,z)<=trunk(0)-2.3)b(x,-1,z,x==0?RED_TERRACOTTA:z%2==0?WHITE_TERRACOTTA:PINK_TERRACOTTA);
+    for(int s2:new int[]{-1,1})for(int j=0;j<5;j++)for(int y=4;y<=7;y++)b(s2*(j+3),y,3,AIR);
+    // 10. South-east café and the entrance: open parquet, props only.
+    for(int x=3;x<=10;x++)for(int z=1;z<=8;z++)for(int y=0;y<=3;y++)if(Math.hypot(x,z)<trunk(y)-2.5&&Math.hypot(x,z)>3.4)b(x,y,z,AIR);
  }
 
  // ------------------------------------------------------------------ furniture props
@@ -120,20 +112,68 @@ final class Makeover {
  }
  /** yaw 0 faces +z (south). */
  void decor(){
-    // Reading nook
-    prop(-7,0,-3,0,"furn_15","on",1);prop(-9,0,-2,40,"furn_50","on",1);prop(-5,0,-2,-20,"furn_18","on",1);
-    prop(-7,0,-1,0,"furn_116","on",1);
-    // Café corner
+    // Reading nook: a rug, an armchair pair, a lamp and a story corner
+    prop(-6.5,0,-2.5,0,"furn_66","on",4);
+    prop(-8,0,-2,35,"furn_15","on",1);prop(-5,0,-2,-35,"furn_18","on",1);
+    prop(-6.5,0,-1,0,"furn_116","on",1);prop(-9,0,-4,0,"furn_50","on",1);
+    // Maple's Wardrobe: vanity, drawers and a rug
+    prop(6.5,0,-4.5,0,"furn_65","on",4);
+    prop(8,0,-6,0,"furn_35","on",1);prop(5,0,-6,0,"furn_41","on",1);
+    mannequin(6.2,1,-2.6,"cat","0,stand,90,91,,10,41");
+    mannequin(7.4,1,-2.6,"fox","0,stand,85,,101,,108");
+    // Daily Bunny: medallion rug and two bonsai
+    prop(-6,0,4,0,"furn_62","on",4);
+    prop(-8,0,6,45,"furn_117","on",1);prop(-4,0,6,-45,"furn_117","on",1);
+    // Café corner: rug, table for two, cake on the counter
+    prop(6.5,0,4.5,0,"furn_85","on",4);
     prop(6,0,4,0,"furn_4","on",1);prop(5,0,5,135,"furn_12","on",1);prop(7,0,5,-135,"furn_16","on",1);
-    prop(8,0,2,-90,"furn_10","on",1);prop(8,1,2,-90,"furn_115","on",1);prop(4,0,7,0,"furn_55","on",1);
-    // Around the fountain: plush friends and plants
+    prop(8.5,0,2,-90,"furn_10","on",1);prop(8.5,1,2,-90,"furn_115","on",1);
+    // Around the fountain: two plush friends and planters
     prop(-3,0,-4,30,"furn_97","on",1);prop(3,0,-4,-30,"furn_99","on",1);
-    prop(-9,0,6,90,"furn_57","on",1);prop(9,0,-1,-90,"furn_56","on",1);
-    // Wardrobe mannequins: animals wearing outfits on the counter
-    mannequin(6.5,1,-4.6,"cat","0,stand,90,91,,10,41");
-    mannequin(7.6,1,-4.6,"fox","0,stand,85,,101,,108");
+    prop(-10,0,0,90,"furn_57","on",1);prop(10,0,0,-90,"furn_56","on",1);
     // Entrance hall: aquarium and piano by the walls
     prop(-9,0,9,90,"furn_7","on",1);prop(9,0,8,-90,"furn_9","on",1);
+ }
+ // ------------------------------------------------------------------ sanctuary spirits
+ final List<Display> orbs=new ArrayList<>();final List<GlowSquid> squids=new ArrayList<>();
+ void sanctuarySpirits(){
+    Material[] glass={MAGENTA_STAINED_GLASS,CYAN_STAINED_GLASS,YELLOW_STAINED_GLASS,LIME_STAINED_GLASS,PINK_STAINED_GLASS,LIGHT_BLUE_STAINED_GLASS};
+    Color[] glow={Color.FUCHSIA,Color.AQUA,Color.YELLOW,Color.LIME,Color.fromRGB(0xff9ad5),Color.fromRGB(0x9ad5ff)};
+    for(int i=0;i<18;i++){
+        int k=i;
+        ItemDisplay d=h.w.spawn(h.at(0,-20,0),ItemDisplay.class,e->{
+            e.setPersistent(false);e.setItemStack(new ItemStack(glass[k%6]));e.setBrightness(new Display.Brightness(15,15));
+            e.setGlowing(true);e.setGlowColorOverride(glow[k%6]);e.setTeleportDuration(3);e.setViewRange(.6f);
+            var tr=e.getTransformation();tr.getScale().set(.22f+(k%3)*.08f);e.setTransformation(tr);
+        });
+        orbs.add(d);h.props.add(d);
+    }
+    for(int i=0;i<3;i++){var q=h.actor(h.at(0,-18,0),GlowSquid.class,.8);squids.add(q);h.props.add(q);}
+ }
+ /** Orbs orbit the world-root on tilted rings; squids drift through the air like slow comets. */
+ void sanctuaryTick(){
+    if(orbs.isEmpty()||h.t%2!=0)return;
+    boolean near=false;
+    for(Player p:h.users.keySet())if(p.getWorld()==h.w&&p.getLocation().getY()<90&&Math.abs(p.getLocation().getX())<20&&Math.abs(p.getLocation().getZ())<20){near=true;
+        if(h.t%6==0){
+            p.spawnParticle(Particle.END_ROD,h.at(0,-24,0).add(Math.sin(h.t*.07)*3,0,Math.cos(h.t*.07)*3),2,.2,.1,.2,.03);
+            p.spawnParticle(Particle.SPORE_BLOSSOM_AIR,h.at(0,-18,0),6,8,3,8,0);
+            p.spawnParticle(Particle.GLOW,h.at(0,-24,0),4,9,.5,9,0);
+        }
+    }
+    if(!near)return;
+    double t=h.t*.02;
+    for(int i=0;i<orbs.size();i++){
+        double ring=4+(i%3)*2.3,speed=(i%2==0?1:-1)*(1+(i%3)*.35),a=t*speed+i*2*Math.PI/orbs.size(),tilt=.35*Math.sin(i);
+        double y=-19+(i%3)*1.8+Math.sin(a*2+i)*1.2+Math.cos(a)*ring*tilt;
+        Location l=h.at(0,y,0).add(Math.cos(a)*ring,0,Math.sin(a)*ring);l.setYaw((float)(h.t*4+i*20));
+        orbs.get(i).teleport(l);
+    }
+    for(int i=0;i<squids.size();i++){
+        double a=t*.6+i*2.1,rr=8.5;
+        Location l=h.at(0,-17.5+Math.sin(t+i)*1.5,0).add(Math.cos(a)*rr,0,Math.sin(a)*rr);
+        l.setYaw((float)Math.toDegrees(-a)+180);squids.get(i).teleport(l);
+    }
  }
  void mannequin(double x,double y,double z,String kind,String outfit){
     Location l=h.at(0,y,0);l.setX(x);l.setZ(z);
@@ -191,6 +231,12 @@ final class Makeover {
     Location l=p.getLocation();
     int x=l.getBlockX(),z=l.getBlockZ();
     if(Wilds.shore(x,z)<0)return;
+    if(Math.abs(x+6)<8&&Math.abs(z+5)<8&&l.getY()<105)p.spawnParticle(Particle.ENCHANT,h.at(-6,2.5,-4.4),6,.3,.3,.1,.4);   // the secret book shimmers
+    if(l.getY()<92){                                                       // the Undercroft: drifting dust and glow
+        p.spawnParticle(Particle.WHITE_ASH,l.clone().add(0,1.5,0),4,5,2,5,0);
+        if(h.t%12==0)p.spawnParticle(Particle.GLOW,l.clone().add(0,1,0),2,4,1.5,4,0);
+        return;
+    }
     boolean night=h.w.getTime()>12800&&h.w.getTime()<23200;
     int area=Wilds.hub(x,z)<0?-1:Wilds.area(x,z);
     var rnd=java.util.concurrent.ThreadLocalRandom.current();

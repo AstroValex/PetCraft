@@ -19,5 +19,7 @@ src/LanternRoute.java
 src/Commons.java
 src/QuaternionCompat.java
 src/Wheel.java
+src/Closet.java
+src/Caves.java
 src/Creator.java
 src/Makeover.java

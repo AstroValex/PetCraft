@@ -5,7 +5,8 @@ Model space: feet on y=8, centred on x=z=8, facing north (-z).
 from __future__ import annotations
 from .core import *
 
-POSES = ('stand', 'stepL', 'stepR', 'runL', 'runR', 'jump', 'sit')
+POSES = ('stand', 'stepL', 'stepR', 'runL', 'runR', 'jump', 'sit', 'idle', 'blink')
+BLINK = False   # set while building the blink frame; painters capture it when created
 X0, Z0, FOOT = 8.0, 8.0, 8.0
 
 # --------------------------------------------------------------------- palettes
@@ -41,19 +42,28 @@ PALETTES = {
         dict(fur='#efe7d6', belly='#fffaf0', dark='#b9ab92', eye='#1c1512', spots='#d8c9ae', iris='#f6c58b'),
         dict(fur='#79b35a', belly='#e2efc0', dark='#4c7a37', eye='#1c1512', spots='#5d9145', iris='#e9e07a'),
     ],
-    'pig': [  # scarf colours
-        dict(scarf='#f28aa8'), dict(scarf='#7fd6b4'), dict(scarf='#f4c24f'), dict(scarf='#7cc4f2'), dict(scarf='#b79af0'),
+    'pig': [  # Pink, Spotted, Berkshire, Ginger, Cream
+        dict(fur='#f6b2b8', belly='#fbd0d3', dark='#d98591', nose='#ef9aa6', inner='#e98a98'),
+        dict(fur='#f7c3c4', belly='#fde0de', dark='#d98591', nose='#ef9aa6', inner='#e98a98', spots='#8a5a4a'),
+        dict(fur='#4a3f45', belly='#6a5c63', dark='#2c2529', nose='#f0a7b2', inner='#e98a98', socks='#f3c2c8'),
+        dict(fur='#e7a46c', belly='#f6d1ad', dark='#b56f3b', nose='#f2b59b', inner='#e08a7a'),
+        dict(fur='#f8eee2', belly='#ffffff', dark='#d8c7b4', nose='#f3b0b9', inner='#efa3ad'),
     ],
-    'chicken': [
-        dict(scarf='#f28aa8'), dict(scarf='#7fd6b4'), dict(scarf='#f4c24f'), dict(scarf='#7cc4f2'), dict(scarf='#b79af0'),
+    'chicken': [  # White, Brown, Black, Buff, Speckled
+        dict(fur='#fbf8f2', belly='#ffffff', dark='#d9d2c6'),
+        dict(fur='#b8743f', belly='#d9a06a', dark='#7f4a24'),
+        dict(fur='#34323b', belly='#4a4753', dark='#1d1c22', sheen='#3f6b6a'),
+        dict(fur='#efc276', belly='#f8dca6', dark='#c8913f'),
+        dict(fur='#f4f1ea', belly='#ffffff', dark='#bdb6aa', spots='#3a3532'),
     ],
 }
-PIG = dict(fur='#f6b2b8', belly='#fbd0d3', dark='#d98591', eye='#2a1e22', nose='#e98a98', inner='#e98a98')
-HEN = dict(fur='#fbf8f2', belly='#ffffff', dark='#d9d2c6', eye='#231c1a', nose='#f2a33a', comb='#e2403f')
+PIG = dict(eye='#2a1e22')
+HEN = dict(eye='#231c1a', nose='#f2a33a', comb='#e2403f')
 
 # --------------------------------------------------------------------- face painting
 def face_paint(pal, *, eyes=True, nose=True, mouth=True, blush=True, eye_y=.42, eye_gap=.27, eye_w=2, eye_h=3,
-               muzzle=None, nose_y=.66, mask=None, brow=None, base=None):
+               muzzle=None, nose_y=.66, mask=None, brow=None, base=None, smile_y=None):
+    closed = BLINK
     base = base or fur(pal['fur'], top=.06, bottom=-.10, streak=False)
     def p(f: Face):
         base(f)
@@ -70,26 +80,32 @@ def face_paint(pal, *, eyes=True, nose=True, mouth=True, blush=True, eye_y=.42, 
             ey = round(H * eye_y)
             for s in (-1, 1):
                 ex = round(cx + s * W * eye_gap - (eye_w - 1) / 2)
-                for y in range(eye_h):
-                    for x in range(eye_w):
-                        f.set(ex + x, ey + y, pal['eye'])
-                if eye_h >= 3 and 'iris' not in pal:
-                    f.set(ex + (eye_w - 1 if s > 0 else 0), ey + eye_h - 1, shade(pal['eye'], .35))
-                f.set(ex + (0 if s < 0 else eye_w - 1), ey, (255, 255, 255))  # catch-light
-                if brow: f.set(ex + (eye_w // 2), ey - 1, brow)
+                if closed:   # a soft closed-eye curve: ‿
+                    for x in range(eye_w): f.set(ex + x, ey + eye_h - 1, pal['eye'])
+                    f.set(ex - 1 if s < 0 else ex + eye_w, ey + eye_h - 2, shade(pal['eye'], .25))
+                else:
+                    for y in range(eye_h):
+                        for x in range(eye_w):
+                            f.set(ex + x, ey + y, pal['eye'])
+                    f.set(ex, ey, (255, 255, 255))                        # main catch-light, same side on both eyes
+                    if eye_h >= 3: f.set(ex + eye_w - 1, ey + eye_h - 1, mix(pal['eye'], '#ffffff', .35))
                 if blush:
-                    bx = ex + (-1 if s < 0 else eye_w) ; by = ey + eye_h
+                    bx = ex + (-1 if s < 0 else eye_w); by = ey + eye_h
                     f.set(bx, by, mix(pal.get('fur', '#ffffff'), '#ff7f9c', .55))
-                    f.set(bx + (1 if s < 0 else -1) * 0, by, mix(pal.get('fur', '#ffffff'), '#ff7f9c', .55))
         if nose:
             ny = round(H * nose_y)
             nx = round(cx)
             f.set(nx - 1 if W % 2 == 0 else nx, ny, pal['nose']); f.set(nx, ny, pal['nose'])
             if W % 2 == 1: f.set(nx - 1, ny, pal['nose']); f.set(nx + 1, ny, pal['nose'])
-            if mouth:
-                m = shade(pal.get('dark', '#333333'), -.2)
-                f.set(nx - (1 if W % 2 == 0 else 1), ny + 1, m); f.set(nx + (0 if W % 2 == 0 else 1), ny + 1, m)
+            if mouth: smile(f, nx - (1 if W % 2 == 0 else 0), ny + 1, shade(pal.get('dark', '#333333'), -.25))
+        if smile_y is not None:
+            smile(f, round(cx), round(H * smile_y), shade(pal.get('dark', '#333333'), -.25))
     return p
+
+def smile(f, x, y, c):
+    """A small happy 'w' mouth centred between x and x+1, starting on row y."""
+    for dx, dy in ((-1, 0), (0, 1), (1, 1), (2, 0)):
+        f.set(x + dx, y + dy, c)
 
 def stripes(c, period=4, width=1, vertical=False):
     def p(f: Face):
@@ -176,8 +192,30 @@ def leg_angles(pose, run=False):
          'runL': (40, -40, -38, 38), 'runR': (-40, 40, 38, -38), 'jump': (-35, -35, 45, 45), 'sit': (0, 0, 0, 0)}[pose]
     return dict(fl=a[0], fr=a[1], bl=a[2], br=a[3])  # positive = swing foot forward (north)
 
+HEAD_PARTS = ('head', 'snout', 'beak', 'wattle', 'comb', 'ear_l', 'ear_r', 'eye_l', 'eye_r')
 def build(kind, color, pose='stand') -> Rig:
-    return {'rabbit': rabbit, 'cat': cat, 'fox': fox, 'wolf': wolf, 'frog': frog, 'pig': pig, 'chicken': chicken}[kind](color, pose)
+    global BLINK
+    fn = {'rabbit': rabbit, 'cat': cat, 'fox': fox, 'wolf': wolf, 'frog': frog, 'pig': pig, 'chicken': chicken}[kind]
+    BLINK = pose == 'blink'
+    try: rig = fn(color, 'stand' if pose in ('idle', 'blink') else pose)
+    finally: BLINK = False
+    if pose == 'idle': _idle(rig)
+    return rig
+
+def _idle(rig, dy=-.45):
+    """Breathing frame: the head dips a touch and the tail lifts. Alternated with 'stand' by the plugin."""
+    def sh(pt): return (pt[0], pt[1] + dy, pt[2])
+    for b in rig.boxes:
+        if b.name in HEAD_PARTS or b.name.startswith('ear_') or b.name.startswith('eye_'):
+            b.frm, b.to = sh(b.frm), sh(b.to)
+            if b.rot: b.rot = (b.rot[0], b.rot[1] + (-8 if b.name.startswith('ear_') and b.rot[0] == 'x' else 0), sh(b.rot[2]))
+        elif b.name in ('tail', 'tail_tip') and b.rot and b.rot[0] == 'x':
+            b.rot = ('x', b.rot[1] + (12 if b.rot[1] >= 0 else -12), b.rot[2])
+    a = rig.a
+    for k in ('head', 'snout'):
+        if k in a: a[k] = (sh(a[k][0]), sh(a[k][1]))
+    for k in ('head_top', 'face', 'neck'): a[k] = sh(a[k])
+    if 'ears' in a: a['ears'] = [(sh(e[0]), sh(e[1])) for e in a['ears']]
 
 def _anchors(head, body, extra=None):
     hx0, hy0, hz0 = head.frm; hx1, hy1, hz1 = head.to
@@ -354,9 +392,7 @@ def snout_paint(p):
         # small triangular nose with a highlight
         for dx in (-1, 0, 1): f.set(nx + dx, 0, p['nose'])
         f.set(nx, 1, p['nose']); f.set(nx - 1, 0, shade(p['nose'], .35))
-        m = shade(p.get('dark', '#333'), -.25)
-        if f.h >= 4:
-            f.set(nx, 2, m); f.set(nx - 1, 3, m); f.set(nx + 1, 3, m)
+        if f.h >= 4: smile(f, nx - 1, 2, shade(p.get('dark', '#333'), -.25))
     return q
 
 # ------------------------------------------------------------ wolf
@@ -366,9 +402,9 @@ def wolf(ci, pose):
     drop = _sit_drop(pose, 1.3)
     by = FOOT + 2.9 + drop
     body = box('body', (X0, by, Z0 + 1.2), (6.0, 4.8, 8.2), {'*': layered(furp, saddle(p['dark'])), 'north': furp})
-    ruff = box('ruff', (X0, by + .3, Z0 - 2.2), (6.8, 5.0, 2.6), {'*': fur(p['ruff'], streak=True)})
+    ruff = box('ruff', (X0, by + .3, Z0 - 2.2), (6.6, 4.8, 2.6), {'*': fur(mix(p['fur'], p['ruff'], .5), belly=p['belly'], streak=True)})
     head = box('head', (X0, by + 3.0, Z0 - 2.6), (7.2, 5.6, 5.4), {'*': furp,
-               'north': face_paint(p, eye_y=.36, eye_gap=.25, nose=False, brow=shade(p['dark'], -.1), base=layered(fur(p['fur'], streak=False), cheeks(p['belly'])))})
+               'north': face_paint(p, eye_y=.38, eye_gap=.24, nose=False, base=layered(fur(p['fur'], streak=False), cheeks(p['belly'])))})
     snout = box('snout', (X0, head.frm[1] + .2, head.frm[2] - 1.3), (3.4, 2.4, 2.6),
                 {'*': fur(p['belly'], streak=False), 'up': fur(p['fur'], streak=False), 'north': snout_paint(p)})
     ears = []
@@ -390,7 +426,7 @@ def saddle(c):
         if f.dir == 'up':
             for y in range(f.h):
                 for x in range(f.w):
-                    if abs(x - (f.w - 1) / 2) < f.w * .3 and y > f.h * .15: f.set(x, y, jitter(mix(f.get(x, y)[:3], c, .45), f.rnd, .03))
+                    if abs(x - (f.w - 1) / 2) < f.w * .3 and y > f.h * .15: f.set(x, y, jitter(mix(f.get(x, y)[:3], c, .22), f.rnd, .03))
     return p
 
 # ------------------------------------------------------------ frog
@@ -447,8 +483,12 @@ def frog_face(p):
         f.set(cx - 2, round(f.h * .32), shade(p['dark'], -.2)); f.set(cx + 1, round(f.h * .32), shade(p['dark'], -.2))
     return q
 def frog_eye(p):
+    closed = BLINK
     def q(f: Face):
         fur(p['fur'], streak=False)(f)
+        if closed:
+            for x in range(1, f.w - 1): f.set(x, f.h - 2, p['eye'])
+            return
         for y in range(1, f.h):
             for x in range(1, f.w - 1): f.set(x, y, p.get('iris', '#f3d36b'))
         for y in range(2, f.h):
@@ -460,49 +500,52 @@ def frog_eye(p):
 def pig(ci, pose):
     p = dict(PIG); p.update(PALETTES['pig'][ci])
     skin = fur(p['fur'], belly=p['belly'], streak=False, noise=.022, bottom=-.08)
+    if p.get('spots'): skin = layered(skin, patches([p['spots']], 2))
+    face = fur(p['fur'], belly=None, streak=False, noise=.022, bottom=-.04)
     drop = _sit_drop(pose, 1.2)
     by = FOOT + 2.0 + drop
     body = box('body', (X0, by, Z0 + 1.0), (7.0, 5.6, 7.8), skin)
     head = box('head', (X0, by + 2.4, Z0 - 2.6), (7.6, 6.2, 5.6), {'*': skin,
-               'north': face_paint(p, eye_y=.34, eye_gap=.26, nose=False, mouth=False, base=skin)})
-    snout = box('snout', (X0, head.frm[1] + .9, head.frm[2] - .9), (3.6, 2.4, 1.0), {'*': skin, 'north': pig_snout(p)})
+               'north': face_paint(p, eye_y=.25, eye_gap=.25, nose=False, mouth=False, base=face, smile_y=.86)})
+    snout = box('snout', (X0, head.frm[1] + 1.5, head.frm[2] - .9), (3.4, 2.2, 1.0), {'*': fur(p['nose'], streak=False), 'north': pig_snout(p)})
     ears = []
     for s in (-1, 1):
         ex = X0 + s * 2.6
         e = box(f'ear_{"l" if s < 0 else "r"}', (ex, head.to[1] - .3, Z0 - 3.6), (2.4, 2.2, .7),
                 {'*': skin, 'south': layered(skin, inner_ear(p['inner']))}, rot=('x', -55, (ex, head.to[1] - .3, Z0 - 3.6)))
         ears.append(e)
-    scarf = box('scarf', (X0, head.frm[1] - .3, Z0 - 2.4), (7.8, 1.6, 5.8), fabric(p['scarf'], trim=shade(p['scarf'], .35)))
-    knot = box('scarf_knot', (X0 + 2.4, head.frm[1] - 2.2, Z0 - 5.0), (1.6, 2.2, .8), fabric(shade(p['scarf'], -.05)), rot=('z', 12, (X0 + 2.4, head.frm[1] - .3, Z0 - 5.0)))
     tail = box('tail', (X0, by + 3.6, body.to[2] + .2), (1.0, 1.6, 1.0), skin, rot=('x', 30, (X0, by + 3.6, body.to[2])))
     a = leg_angles(pose); legs = []
     for s, k in ((-1, 'fl'), (1, 'fr')):
-        legs += _leg('leg_' + k, X0 + s * 2.0, Z0 - 1.6, 1.8, 1.8, 2.0, layered(skin, tipped('#c98c86', .2)), a[k], by + .1)
+        legs += _leg('leg_' + k, X0 + s * 2.0, Z0 - 1.6, 1.8, 1.8, 2.0, layered(skin, tipped(p.get('socks', shade(p['dark'], -.05)), .2)), a[k], by + .1)
     for s, k in ((-1, 'bl'), (1, 'br')):
-        legs += _leg('leg_' + k, X0 + s * 2.0, Z0 + 3.8, 1.8, 1.8, 2.0 + drop * .5, layered(skin, tipped('#c98c86', .2)), a[k], by + .1)
-    bs = [body, head, snout, *ears, scarf, knot, tail, *legs]
-    return Rig('pig', bs, _anchors(head, body, dict(snout=(snout.frm, snout.to), ears=[(e.frm, e.to) for e in ears], has_scarf=True)))
+        legs += _leg('leg_' + k, X0 + s * 2.0, Z0 + 3.8, 1.8, 1.8, 2.0 + drop * .5, layered(skin, tipped(p.get('socks', shade(p['dark'], -.05)), .2)), a[k], by + .1)
+    bs = [body, head, snout, *ears, tail, *legs]
+    return Rig('pig', bs, _anchors(head, body, dict(snout=(snout.frm, snout.to), ears=[(e.frm, e.to) for e in ears])))
 
 def pig_snout(p):
     def q(f: Face):
-        fur(shade(p['nose'], .25), streak=False, noise=.02)(f)
+        fur(shade(p['nose'], .12), streak=False, noise=.02)(f)
         y = f.h // 2 - 1
         for s in (-1, 1):
             x = round((f.w - 1) / 2 + s * f.w * .2)
-            f.set(x, y, shade(p['nose'], -.35)); f.set(x, y + 1, shade(p['nose'], -.35))
+            f.set(x, y, '#9c4f5c'); f.set(x, y + 1, '#b8626f')
+        for x in range(f.w): f.set(x, 0, shade(p['nose'], .22))
     return q
 
 # ------------------------------------------------------------ chicken
 def chicken(ci, pose):
     p = dict(HEN); p.update(PALETTES['chicken'][ci])
     feath = fur(p['fur'], belly=p['belly'], noise=.03)
+    if p.get('spots'): feath = layered(feath, speckle(p['spots'], .12))
+    if p.get('sheen'): feath = layered(feath, speckle(p['sheen'], .10))
     drop = _sit_drop(pose, 1.6)
     by = FOOT + 2.6 + drop
     body = box('body', (X0, by, Z0 + 1.0), (6.0, 5.2, 6.8), {'*': feath})
     head = box('head', (X0, by + 3.6, Z0 - 1.6), (5.8, 6.0, 5.0), {'*': feath,
-               'north': face_paint(p, eye_y=.30, eye_gap=.27, eye_h=2, nose=False, mouth=False, base=fur(p['fur'], streak=False))})
+               'north': face_paint(p, eye_y=.24, eye_gap=.26, eye_h=3, nose=False, mouth=False, base=fur(p['fur'], streak=False))})
     beak = box('beak', (X0, head.frm[1] + 2.0, head.frm[2] - 1.0), (2.4, 1.4, 1.6), {'*': metal('#f2a33a', .25)})
-    wattle = box('wattle', (X0, head.frm[1] + .9, head.frm[2] - .5), (1.2, 1.2, .6), fabric(p['comb'], weave=False))
+    wattle = box('wattle', (X0, head.frm[1] + 1.2, head.frm[2] - .45), (.9, .9, .5), fabric(p['comb'], weave=False))
     comb = [box('comb', (X0, head.to[1] - .1, Z0 - 2.4 + i * 1.1), (1.0, 1.6 - abs(i - 1) * .4, 1.0), fabric(p['comb'], weave=False)) for i in range(3)]
     wing_ang = {'jump': -40, 'runL': -20, 'runR': -20}.get(pose, 0)
     wings = []
@@ -513,14 +556,13 @@ def chicken(ci, pose):
                  rot=('z', s * wing_ang, (wx - s * .45, by + 4.4, Z0 + 1.3)) if wing_ang else None)
         wings.append(w_)
     tail = box('tail', (X0, by + 3.6, body.to[2] - .2), (3.4, 3.0, 1.4), feath, rot=('x', -25, (X0, by + 3.6, body.to[2] - .2)))
-    scarf = box('scarf', (X0, head.frm[1] - .2, head.frm[2] + 2.5), (6.2, 1.4, 5.4), fabric(p['scarf'], trim=shade(p['scarf'], .35)))
     a = leg_angles(pose); legs = []
     for s, k in ((-1, 'bl'), (1, 'br')):
         lk = 'fl' if s < 0 else 'fr'
         legs += _leg('leg_' + k, X0 + s * 1.4, Z0 + .8, .8, .8, 2.6 + drop * .4, metal('#f0a23c', .2), a[lk], by + .1,
                      foot=(.5, 2.4, metal('#f0a23c', .2)))
-    bs = [body, head, beak, wattle, *comb, *wings, tail, scarf, *legs]
-    return Rig('chicken', bs, _anchors(head, body, dict(snout=(beak.frm, beak.to), ears=[(c.frm, c.to) for c in comb], has_scarf=True, comb=True)))
+    bs = [body, head, beak, wattle, *comb, *wings, tail, *legs]
+    return Rig('chicken', bs, _anchors(head, body, dict(snout=(beak.frm, beak.to), ears=[(c.frm, c.to) for c in comb], comb=True)))
 
 SPECIES = ('rabbit', 'cat', 'fox', 'wolf', 'frog', 'pig', 'chicken')
 def colors(kind): return len(PALETTES[kind])

@@ -294,6 +294,7 @@ final class Wilds extends ChunkGenerator {
     }
     for(int a=cell(x0-18);a<=cell(x0+33);a++)for(int b=cell(z0-18);b<=cell(z0+33);b++)
         if(exists(a,b))p.relic(pointX(a,b),pointZ(a,b),hash(a,b)%5);
+    Caves.carve(p,x0,z0);
     // Four river crossings with paired lookout arches and hanging lamps.
     for(int side=0;side<4;side++){
         int a=side%2==0?1:0,b=1-a,sign=side<2?1:-1;

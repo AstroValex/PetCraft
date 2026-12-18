@@ -404,6 +404,11 @@ def bandana_mask(d, W, H, ff):
     d.polygon([(0, H * .1), (W, H * .1), (W * .85, H * .7), (W * .5, H), (W * .15, H * .7)], fill=RGBA('#d63a3a'))
     for i in range(6): d.ellipse((W * (.15 + i * .12), H * .3, W * (.2 + i * .12), H * .38), fill=RGBA('#ffffff'))
 
+def heart_cheeks(f, name):
+    def heart(d, W, H, ff): d.polygon(heart_pts(W / 2, H / 2, W * .95), fill=RGBA('#ff6f9c'))
+    g = f.gap
+    return [f.mk('F', f'{name}_{s}', (s * (g / f.fk + .9), -2.6, .32), (1.4, 1.4, 0), {'north': sprite(heart)}, light=12, shade=False) for s in (-1, 1)]
+
 def monocle(f, name):
     g = f.gap
     def lens(d, W, H, ff): d.ellipse((1, 1, W - 2, H - 2), fill=RGBA('#cfe9ff', 150), outline=RGBA(GOLD), width=max(2, W // 6))
@@ -549,12 +554,28 @@ def balloon(f, name, c):
             f.mk('B', name + '_ball', (0, 6.8, .6), (3.6, 4.2, 3.6), {'*': layered(fabric(c, weave=False), lambda fc: fc.set(1, 1, '#ffffff'))}),
             f.mk('B', name + '_knot', (0, 6.4, .6), (.8, .5, .8), solid(shade(c, -.2)))]
 
-def cape(f, name, c, inner, clasp=GOLD):
+def cape(f, name, c, inner, clasp=GOLD, emblem=None):
+    """A draped quadruped cape: a mantle over the shoulders, a sheet along the back,
+    side drapes that fall halfway down the flanks and a short flared tail flap."""
     (bx0, by0, bz0), (bx1, by1, bz1) = f.body_lo, f.body_hi
-    out = [box(name + '_cape', (f.hx, by0 - .2, bz1 + .5), (bx1 - bx0 + 1.8, by1 - by0 + 1.4, .3),
-               {'*': fabric(c), 'north': fabric(inner)}, rot=('x', 16, (f.hx, by1 + .6, bz1 + .5)))]
-    out.append(box(name + '_shoulders', (f.hx, by1 - .2, (bz0 + bz1) / 2 + .6), (bx1 - bx0 + 1.0, .7, bz1 - bz0 - 1.0), fabric(c)))
-    out.append(box(name + '_clasp', (f.hx, f.head_lo[1] - 1.2, f.chest_z - .45), (1.2, 1.2, .3), metal(clasp, .5)))
+    w, h, d = bx1 - bx0, by1 - by0, bz1 - bz0
+    t = .22; trim = shade(c, -.28) if clasp is None else clasp
+    cloth = fabric(c, trim=trim); lining = fabric(inner)
+    z0, z1 = bz0 + .9, bz1 + .15
+    zc, zl = (z0 + z1) / 2, z1 - z0
+    out = [box(name + '_back', (f.hx, by1 + .02, zc), (w + .7, t, zl), {'*': cloth, 'down': lining})]
+    drop = min(h * .62, 3.4)
+    for s_ in (-1, 1):
+        x = f.hx + s_ * (w / 2 + .36)
+        out.append(box(f'{name}_side{s_}', (x, by1 - drop + .1, zc + .25), (t, drop, zl - .6),
+                       {'*': cloth, 'east' if s_ < 0 else 'west': lining}, rot=('z', -s_ * 9, (x, by1 + .1, zc))))
+    flap = min(h * .5, 2.6)
+    out.append(box(name + '_tail', (f.hx, by1 - flap + .1, z1 + .1), (w + .5, flap, t), {'*': cloth, 'north': lining},
+                   rot=('x', -24, (f.hx, by1 + .1, z1 + .1))))
+    out.append(box(name + '_mantle', (f.hx, by1 - .35, bz0 + .9), (w + 1.1, 1.0, 1.6), fabric(shade(c, -.08), trim=trim)))
+    out.append(box(name + '_clasp', (f.hx, f.neck_y - 1.1, f.chest_z - .35), (1.3, 1.3, .35), metal(clasp or GOLD, .5)))
+    if emblem:
+        out.append(box(name + '_emblem', (f.hx, by1 + .26, zc + .6), (2.4, 0, 2.4), {'up': emblem}))
     return out
 
 # ================================================================== CHARMS (slot 4)
@@ -652,7 +673,7 @@ def _cat():
     add(31, 'Night guard', 1, lambda f, fl: mask(f, 'w31', sprite(guard_visor), w=7.6, h=2.8, y=-1.5))
     add(32, 'Rescue vest', 2, lambda f, fl: coat(f, 'w32', '#ff7a1a', trim='#ffe27a', pattern=lambda fc: [fc.set(x, fc.h // 2, '#f2f2f2') for x in range(fc.w)] if fc.dir in ('east', 'west', 'north', 'south') else None, length=.8))
     add(33, 'Trail pack', 2, lambda f, fl: backpack(f, 'w33', '#b8733d', '#8a5a33'))
-    add(34, 'Comet cape', 2, lambda f, fl: cape(f, 'w34', '#2b3a8f', '#7fd6ff'))
+    add(34, 'Comet cape', 2, lambda f, fl: cape(f, 'w34', '#2b3a8f', '#7fd6ff', clasp='#bfe9ff', emblem=sprite(lambda d, W, H, ff: d.polygon(star_pts(W/2, H/2, W*.48, W*.2), fill=RGBA('#ffe27a')))))
     add(35, 'Night armor', 2, lambda f, fl: coat(f, 'w35', '#5a6375', trim='#9aa6bb', pattern=armor_plates('#5a6375'), buttons='#c7d0e0'))
     add(36, 'Ember wings', 3, lambda f, fl: wings(f, 'w36', 'feather', '#ff7a1a', '#ffd36b', '#ffe9a8', flap=fl, light=10))
     add(37, 'Jade wings', 3, lambda f, fl: wings(f, 'w37', 'feather', '#3fb68a', '#1f7a5c', '#a8f0cf', flap=fl))
@@ -707,9 +728,9 @@ def _cat():
     add(93, 'Scholar specs', 1, lambda f, fl: glasses(f, 'w93', '#8a6a3a', '#e8f6ff', 'round', 1.9))
     add(94, 'Monocle', 1, lambda f, fl: monocle(f, 'w94'))
     add(95, 'Ski goggles', 1, lambda f, fl: ski_goggles(f, 'w95'))
-    add(96, 'Bandit bandana', 1, lambda f, fl: mask(f, 'w96', sprite(bandana_mask), w=7.6, h=3.0, y=-4.2))
+    add(96, 'Heart cheeks', 1, lambda f, fl: heart_cheeks(f, 'w96'))
     add(97, 'Cozy hoodie', 2, lambda f, fl: coat(f, 'w97', '#7d8fd6', trim='#5d6db6', hood='#7d8fd6', zip_=SILVER))
-    add(98, 'Hero cape', 2, lambda f, fl: cape(f, 'w98', '#d6283f', '#ffd54a'))
+    add(98, 'Hero cape', 2, lambda f, fl: cape(f, 'w98', '#d6283f', '#ffd54a', emblem=sprite(lambda d, W, H, ff: d.polygon(heart_pts(W/2, H/2, W*.95), fill=RGBA('#ffd54a')))))
     add(99, 'Knight armor', 2, lambda f, fl: coat(f, 'w99', '#c7d0e0', trim='#8a96ad', pattern=armor_plates('#c7d0e0'), belt='#6b4423', cape='#2b4aa0'))
     add(100, 'Raincoat', 2, lambda f, fl: coat(f, 'w100', '#ffd23a', trim='#e0a92b', buttons='#2b2d42', hood='#ffd23a'))
     add(101, 'Plaid flannel', 2, lambda f, fl: coat(f, 'w101', '#c23b3b', pattern=plaid('#c23b3b', '#2b2d42'), buttons='#f6eee2', collar='#c23b3b'))

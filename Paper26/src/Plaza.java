@@ -19,9 +19,6 @@ final class Plaza implements Listener {
     Material trim=new Material[]{PINK_WOOL,YELLOW_WOOL,LIGHT_BLUE_WOOL}[n];
     Material lamp=new Material[]{PEARLESCENT_FROGLIGHT,OCHRE_FROGLIGHT,SEA_LANTERN}[n];
     for(int sign:new int[]{-1,1}){
-        for(int x=5;x<=8;x++){
-            if(sign>0)h.block(x,4,-2,x%2==0?WHITE_WOOL:trim);
-        }
         for(int u=-2;u<=2;u++)h.block(sign*10+u,9,19,u%2==0?trim:leaf);
         for(int j=-30;j<=30;j++)for(int z=25;z<=29;z++)
             if((j/3)%2!=0)h.block(-64+j,10,sign*z,z==25?trim:j<0?RED_WOOL:BLUE_WOOL);
@@ -41,7 +38,7 @@ final class Plaza implements Listener {
     p.playSound(p.getLocation(),Sound.ENTITY_EXPERIENCE_ORB_PICKUP,.7f,.85f);
  }
  void start(){
-    h.block(-6,0,4,CHISELED_STONE_BRICKS);
+    h.block(-6,0,4,CHISELED_QUARTZ_BLOCK);
     var statue=h.actor(h.at(-6,1,4),Rabbit.class,1.55);dailyRabbit=statue;statue.setRabbitType(Rabbit.Type.GOLD);statue.setRotation(-115,0);h.props.add(statue);
     daily=h.w.spawn(h.at(-6,1,4),Interaction.class);daily.setInteractionHeight(1.25f);daily.setInteractionWidth(1.1f);daily.setPersistent(false);h.props.add(daily);
     h.sign(-6,2,4,"§6Daily • +25");
@@ -49,7 +46,7 @@ final class Plaza implements Listener {
     Fox host=h.actor(h.at(6,1,-3),Fox.class,1.36);
     hosts.put(host,true);h.props.add(host);
     host.setCustomName("§6Maple • right-click");host.setCustomNameVisible(false);host.setRotation(0,0);
-    h.sign(7,3,-4,"§dMaple • Shop");
+    h.sign(6,3,-4,"§dMaple’s Wardrobe");
  }
  void burst(Location l){
     int seed=h.t/9;
