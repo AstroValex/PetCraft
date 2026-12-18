@@ -165,11 +165,17 @@ def scene(kind, W, H, t=0.0):
         for i in range(7):
             x = W * (.05 + i * .14); d.polygon([(x, H * .9), (x + W * .06, H * .55), (x + W * .12, H * .9)], fill=(*rgb('#24502f'), 255))
     elif kind == 'lagoon':
-        grad('#9fe7ff', '#d8f7ff', 0, int(H * .45)); grad('#2bc4c4', '#137a9c', int(H * .45), H)
-        d.ellipse((W * .05, H * .38, W * .45, H * .6), fill=(*rgb('#f3e2b0'), 255))
-        d.line((W * .22, H * .45, W * .3, H * .12), fill=(*rgb('#6b4423'), 255), width=max(1, W // 40))
-        for a in (-40, -10, 20, 50): d.line((W * .3, H * .12, W * .3 + W * .12 * math.cos(math.radians(a)), H * .12 + H * .1 * math.sin(math.radians(a + 40))), fill=(*rgb('#3c9b4a'), 255), width=max(1, W // 30))
-        for i in range(5): d.line((W * (.5 + i * .08), H * (.6 + i * .06), W * (.56 + i * .08), H * (.6 + i * .06)), fill=(*rgb('#bdf6ff'), 255))
+        # balloon festival: warm sky, rolling hills, two striped hot-air balloons
+        grad('#8fd3ff', '#fff0d6', 0, int(H * .7))
+        for x0, y0, c in ((-.2, .55, '#9fd37a'), (.35, .6, '#7fbf62'), (.0, .72, '#5fa34f'), (.55, .75, '#4f9445')):
+            d.ellipse((W * x0, H * y0, W * (x0 + .9), H * (y0 + .6)), fill=(*rgb(c), 255))
+        for bx, by, r, cols in ((.3, .2, .12, ('#ff6f6f', '#ffd166')), (.68, .32, .08, ('#6fb7ff', '#ffffff'))):
+            cx, cy, rr = W * bx, H * by, W * r
+            for k in range(6):
+                d.pieslice((cx - rr, cy - rr, cx + rr, cy + rr), 180 + k * 30, 210 + k * 30, fill=(*rgb(cols[k % 2]), 255))
+            d.ellipse((cx - rr, cy - rr * .35, cx + rr, cy + rr * .35), fill=(*rgb(cols[0]), 255))
+            d.polygon([(cx - rr, cy), (cx + rr, cy), (cx + rr * .3, cy + rr * 1.1), (cx - rr * .3, cy + rr * 1.1)], fill=(*rgb(cols[1]), 255))
+            d.rectangle((cx - rr * .25, cy + rr * 1.3, cx + rr * .25, cy + rr * 1.6), fill=(*rgb('#8a5a33'), 255))
     elif kind == 'alpine':
         grad('#b9d9ff', '#f0f7ff', 0, H)
         for x0, top, c in ((0, .25, '#7f8fb0'), (.35, .1, '#6d7ea3'), (.65, .3, '#8a9bbb')):

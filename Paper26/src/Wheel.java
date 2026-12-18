@@ -82,14 +82,16 @@ final class Wheel {
     if(r.wheel!=null)clear(p,r);
     State s=new State();s.options=options;s.heading=heading;s.sub=sub;s.opened=h.t;r.wheel=s;
     Location eye=p.getEyeLocation();s.hold=p.getLocation();
-    Vector dir=eye.getDirection();
-    // Keep the wheel near eye level so it never ends up under the feet.
-    if(Math.abs(dir.getY())>.55){dir.setY(Math.signum(dir.getY())*.55);dir.normalize();}
+    // Stand the wheel upright in front of you, raised so its rim never sinks into the ground
+    // (animals have low eyes). Everything is laid out on the plane facing your eyes.
+    double yaw=Math.toRadians(eye.getYaw());
+    Vector flat=new Vector(-Math.sin(yaw),0,Math.cos(yaw));
+    double lift=Math.max(eye.getY(),p.getLocation().getY()+RING/2+.35);
+    s.center=new Location(eye.getWorld(),eye.getX(),lift,eye.getZ()).add(flat.clone().multiply(DIST+.3));
+    Vector dir=s.center.toVector().subtract(eye.toVector()).normalize();
     s.dir=dir;
-    Vector up=new Vector(0,1,0);
-    s.right=dir.clone().crossProduct(up).normalize();
+    s.right=dir.clone().crossProduct(new Vector(0,1,0)).normalize();
     s.up=s.right.clone().crossProduct(dir).normalize();
-    s.center=eye.clone().add(dir.clone().multiply(DIST));
     s.ring=icon(p,s,s.center.clone().add(dir.clone().multiply(.08)),"wheel_ring",null,RING,Display.Billboard.CENTER);
     s.slice=icon(p,s,s.center.clone().add(dir.clone().multiply(.05)),"wheel_slice_"+Math.max(3,Math.min(10,options.size()))+"_0",null,RING,Display.Billboard.CENTER);
     if(s.slice!=null)s.slice.setItemStack(new ItemStack(AIR));
@@ -108,19 +110,21 @@ final class Wheel {
     }
     if(rewards!=null&&!rewards.isEmpty()){
         // the reward card sits to the right of the wheel
-        double cx=RING/2+.95,top=.18*rewards.size()+.22;
+        double cx=RING/2+1.05,top=.22*rewards.size()+.2;
         long have=rewards.stream().filter(Reward::have).count();
         TextDisplay head=text(p,s,s.center.clone().add(s.right.clone().multiply(cx)).add(s.up.clone().multiply(top)),
-            "§6§l"+sideTitle+"\n"+(have==rewards.size()?"§a✔ All unlocked":"§7"+have+" / "+rewards.size()+" unlocked"),.24f);
+            "§6§l"+sideTitle+"\n"+(have==rewards.size()?"§a✔ All unlocked":"§7"+have+" / "+rewards.size()+" unlocked"),.32f);
         head.setBackgroundColor(Color.fromARGB(215,14,16,30));
         for(int k=0;k<rewards.size();k++){
-            Reward w=rewards.get(k);double y=top-.36-k*.36;
+            Reward w=rewards.get(k);double y=top-.46-k*.44;
             Location row=s.center.clone().add(s.right.clone().multiply(cx)).add(s.up.clone().multiply(y));
-            icon(p,s,row.clone().add(s.right.clone().multiply(-.5)),w.model(),w.icon(),.24f,Display.Billboard.CENTER);
-            TextDisplay t=text(p,s,row.clone().add(s.right.clone().multiply(.12)).add(s.up.clone().multiply(-.05)),(w.have()?"§a✔ ":"§8✖ §7")+w.label(),.22f);
+            icon(p,s,row.clone().add(s.right.clone().multiply(-.62)),w.model(),w.icon(),.32f,Display.Billboard.CENTER);
+            TextDisplay t=text(p,s,row.clone().add(s.right.clone().multiply(.12)).add(s.up.clone().multiply(-.06)),(w.have()?"§a✔ ":"§8✖ §7")+w.label(),.28f);
             t.setBackgroundColor(Color.fromARGB(w.have()?190:150,w.have()?20:14,w.have()?52:16,w.have()?30:30));
         }
     }
+    TextDisplay hint=text(p,s,s.center.clone().add(s.up.clone().multiply(-RING/2-.2)),"§f⇧ §lSneak§r§f to close",.26f);
+    hint.setBackgroundColor(Color.fromARGB(220,190,60,70));
     hover(p,s,-1);
     p.playSound(p.getLocation(),Sound.UI_TOAST_IN,.6f,1.6f);
  }
@@ -142,9 +146,13 @@ final class Wheel {
     p.showEntity(h,d);s.parts.add(d);return d;
  }
  int aimed(Player p,State s){
-    Vector look=p.getEyeLocation().getDirection();
-    double x=look.dot(s.right),y=look.dot(s.up);
-    if(Math.hypot(x,y)<.13)return -1;
+    Location eye=p.getEyeLocation();Vector look=eye.getDirection();
+    double along=look.dot(s.dir);if(along<.15)return -1;
+    Vector rel=s.center.toVector().subtract(eye.toVector());
+    Vector hit=eye.toVector().add(look.multiply(rel.dot(s.dir)/along)).subtract(s.center.toVector());
+    double x=hit.dot(s.right),y=hit.dot(s.up);
+    if(Math.hypot(x,y)>RING*.8)return -2;
+    if(Math.hypot(x,y)<RING*.26)return -1;
     double a=Math.atan2(x,y);if(a<0)a+=2*Math.PI;
     int n=s.options.size();
     return (int)Math.round(a/(2*Math.PI/n))%n;
@@ -183,6 +191,7 @@ final class Wheel {
     Hop.Run r=h.users.get(p);State s=r.wheel;if(s==null)return false;
     if(h.t-s.opened<3)return true;
     int i=aimed(p,s);
+    if(i==-2)return true;
     if(i<0){if(s.sub)open(p,main(p),"§6§lWhere to?",false);else close(p);return true;}
     Option o=s.options.get(i);
     close(p);

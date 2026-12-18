@@ -35,22 +35,30 @@ final class Makeover {
         Material m;
         if(d>12.4)m=DARK_OAK_PLANKS;
         else if(d>11.6)m=STRIPPED_DARK_OAK_WOOD;
-        else if(d>5.2)m=edge<.45&&d>6?STRIPPED_CHERRY_WOOD:BIRCH_PLANKS;
-        else if(d>4.4)m=CALCITE;
-        else m=d>3.4?POLISHED_DIORITE:PRISMARINE_BRICKS;
+        else if(d>5.2)m=BIRCH_PLANKS;
+        else m=DARK_OAK_PLANKS;
         b(x,-1,z,m);
     }
-    // 3. Heart fountain: calcite rim, still water, a glowing heart crystal.
-    for(int x=-4;x<=4;x++)for(int z=-4;z<=4;z++){
-        double d=Math.hypot(x,z);
-        if(d<=3.3&&d>2.3)b(x,0,z,POLISHED_DIORITE);
-        else if(d<=2.3)b(x,0,z,WATER);
+    // 3. Centrepiece: a young heartwood sapling in a round planter, ringed by benches facing out.
+    for(int x=-5;x<=5;x++)for(int z=-5;z<=5;z++){
+        double d=Math.hypot(x,z);if(d>4.6)continue;
+        for(int y=0;y<=8;y++)b(x,y,z,AIR);
+        if(d<=2.2)b(x,0,z,MOSS_BLOCK);
+        else if(d<=3.2){b(x,0,z,STRIPPED_DARK_OAK_WOOD);}
     }
-    for(int y=0;y<=2;y++)b(0,y,0,y==0?PRISMARINE_BRICKS:QUARTZ_PILLAR);
-    b(0,3,0,PEARLESCENT_FROGLIGHT);data(0,4,0,"minecraft:amethyst_cluster[facing=up]");
-    for(int[] o:new int[][]{{1,0},{-1,0},{0,1},{0,-1}}){
-        data(o[0],3,o[1],"minecraft:amethyst_cluster[facing="+(o[0]>0?"east":o[0]<0?"west":o[1]>0?"south":"north")+"]");
-        b(o[0]*2,0,o[1]*2,LILY_PAD);
+    for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++)if(Math.hypot(x,z)<=2.2&&(x!=0||z!=0))b(x,1,z,(x+z)%2==0?MOSS_CARPET:FLOWERING_AZALEA);
+    for(int y=1;y<=4;y++)b(0,y,0,CHERRY_LOG);
+    for(int y=4;y<=7;y++)for(int x=-3;x<=3;x++)for(int z=-3;z<=3;z++){
+        double d=Math.hypot(x,z)+Math.abs(y-5.5)*.9;
+        if(d<3.2&&!(x==0&&z==0&&y<6))b(x,y,z,(x*7+z*3+y)%4==0?FLOWERING_AZALEA_LEAVES:CHERRY_LEAVES);
+    }
+    for(int[] o:new int[][]{{2,2},{-2,2},{2,-2},{-2,-2}})data(o[0],3,o[1],"minecraft:lantern[hanging=true]");
+    for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++)for(int y=8;y<=40;y++)if(h.w.getBlockAt(x,100+y,z).getType()==IRON_CHAIN||h.w.getBlockAt(x,100+y,z).getType()==LANTERN)b(x,y,z,AIR);
+    // outward-facing benches on the diagonals, gaps on the four walkways
+    for(int x=-5;x<=5;x++)for(int z=-5;z<=5;z++){
+        double d=Math.hypot(x,z);if(d<3.6||d>4.5||Math.abs(x)<=1||Math.abs(z)<=1)continue;
+        String face=Math.abs(x)>Math.abs(z)?(x>0?"west":"east"):(z>0?"north":"south");
+        data(x,0,z,"minecraft:cherry_stairs[facing="+face+"]");
     }
     // 4. Chandelier: eight hanging lanterns on chains from the well rim.
     for(int i=0;i<8;i++){
@@ -68,11 +76,17 @@ final class Makeover {
         int len=2+Wilds.hash(x,z)%3;
         for(int k=0;k<len;k++)data(x,8-k,z,k==len-1?"minecraft:cave_vines[berries=true]":"minecraft:cave_vines_plant[berries="+((k+i)%2==0)+"]");
     }
-    // 6. North: the Rooms lift in copper. The old terrace posts beside it are gone.
-    for(int x=-2;x<=2;x++)for(int y=0;y<=4;y++)if(Math.abs(x)==2||y==4)b(x,y,-7,y==4?CHISELED_COPPER:WAXED_CUT_COPPER);
-    b(0,2,-7,AIR);b(0,3,-7,WAXED_COPPER_GRATE);b(-1,3,-7,WAXED_COPPER_GRATE);b(1,3,-7,WAXED_COPPER_GRATE);
-    for(int x=-1;x<=1;x++)b(x,-1,-6,WAXED_CUT_COPPER);
-    for(int s:new int[]{-1,1})for(int y=0;y<=4;y++){b(4*s,y,-6,AIR);b(3*s,y,-6,AIR);}
+    // 6. North: a fireside lounge where the old lift arch stood.
+    for(int x=-4;x<=4;x++)for(int z=-12;z<=-6;z++)for(int y=0;y<=6;y++)if(Math.hypot(x,z)<trunk(y)-2.4)b(x,y,z,AIR);
+    for(int x=-1;x<=1;x++)b(x,-1,-6,BIRCH_PLANKS);
+    for(int x=-2;x<=2;x++)for(int y=0;y<=4;y++){
+        boolean edge=Math.abs(x)==2||y>=3;
+        b(x,y,-12,edge?(y==4?POLISHED_DEEPSLATE:BRICKS):AIR);
+        b(x,y,-13,BRICKS);
+    }
+    b(0,0,-12,CAMPFIRE);b(-1,0,-12,BRICKS);b(1,0,-12,BRICKS);
+    for(int y=5;y<=9;y++)for(int x=-1;x<=1;x++)b(x,y,-12,BRICKS);
+    for(int s2:new int[]{-1,1})data(s2*2,5,-12,"minecraft:lantern[hanging=false]");
     // 7. North-east: Maple's Wardrobe. A cherry counter, nothing stacked on the floor.
     for(int x=4;x<=9;x++)for(int z=-7;z<=-2;z++)for(int y=0;y<=7;y++)if(Math.hypot(x,z)<trunk(y)-2.5)b(x,y,z,AIR);
     for(int x=5;x<=8;x++)for(int z=-6;z<=-2;z++)for(int y=0;y<=7;y++)b(x,y,z,AIR);   // the old boutique footprint
@@ -112,6 +126,15 @@ final class Makeover {
  }
  /** yaw 0 faces +z (south). */
  void decor(){
+    // Warm sconces between the doorways all around the hall
+    for(int k=0;k<8;k++){
+        double a=Math.toRadians(22.5+k*45),rr=trunk(2)-3.0;
+        double x=Math.cos(a)*rr,z=Math.sin(a)*rr;
+        prop(Math.round(x),1.6,Math.round(z),(float)Math.toDegrees(Math.atan2(x,-z)),"furn_119","on",1);
+    }
+    // Fireside lounge
+    prop(0,0,-9,0,"furn_63","on",4);
+    prop(-2,0,-8,150,"furn_13","on",1);prop(2,0,-8,-150,"furn_13","on",1);prop(0,0,-9,0,"furn_30","on",1);
     // Reading nook: a rug, an armchair pair, a lamp and a story corner
     prop(-6.5,0,-2.5,0,"furn_66","on",4);
     prop(-8,0,-2,35,"furn_15","on",1);prop(-5,0,-2,-35,"furn_18","on",1);
@@ -125,7 +148,7 @@ final class Makeover {
     prop(-6,0,4,0,"furn_62","on",4);
     prop(-8,0,6,45,"furn_117","on",1);prop(-4,0,6,-45,"furn_117","on",1);
     // Café corner: rug, table for two, cake on the counter
-    prop(6.5,0,4.5,0,"furn_85","on",4);
+    prop(6.5,0,4.5,0,"furn_60","on",4);
     prop(6,0,4,0,"furn_4","on",1);prop(5,0,5,135,"furn_12","on",1);prop(7,0,5,-135,"furn_16","on",1);
     prop(8.5,0,2,-90,"furn_10","on",1);prop(8.5,1,2,-90,"furn_115","on",1);
     // Around the fountain: two plush friends and planters
@@ -133,6 +156,60 @@ final class Makeover {
     prop(-10,0,0,90,"furn_57","on",1);prop(10,0,0,-90,"furn_56","on",1);
     // Entrance hall: aquarium and piano by the walls
     prop(-9,0,9,90,"furn_7","on",1);prop(9,0,8,-90,"furn_9","on",1);
+ }
+ // ------------------------------------------------------------------ the park around the Great Tree
+ static final Set<Material> NATURAL=EnumSet.of(AIR,SHORT_GRASS,TALL_GRASS,FERN,LARGE_FERN,DANDELION,POPPY,OXEYE_DAISY,CORNFLOWER,AZURE_BLUET,
+    ALLIUM,PINK_TULIP,ORANGE_TULIP,WHITE_TULIP,BLUE_ORCHID,LILY_OF_THE_VALLEY,PINK_PETALS,MOSS_CARPET,GRASS_BLOCK,DIRT,COARSE_DIRT,ROOTED_DIRT,MOSS_BLOCK,
+    WILDFLOWERS,LEAF_LITTER,BUSH,FIREFLY_BUSH,SHORT_DRY_GRASS,TALL_DRY_GRASS);
+ /** Fill the open meadow between the plaza, the games and the groves with a planted park:
+  *  round trees, blossoms, birches, bushes, flower beds and lamp posts. Only where it is truly empty. */
+ void park(){
+    int planted=0;
+    for(int gx=-100;gx<=136;gx+=6)for(int gz=-70;gz<=94;gz+=6){
+        int n=Wilds.hash(gx*3+7,gz*5-1);
+        int x=gx+n%5-2,z=gz+(n/5)%5-2;
+        if(Math.hypot(x,z)<30||Wilds.road(x,z)||Wilds.roadGap(x,z)<4)continue;
+        int y=h.w.getHighestBlockYAt(x,z);
+        var ground=h.w.getBlockAt(x,y,z);
+        while(y>95&&NATURAL.contains(ground.getType())&&ground.getType()!=GRASS_BLOCK&&ground.getType()!=MOSS_BLOCK&&ground.getType()!=DIRT){y--;ground=h.w.getBlockAt(x,y,z);}
+        if(y<99||y>106||ground.getType()!=GRASS_BLOCK)continue;
+        int kind=n%11,need=kind<6?3:kind<9?2:1;
+        if(!clear(x,y,z,need+2,kind<6?10:5))continue;
+        switch(kind){
+            case 0,1 -> roundTree(x,y,z,n,OAK_LOG,OAK_LEAVES,AZALEA_LEAVES);
+            case 2 -> roundTree(x,y,z,n,BIRCH_LOG,BIRCH_LEAVES,FLOWERING_AZALEA_LEAVES);
+            case 3,4 -> roundTree(x,y,z,n,CHERRY_LOG,CHERRY_LEAVES,FLOWERING_AZALEA_LEAVES);
+            case 5 -> roundTree(x,y,z,n,DARK_OAK_LOG,DARK_OAK_LEAVES,OAK_LEAVES);
+            case 6,7 -> {for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++)if(Math.abs(dx)+Math.abs(dz)<2||n%3==0)put(x+dx,y+1,z+dz,n%2==0?FLOWERING_AZALEA_LEAVES:AZALEA_LEAVES);}
+            case 8 -> {for(int dx=-2;dx<=2;dx++)for(int dz=-2;dz<=2;dz++)if(dx*dx+dz*dz<=5&&NATURAL.contains(h.w.getBlockAt(x+dx,y+1,z+dz).getType()))
+                        put(x+dx,y+1,z+dz,new Material[]{POPPY,DANDELION,CORNFLOWER,PINK_TULIP,ALLIUM,OXEYE_DAISY}[Wilds.hash(x+dx,z+dz)%6]);}
+            default -> {put(x,y+1,z,DARK_OAK_FENCE);put(x,y+2,z,DARK_OAK_FENCE);put(x,y+3,z,LANTERN);}
+        }
+        planted++;
+    }
+    h.getLogger().info("Park planted "+planted+" features");
+ }
+ void put(int x,int y,int z,Material m){h.w.getBlockAt(x,y,z).setType(m,false);}
+ boolean clear(int x,int y,int z,int r,int up){
+    for(int dx=-r;dx<=r;dx++)for(int dz=-r;dz<=r;dz++)for(int dy=-1;dy<=up;dy++){
+        Material m=h.w.getBlockAt(x+dx,y+dy,z+dz).getType();
+        if(dy<=0){if(!NATURAL.contains(m)&&m!=STONE&&m!=GRAVEL&&m!=SAND)return false;}
+        else if(!NATURAL.contains(m)||m==GRASS_BLOCK&&dy>1)return false;
+    }
+    return true;
+ }
+ void roundTree(int x,int y,int z,int n,Material log,Material leaves,Material accent){
+    int hgt=4+n%3;
+    for(int k=1;k<=hgt;k++)put(x,y+k,z,log);
+    double r=2.2+(n%3)*.4;int cy=y+hgt;
+    for(int dx=-3;dx<=3;dx++)for(int dz=-3;dz<=3;dz++)for(int dy=-1;dy<=3;dy++){
+        double d=Math.sqrt(dx*dx+dz*dz+(dy-.6)*(dy-.6)*1.6);
+        int q=Wilds.hash(x+dx*13,z+dz*7+dy);
+        if(d<=r&&!(dx==0&&dz==0&&dy<1)&&(d<r-.6||q%4!=0)&&h.w.getBlockAt(x+dx,cy+dy,z+dz).getType()==AIR)
+            put(x+dx,cy+dy,z+dz,q%5==0?accent:leaves);
+    }
+    for(int dx=-2;dx<=2;dx++)for(int dz=-2;dz<=2;dz++)if((dx!=0||dz!=0)&&Wilds.hash(x+dx,z+dz)%3==0&&h.w.getBlockAt(x+dx,y+1,z+dz).getType()==AIR)
+        put(x+dx,y+1,z+dz,leaves==CHERRY_LEAVES?PINK_PETALS:SHORT_GRASS);
  }
  // ------------------------------------------------------------------ sanctuary spirits
  final List<Display> orbs=new ArrayList<>();final List<GlowSquid> squids=new ArrayList<>();

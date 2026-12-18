@@ -68,7 +68,7 @@ final class Wilds extends ChunkGenerator {
     return (int)Math.round(61+smooth((32-gap)/32)*(surfaceY-68)+noise(x,z,8)*3);
  }
  static boolean anchor(int x,int z,int n){
-    if(dunes(x,z)<40||shore(x,z)<12||radial(x,z)>240&&channel(x,z)<27||vent(x,z)<47||n%5==0||Math.abs(x)<47&&z>=95&&z<131||hub(x,z)<6||road(x,z)||road(x-2,z)||road(x+2,z)||road(x,z-2)||road(x,z+2))return false;
+    if(dunes(x,z)<40||shore(x,z)<12||radial(x,z)>240&&channel(x,z)<27||vent(x,z)<47||n%5==0||Math.abs(x)<47&&z>=95&&z<131||hub(x,z)<-3||road(x,z)||road(x-2,z)||road(x+2,z)||road(x,z-2)||road(x,z+2))return false;
     int k=area(x,z);
     return height(x,z)>SEA&&dist(x,z,sites[k][0],sites[k][1])>=44&&
         (!exists(cell(x),cell(z))||dist(x,z,pointX(cell(x),cell(z)),pointZ(cell(x),cell(z)))>=19);
@@ -196,7 +196,9 @@ final class Wilds extends ChunkGenerator {
         data.setRegion(i,y-3,j,i+1,y,j+1,k==3?DEEPSLATE:DIRT);
         int fringe=hub(x,z);
         int tint=area(x+n%19-9,z+(n/23)%19-9);
-        boolean meadow=fringe< -11||fringe<12&&fringe<noise(x,z,12)*9+(n%9-4);
+        // a wide, dithered hand-off from the central meadow into each biome's ground
+        double blend=(fringe+16+noise(x,z,12)*9)/34.0;
+        boolean meadow=blend<0||blend<1&&(n%1000)/1000.0>smooth(blend);
         Material surface=y<=SEA?SAND:meadow?GRASS_BLOCK:floor[tint];
         if(!meadow&&y>SEA&&noise(x,z,9)+.04*(n%9)>.48)surface=trail[tint];
         if(!sunwell&&!path&&gap>32&&y>=SEA-2&&y<=SEA+1&&fringe>0){

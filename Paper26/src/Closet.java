@@ -12,10 +12,10 @@ import static org.bukkit.Material.*;
 final class Closet {
  final Hop h;
  Closet(Hop h){this.h=h;}
- static final double DIST=2.45;
+ static final double DIST=2.7;
  static final String[] TABS={"Hats","Face","Outfits","Back","Charms","Trails"};
  static final int[] TAB_ICON={0,93,98,105,109,11};
- static final int PER_PAGE=12;
+ static final int PER_PAGE=15;
 
  static final class Btn {
     final double x,y,r;final Runnable act;final int style;ItemDisplay tile,icon;TextDisplay text;
@@ -41,14 +41,18 @@ final class Closet {
     s.dir=new Vector(-Math.sin(Math.toRadians(s.yaw)),0,Math.cos(Math.toRadians(s.yaw)));
     s.right=s.dir.clone().crossProduct(new Vector(0,1,0)).normalize();
     s.up=new Vector(0,1,0);
-    s.center=eye.clone().add(s.dir.clone().multiply(DIST)).add(0,-.12,0);
+    // a flat, upright card raised clear of the ground: animals have low eyes
+    double y=Math.max(eye.getY(),p.getLocation().getY()+1.45);
+    s.center=new Location(eye.getWorld(),eye.getX(),y,eye.getZ()).add(s.dir.clone().multiply(DIST));
     for(int n=0;n<Hop.styles.length;n++)if(h.worn(p).testBit(n)&&Hop.category[n]!=5){s.tab=Hop.category[n];break;}
-    plane(p,s,0,0,.07,"panel_bg",3.7f,2.42f);
-    s.purse=text(p,s,s.parts,1.3,1.0,"",.32f,0);
-    text(p,s,s.parts,-1.25,1.0,"§6§lWARDROBE",.36f,0);
-    text(p,s,s.parts,0,-1.08,"§7look to try on • click to wear or buy • sneak to close",.22f,0);
-    s.info=text(p,s,s.parts,0,-.86,"",.3f,170);
-    s.model=s.center.getWorld().spawn(at(s,0,-.62,-.25),ItemDisplay.class,d->{
+    plane(p,s,0,0,.07,"panel_bg",4.3f,2.75f);
+    plane(p,s,-1.35,-.2,.05,"tile",1.25f,1.9f);                       // the mannequin's alcove
+    text(p,s,s.parts,-1.35,1.08,"§6§lWARDROBE",.38f,0);
+    s.purse=text(p,s,s.parts,1.25,1.08,"",.32f,0);
+    s.info=text(p,s,s.parts,.62,-1.28,"",.3f,190);
+    TextDisplay hint=text(p,s,s.parts,-1.35,-1.28,"§f⇧ §lSneak§r§f to close",.26f,0);
+    hint.setBackgroundColor(Color.fromARGB(220,190,60,70));
+    s.model=s.center.getWorld().spawn(at(s,-1.35,-1.05,-.3),ItemDisplay.class,d->{
         d.setVisibleByDefault(false);d.setPersistent(false);d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
         d.setBrightness(new Display.Brightness(15,15));d.setViewRange(.4f);d.setInterpolationDuration(2);
     });
@@ -63,7 +67,7 @@ final class Closet {
  ItemDisplay plane(Player p,State s,double x,double y,double back,String model,float sx,float sy){
     ItemStack it=new ItemStack(PAPER);var m=it.getItemMeta();m.setItemModel(new NamespacedKey("petcraft",model));it.setItemMeta(m);
     ItemDisplay d=s.center.getWorld().spawn(at(s,x,y,back),ItemDisplay.class,e->{e.setVisibleByDefault(false);e.setPersistent(false);});
-    d.setItemStack(it);d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);d.setBillboard(Display.Billboard.CENTER);
+    d.setItemStack(it);d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);d.setRotation(s.yaw+180,0);
     var tr=d.getTransformation();tr.getScale().set(sx,sy,1);d.setTransformation(tr);
     d.setBrightness(new Display.Brightness(15,15));d.setViewRange(.4f);
     p.showEntity(h,d);s.parts.add(d);return d;
@@ -99,40 +103,39 @@ final class Closet {
     s.purse.setText("§6◆ §f"+h.stat(p,"acorns")+" §7Acorns");
     BigInteger wear=h.worn(p);
     for(int k=0;k<TABS.length;k++){
-        int n=k;double x=-1.25+k*.5;
-        Btn b=new Btn(x,.68,.21,-1,()->{s.tab=n;s.pageNo=0;s.confirm=-1;build(p,r,s);});
-        b.tile=tile(p,s,x,.68,k==s.tab?"tile_on":"tile",.4f);
-        b.icon=icon(p,s,x,.70,TAB_ICON[k],.27f,false);
-        b.text=text(p,s,s.page,x,.41,(k==s.tab?"§e§l":"§7")+TABS[k],.2f,0);
+        int n=k;double x=-.42+k*.46;
+        Btn b=new Btn(x,.7,.22,-1,()->{s.tab=n;s.pageNo=0;s.confirm=-1;build(p,r,s);});
+        b.tile=tile(p,s,x,.7,k==s.tab?"tile_on":"tile",.42f);
+        b.icon=icon(p,s,x,.72,TAB_ICON[k],.28f,false);
+        b.text=text(p,s,s.page,x,.4,(k==s.tab?"§e§l":"§7")+TABS[k],.22f,0);
         s.buttons.add(b);
     }
     List<Integer> list=choices(p,r,s.tab);
     int pages=Math.max(1,(list.size()+PER_PAGE-1)/PER_PAGE);s.pageNo=Math.floorMod(s.pageNo,pages);
-    double[] xs={-1.48,-1.02,1.02,1.48};double[] ys={.12,-.3,-.72};
     for(int j=0;j<PER_PAGE;j++){
         int idx=s.pageNo*PER_PAGE+j;if(idx>=list.size())break;
-        int n=list.get(idx);double x=xs[j%2+(j/6)*2],y=ys[(j%6)/2];
+        int n=list.get(idx);double x=-.38+(j%5)*.5,y=.05-(j/5)*.47;
         boolean mine=own(p,r,n),on=wear.testBit(n);
-        Btn b=new Btn(x,y,.2,n,()->pick(p,r,s,n));
-        b.tile=tile(p,s,x,y,on?"tile_on":mine?"tile_own":"tile",.4f);
-        b.icon=icon(p,s,x,y+.01,n,.27f,!mine);
+        Btn b=new Btn(x,y,.23,n,()->pick(p,r,s,n));
+        b.tile=tile(p,s,x,y,on?"tile_on":mine?"tile_own":"tile",.44f);
+        b.icon=icon(p,s,x,y+.01,n,.3f,!mine);
         s.buttons.add(b);
     }
     if(pages>1){
-        s.buttons.add(arrow(p,s,-.62,-.86,"§f◀",()->{s.pageNo--;s.confirm=-1;build(p,r,s);}));
-        s.buttons.add(arrow(p,s,.62,-.86,"§f▶",()->{s.pageNo++;s.confirm=-1;build(p,r,s);}));
-        text(p,s,s.page,0,.5-.08,"§7"+(s.pageNo+1)+" / "+pages,.2f,0);
+        s.buttons.add(arrow(p,s,-.62,-1.27,"§f◀",()->{s.pageNo--;s.confirm=-1;build(p,r,s);}));
+        s.buttons.add(arrow(p,s,1.88,-1.27,"§f▶",()->{s.pageNo++;s.confirm=-1;build(p,r,s);}));
+        text(p,s,s.page,.45,1.08,"§7page "+(s.pageNo+1)+" / "+pages,.26f,0);
     }
-    s.buttons.add(arrow(p,s,1.62,1.0,"§c✕",()->close(p)));
+    s.buttons.add(arrow(p,s,1.9,1.08,"§c✕",()->close(p)));
     dress(p,r,s,-1);info(p,r,s,-1);
  }
  Btn arrow(Player p,State s,double x,double y,String label,Runnable act){
-    Btn b=new Btn(x,y,.16,-1,act);b.tile=tile(p,s,x,y,"tile",.3f);b.text=text(p,s,s.page,x,y-.05,label,.36f,0);return b;
+    Btn b=new Btn(x,y,.2,-1,act);b.tile=tile(p,s,x,y,"tile",.34f);b.text=text(p,s,s.page,x,y-.06,label,.4f,0);return b;
  }
  ItemDisplay tile(Player p,State s,double x,double y,String model,float size){
     ItemStack it=new ItemStack(PAPER);var m=it.getItemMeta();m.setItemModel(new NamespacedKey("petcraft",model));it.setItemMeta(m);
     ItemDisplay d=s.center.getWorld().spawn(at(s,x,y,.02),ItemDisplay.class,e->{e.setVisibleByDefault(false);e.setPersistent(false);});
-    d.setItemStack(it);d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);d.setBillboard(Display.Billboard.CENTER);
+    d.setItemStack(it);d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);d.setRotation(s.yaw+180,0);
     var tr=d.getTransformation();tr.getScale().set(size,size,1);d.setTransformation(tr);
     d.setBrightness(new Display.Brightness(15,15));d.setViewRange(.4f);
     p.showEntity(h,d);s.page.add(d);return d;
@@ -202,7 +205,7 @@ final class Closet {
     // the mannequin turns slowly so you see the outfit from every side
     float spin=s.yaw+180+(float)(Math.sin(h.t*.04)*35);
     var tr=s.model.getTransformation();
-    tr.getLeftRotation().rotationY((float)Math.toRadians(-spin));tr.getRightRotation().rotationY((float)Math.PI);tr.getScale().set(1.35f);
+    tr.getLeftRotation().rotationY((float)Math.toRadians(-spin));tr.getRightRotation().rotationY((float)Math.PI);tr.getScale().set(1.45f);
     s.model.setInterpolationDelay(0);s.model.setTransformation(tr);
     int i=aimed(p,s);
     if(i==s.hover)return;
