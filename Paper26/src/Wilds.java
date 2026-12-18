@@ -176,9 +176,18 @@ final class Wilds extends ChunkGenerator {
         double gap=shore(x,z);
         if(gap<0){
             if(gap>=-8&&falls(x,z)){
-                int foot=10+n%12;
-                data.setRegion(i,foot,j,i+1,104,j+1,WATER);
-                if(n%9==0)data.setBlock(i,foot-1,j,SEA_LANTERN);
+                // A rock spine carries the waterfall: the sheet of water hangs in front of it and
+                // ends on a mossy lip, with an even, gently curving bottom (no ragged gaps).
+                int foot=72+(int)Math.round(noise(x,z,9)*4+gap*.5);
+                if(gap>-3.5){
+                    data.setRegion(i,foot-3,j,i+1,104,j+1,n%3==0?DARK_PRISMARINE:n%3==1?MOSSY_COBBLESTONE:PRISMARINE);
+                    if(n%11==0)data.setBlock(i,foot+n%50,j,SEA_LANTERN);
+                    data.setBlock(i,foot-4,j,n%2==0?MOSSY_COBBLESTONE:TUFF);
+                }else{
+                    data.setRegion(i,foot,j,i+1,104,j+1,WATER);
+                    data.setBlock(i,foot-1,j,n%3==0?SEA_LANTERN:n%2==0?MOSSY_COBBLESTONE:DARK_PRISMARINE);
+                    data.setBlock(i,foot-2,j,TUFF);
+                }
             }
             continue;
         }

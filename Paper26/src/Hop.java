@@ -399,7 +399,7 @@ public class Hop extends JavaPlugin implements Listener {
  }
  long flipUntil;
  boolean flipped(){return flipUntil>System.currentTimeMillis();}
- static final String PACK="080c151a0a2ecd2c00433aca745bf7afa02232f0";
+ static final String PACK="76c8d8a712341d0c2bec039f21571baa1583a020";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
  final Set<UUID> dressed=new HashSet<>();
  void welcomePack(Player p){
@@ -483,6 +483,14 @@ public class Hop extends JavaPlugin implements Listener {
     var color=new Particle.DustTransition(Color.fromRGB(from),Color.fromRGB(to),size);
     if(r.mirror)p.spawnParticle(Particle.DUST_COLOR_TRANSITION,l,1,0,0,0,0,color);
     else w.spawnParticle(Particle.DUST_COLOR_TRANSITION,l,1,0,0,0,0,color);
+ }
+ static Particle trailFx(int n){
+    return switch(n){case 11->Particle.CHERRY_LEAVES;case 12->Particle.SOUL_FIRE_FLAME;case 15->Particle.SPORE_BLOSSOM_AIR;case 44,59->Particle.WAX_ON;case 45->Particle.NAUTILUS;
+        case 56->Particle.SOUL;case 47->Particle.GLOW;case 55->Particle.NOTE;case 58->Particle.ENCHANT;default->Particle.END_ROD;};
+ }
+ static Color trailHue(int n){
+    return switch(n){case 11->Color.fromRGB(255,119,186);case 12,56->Color.AQUA;case 15->Color.LIME;case 44->Color.ORANGE;case 45->Color.fromRGB(59,199,255);
+        case 59->Color.fromRGB(255,180,38);case 47->Color.fromRGB(71,255,179);case 55->Color.fromRGB(255,120,200);case 58->Color.fromRGB(160,90,255);default->Color.fromRGB(196,149,255);};
  }
  void trail(Player p,Run r,Location l){
     if(r.grid||r.trail<0||r.seat!=null||t%2!=0||r.match!=null||r.flat)return;
@@ -1866,6 +1874,12 @@ public class Hop extends JavaPlugin implements Listener {
         if(r.seat!=null&&(!r.seat.isValid()||!r.seat.equals(p.getVehicle())))stand(r);
         if(r.avatar==null||!r.avatar.isValid()||r.resting!=(r.seat!=null)
            ||r.mob!=null&&!r.mob.isValid())pet(p,r);
+        // Self-heal: the model must stay mounted, near you and visible. Re-measure the seat now and then.
+        if(t%200==Math.floorMod(p.getEntityId(),200)&&r.avatar!=null){
+            boolean free=r.mirror||r.seat!=null||r.ride>=0;
+            if(!free&&(r.avatar.getVehicle()!=p||r.avatar.getLocation().distanceSquared(l)>9))pet(p,r);
+            else{r.seatHeight=0;refresh(p);}
+        }
         boolean clip=!r.mirror&&stat(p,"showAnimal")==0;
         if(clip!=r.clipped){r.clipped=clip;visibility(p,p);}
         Location pose=body(p);
@@ -1944,7 +1958,7 @@ public class Hop extends JavaPlugin implements Listener {
     if(!getConfig().contains("player-limit")){getConfig().set("player-limit",0);saveConfig();}
     watch.until=getConfig().getLong("sillyUntil",0);flipUntil=getConfig().getLong("flipUntil",0);
     Wilds wild=new Wilds();land.prepare(wild);
-    w=new WorldCreator("heartwood_sky14").generator(wild).biomeProvider(new SkyColors()).generateStructures(false).createWorld();
+    w=new WorldCreator("heartwood_sky15").generator(wild).biomeProvider(new SkyColors()).generateStructures(false).createWorld();
     getCommand("room").setExecutor(commons);chart=new IslandChart(this);w.setSpawnLocation(0,100,6);
     w.setGameRule(GameRule.DO_FIRE_TICK,false);
     w.setGameRule(GameRule.DO_MOB_LOOT,false);
