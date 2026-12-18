@@ -370,7 +370,7 @@ public class Hop extends JavaPlugin implements Listener {
     }
     if(r.mob!=null){r.mob.teleport(pose);face(r.mob,pose.getYaw());}
  }
- static final String PACK="b9b3b6f9f306f88a41cd7ddd866529ce1d89705e";
+ static final String PACK="46bfb4eddfccc4be4d70e4ffc891446c185fd5fa";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
  final Set<UUID> dressed=new HashSet<>();
  void welcomePack(Player p){
