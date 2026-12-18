@@ -1249,7 +1249,7 @@ final class Landscape {
     h.sign(-4,3,12,"§e↑ Sky garden");
     h.sign(0,12,10,"§ePlay together • tap a key");h.sign(0,22,10,"§dTap the mixer");
 
-    for(int s=-1;s<4;s++)for(int j=0;j<=1;j++){
+    for(int s=0;s<4;s++)for(int j=0;j<=1;j++){
         int x=s<0?0:Wilds.rx(s,0,24),z=s<0?-7:Wilds.rz(s,0,24);
         var door=(org.bukkit.block.data.type.Door)SPRUCE_DOOR.createBlockData();
         door.setHalf(j==0?org.bukkit.block.data.Bisected.Half.BOTTOM:org.bukkit.block.data.Bisected.Half.TOP);
@@ -1262,7 +1262,7 @@ final class Landscape {
 
 
     h.sign(0,3,19,"§6HEARTWOOD • enter");h.sign(-15,3,25,"§aPawball • west");h.sign(18,4,25,"§6✦ ARCADE • east ✦");
-    h.sign(0,5,-6,"§6Rooms");
+
     h.sign(0,3,38,"§bMillpond • fishing\n§fUse your rod • sit on cherry benches");
  }
 }

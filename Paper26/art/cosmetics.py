@@ -44,9 +44,13 @@ class Fit:
             self.chest_z = min(bz0, hz0 + 1.0); self.chest_y = hy0 - .9
         self.neck_y = hy0
         # back (wing root)
-        self.back = (self.hx, by1, max(hz1 + .4, (bz0 + bz1) / 2 - .6))
+        self.back = (self.hx, by1, max(hz1 + .6, (bz0 + bz1) / 2 + .3))
         self.bw = bx1 - bx0
         self.tall_ears = a.get('tall_ears', False)
+        if kind == 'frog':
+            # Frogs wear hats perched on top of their eye bumps, never over the eyes.
+            self.hy = max(e[1][1] for e in a['ears']) - .15
+            self.k *= .88
 
     # --- frame transforms (local units are 'reference cat' units)
     def H(self, x, y, z): return (self.hx + x * self.k, self.hy + y * self.k, self.hz + z * self.k)
@@ -534,7 +538,7 @@ def wings(f, name, kind, c1, c2, c3=None, size=(6.0, 6.0), spread=22, light=None
         sp = wing_shape(kind, c1, c2, c3)
         pn = {'south': sp if s > 0 else mirrored(sp), 'north': mirrored(sp) if s > 0 else sp}
         cx = s * (w / 2 + .3)
-        out.append(f.mk('B', f'{name}_{s}', (cx, -1.6, .4), (w, h, 0), pn, rot=('y', -s * ang, (s * .3, 0, .4)), light=light, shade=light is None))
+        out.append(f.mk('B', f'{name}_{s}', (cx, -.7, .2), (w, h, 0), pn, rot=('y', -s * ang, (s * .3, 0, .2)), light=light, shade=light is None))
     return out
 
 def backpack(f, name, c, flap_c):

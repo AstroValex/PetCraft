@@ -29,11 +29,11 @@ final class Nest {
     if(h.builder(p)){
         if(r.edit>=0){
             bag.setItem(0,h.item(p,BRUSH,"§a"+furniture[r.edit],null,
-                "§fRight-click: place","§fLeft-click: rotate 45°","§fSneak + right-click: choose item","§fF: finish"));
+                "§fRight-click: place it","§fLeft-click: turn 45°","§fSneak + right-click: pick another"));
             bag.setItem(1,h.item(p,SHEARS,"§cRemove",null,"§fRight-click: remove","§fSneak + right-click: undo","§fF: finish"));
             return;
         }
-        bag.setItem(0,h.item(p,BRUSH,"§aDecorate",null,"§fRight-click: choose item"));
+        bag.setItem(0,h.item(p,BRUSH,"§aDecorate",null,"§fRight-click empty space: choose a piece","§fRight-click a piece: move it","§fLeft-click a piece: remove it"));
         bag.setItem(1,h.item(p,SHEARS,"§cRemove",null,"§fRight-click: remove","§fSneak + right-click: undo"));
     }else if(r.edit>=0){r.edit=-1;r.quote=-1;r.sample.clear();}
     bag.setItem(5,h.item(p,BUNDLE,"§dMy outfit",null));
@@ -50,14 +50,13 @@ final class Nest {
     Hop.Run r=h.users.get(p);h.stand(r);r.collection=group;r.cursor=slot;
     r.edit=catalog[group][slot];r.rotation=0;r.quote=-1;r.sample.clear();
     h.bar(p);p.getInventory().setHeldItemSlot(0);
-    p.sendMessage("§7Sneak + right-click the brush to choose another item. F to finish.");
     hint(p,r);
  }
  void hint(Player p,Hop.Run r){
     int slot=p.getInventory().getHeldItemSlot();
     if(slot==1){h.toast(p,"Right-click: Remove  •  Sneak + right-click: Undo");return;}
-    if(slot!=0){h.toast(p,"1 Decorate  •  2 Remove  •  F Done");return;}
-    h.toast(p,painting(r.edit)?"Aim at wall • Right-click: Hang":"Right-click: Place  •  Left-click: Rotate 45°");
+    if(slot!=0){h.toast(p,"1 Decorate  •  2 Remove");return;}
+    h.toast(p,painting(r.edit)?"Aim at a wall • Right-click to hang":"Right-click: place  •  Left-click: turn 45°");
  }
  boolean rotate(Player p,Hop.Run r){
     if(!r.flat||!h.builder(p)||r.edit<0||r.mirror||p.getInventory().getHeldItemSlot()!=0||h.t<r.delay)return false;
@@ -71,6 +70,7 @@ final class Nest {
     if(h.builder(p)){
         if(slot==0){
             if(r.edit>=0&&!p.isSneaking())return false;
+            if(r.edit<0&&!p.isSneaking()&&h.pickUp(p))return true;
             menu(p);
         }else if(slot==1){
             r.sample.clear();r.quote=-1;

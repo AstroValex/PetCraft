@@ -1,6 +1,15 @@
-# PetCraft 4.2.0 for Paper 26.3
+# PetCraft 4.3.0 for Paper 26.3
 
-## What's new in 4.2.0
+## What's new in 4.3.0
+- **Real caves**: 30 hidden cave mouths on hilltops and quiet slopes across the island lead into a natural cave network of 37 caverns of every size, with winding, branching passages and sneak-only squeezes. Caverns hold treasure hollows, ruins, crystal grottos, glowing pools, mushroom gardens and critter camps with a tent, a fire and a friendly animal who tells a story and gives a daily gift. Animals hop up one-block ledges underground.
+- **Wardrobe card**: a flat card with your animal on the left, big tiles on the right, page arrows and a clear "Sneak to close".
+- **Wheels**: raised off the ground, aimed by where you look on the wheel, bigger reward card, "Sneak to close" pill.
+- **Decorating**: right-click places a piece and finishes. Right-click a placed piece with the brush to move it, left-click to remove it.
+- **Lobby**: the door arch and fountain are gone. A sapling planter with benches, a fireside lounge, sconces and tidy floors.
+- **Park**: trees, blossoms, bushes, flower beds and lamps fill the meadow and the space around the Ferris wheel; biomes fade in gradually.
+- Frog hats sit above the eyes, wings sit on the back, and the palm island painting is now a balloon festival.
+
+## 4.2.0
 - **Livelier animals**: happier faces, idle breathing, blinking and tail lifts. Pigs and chickens lost their scarves and gained real coat colours (Pink, Spotted, Berkshire, Ginger, Cream / White, Brown, Black, Buff, Speckled). Softer wolf colouring.
 - **Wardrobe pop-up**: right-click the wardrobe item (or Wardrobe on the wheel) and a card opens in front of you with your animal on it. Look at a piece to try it on, click to wear or buy.
 - **Cleaner travel wheel**: solid backdrop, a glowing slice on the option you look at, readable label pills.
@@ -21,7 +30,7 @@
 - **Heartwood Hall**: the lobby inside the Great Tree is rebuilt (heart fountain, lantern chandelier, Maple's Wardrobe with mannequins, Daily Bunny, reading nook, café).
 - **Fairground**: plush carousel, striped hot-air balloons, clear paths.
 - **Biomes**: every grove has its own trees (ancient azaleas, giant sunflowers, glowing mushrooms, snowy spruces and ice spikes, pale moon trees, cherry blossoms) plus ambient particles.
-- The island generates in a fresh world folder, `heartwood_sky13`.
+- The island generates in a fresh world folder, `heartwood_sky14`.
 
 Art lives in `art/` (Python). `python3 art/build_pack.py OUT.zip` regenerates the pack; `python3 build_release.py --server-root <Local-26.3> --publish-files` builds and verifies a release.
 
