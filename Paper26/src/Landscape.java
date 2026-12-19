@@ -1270,8 +1270,9 @@ final class Landscape {
     for(int i=1;i<3;i++)h.sign(gx(i)+4,3,16,"§dRight-click • fireworks");
 
 
-    h.sign(0,3,19,"§6HEARTWOOD • enter");h.sign(-15,3,25,"§aPawball • west");h.sign(18,4,25,"§6✦ ARCADE • east ✦");
+    h.sign(0,3,19,"§6§lPETCRAFT • §dWondergrove");h.sign(-15,3,25,"§aPawball • west");h.sign(18,4,25,"§6✦ ARCADE • east ✦");
 
     h.sign(0,3,38,"§bMillpond • fishing\n§fUse your rod • sit on cherry benches");
  }
 }
+

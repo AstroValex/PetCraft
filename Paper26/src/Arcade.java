@@ -168,7 +168,7 @@ final class Arcade {
             tr.getScale().set(type==0?7f:5f);board.setTransformation(tr);parts.add(board);
         }
         if(type==0)ball=show(0,.6,0,SLIME_BALL,1.6f,"football");
-        if(type==1)wave();
+        if(type==1){wave();dreamDecor();}
         if(training)addBots();
         begin=h.t+80;end=begin+new int[]{3600,7200,2400}[i];
         for(int n=0;n<team.size();n++){
@@ -177,7 +177,10 @@ final class Arcade {
             p.removePotionEffect(org.bukkit.potion.PotionEffectType.SPEED);
             p.removePotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING);
             h.travel(p,spawn(p));h.bar(p);p.getInventory().setHeldItemSlot(0);h.pet(p,r);r.recharge=80;r.ready=begin;
-            p.sendTitle("§6"+names[i],type==0?(n%2==0?"Red • score in blue":"Blue • score in red"):type==1?"One cookie at a time • 4 deliveries":"You are "+(p==hunter?"the freezer":"a runner"),3,55,5);
+            if(type==1){
+                p.sendTitle("§d§lCookie Chaos: Dream Kitchen","§fOriginal PetCraft arena • Inspiration: Kweebax",3,65,8);
+                p.sendMessage("§dVisual inspiration: Kweebax’s oversized kitchen. §7Original PetCraft arena; no imported map.");
+            }else p.sendTitle("§6"+names[i],type==0?(n%2==0?"Red • score in blue":"Blue • score in red"):type==1?"One cookie at a time • 4 deliveries":"You are "+(p==hunter?"the freezer":"a runner"),3,55,5);
         }
     }
     Location spawn(Player p){
@@ -190,6 +193,15 @@ final class Arcade {
         if(model!=null){var meta=it.getItemMeta();meta.setItemModel(new NamespacedKey("petcraft",model));it.setItemMeta(meta);}
         d.setItemStack(it);d.setTeleportDuration(2);d.setBillboard(model==null||"cookie".equals(model)?Display.Billboard.VERTICAL:Display.Billboard.FIXED);
         var tr=d.getTransformation();tr.getScale().set(size);d.setTransformation(tr);parts.add(d);return d;
+    }
+    void dreamDecor(){
+        // Floating scenery above the movement lanes; no collision or hiding-point changes.
+        String[] models={"furn_132","furn_135","furn_133","furn_134"};
+        for(int i=0;i<4;i++){
+            int x=(i%2==0?-1:1)*47,z=(i<2?-1:1)*35;
+            ItemDisplay d=show(x,5.8,z,PAPER,3.6f,models[i]);
+            d.setBrightness(new Display.Brightness(15,15));
+        }
     }
     void hit(Player p){
         if(feast>0||h.t<begin||until.getOrDefault(p,0)>h.t)return;
@@ -498,3 +510,4 @@ final class Arcade {
     }
  }
 }
+

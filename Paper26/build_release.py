@@ -11,8 +11,8 @@ import argparse, hashlib, json, os, re, shutil, subprocess, sys, tempfile, urlli
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-VERSION = '4.7.3'
-COUNTER = 473
+VERSION = '4.8.0'
+COUNTER = 480
 PACK = 'Grove-26-402.zip'
 
 def hashfile(path, alg='sha256'): return hashlib.new(alg, Path(path).read_bytes()).hexdigest()
@@ -62,6 +62,8 @@ def main():
         cp = os.pathsep.join(map(str, libs + [classes]))
         checked([javac, '-encoding', 'UTF-8', '-nowarn', '-cp', cp, '-d', classes, '@sources.txt'], cwd=stage)
         shutil.copy(yml, classes / 'plugin.yml')
+        with zipfile.ZipFile(pack) as z:
+            (classes / 'petcraft-icon.png').write_bytes(z.read('pack.png'))
         jar = stage / 'PetCraft.jar'
         with zipfile.ZipFile(jar, 'w', zipfile.ZIP_DEFLATED, compresslevel=7) as z:
             for path in sorted(classes.rglob('*')):
@@ -84,6 +86,7 @@ def main():
         print(manifest.strip())
 
 if __name__ == '__main__': main()
+
 
 
 

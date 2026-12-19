@@ -83,72 +83,87 @@ final class Life {
     if(h.stat(p,"quiet")==0&&h.stat(p,"fish."+i)==1)p.sendMessage("§bLumi » "+h.catches[i]+"! Let’s put it in our aquarium.");
     return 0;
  }
+ static final int HOTBAR=6;
  void menu(Player p){
-    Hop.Run r=h.users.get(p);if(r.match!=null||r.mirror||r.ride>=0||!h.chosen(p))return;
-    int count=Integer.bitCount(fragments(h.owned(p))),last=h.stat(p,"lastFish");
-    int mood=feeling(p),quiet=h.stat(p,"quiet"),hunger=h.stat(p,"hungry"),bored=h.stat(p,"bored");
-    h.begin(p,"Lumi • "+moods[mood]+" • "+h.stat(p,"bond")+" ♥");
-    h.button(p,10,new Material[]{CYAN_DYE,LIME_DYE,ORANGE_DYE,RED_DYE}[mood],"§fFeeling "+moods[mood],()->{h.begin(p,"Memories");h.back(p);h.button(p,13,BOOK,"§bOur memories",()->menu(p),"§fWins • "+h.stat(p,"lumiWins"),last==0?"§7Fish at Millpond":"§b"+h.catches[last-1]);h.open(p);},
-        "§e"+(hunger>=600?"Hungry • share a cookie":"Full tummy"),
-        "§b"+(bored>=600?"Bored • fish, play music or a game":"Having fun"),
-        "§7"+(hunger>=900?"You didn’t forget my snack, right?":bored>=900?"Can we go fishing together?":"I like it here!"));
-    h.button(p,12,COOKIE,hunger<60?"§7Still chewing":"§6Share a cookie",()->{
-        if(h.stat(p,"hungry")<60)return;
-        h.put(p,"hungry",0);
-        boolean daily=h.stat(p,"snack")!=h.adventure.day();
-        if(daily){h.put(p,"snack",h.adventure.day());h.put(p,"bond",h.stat(p,"bond")+1);}
-
-        h.toast(p,daily?"Lumi loves it! +1 friendship":"Crunch! Lumi is full.");react(p,"§d♥ Yum!");
-    },"§fFree • first treat each day gives a heart");
-    h.button(p,19,WRITABLE_BOOK,"§6Quests",()->{
-        h.begin(p,"Stories & collections");h.missions(p);h.back(p);h.open(p);
-    },"§fDaily tasks • fish • songs • riddles");
-    h.button(p,25,NETHER_STAR,"§bSky Garden • "+h.stat(p,"lights")+"/4",()->{
-        p.sendMessage("§bLumi » Take the south ladder at X -4 Z 12 to Y 110. Tap Piper for a star hunt or a piano challenge!");
-    },h.stat(p,"lights")>=4?"§aAll gifts collected":"§eNext • "+Hop.styles[76+h.stat(p,"lights")],"§7First win daily • 15 Acorns");
-    h.button(p,22,quiet==0?FEATHER:ALLAY_SPAWN_EGG,quiet==0?"§bHide Lumi":"§aFly beside me",()->{
-        h.put(p,"quiet",quiet==0?2:0);shortcut(p);menu(p);
-    },"§7Find me in your inventory anytime");
-    h.button(p,21,EMERALD,"§aGrove patrol • "+h.watch.progress(p)+"/3",()->p.sendMessage("§aFind roaming monsters outside Heartwood or defend the south gate. Punch to clear them!"),
-        "§fThree defeats daily • +20 Acorns","§6Briar crown • 2% per defeat");
+    Hop.Run r=h.users.get(p);if(r==null||r.match!=null||r.mirror||r.ride>=0||!h.chosen(p)||r.flat&&r.edit>=0)return;
+    int count=Integer.bitCount(fragments(h.owned(p))),hunger=h.stat(p,"hungry"),bored=h.stat(p,"bored"),quiet=h.stat(p,"quiet");
+    List<Wheel.Option> o=new ArrayList<>();
+    o.add(new Wheel.Option("Share cookie",hunger<60?"§aFull tummy":"§6Free treat • +1 friendship daily","cookie",COOKIE,()->{
+        if(h.stat(p,"hungry")>=60){
+            h.put(p,"hungry",0);boolean daily=h.stat(p,"snack")!=h.adventure.day();
+            if(daily){h.put(p,"snack",h.adventure.day());h.put(p,"bond",h.stat(p,"bond")+1);}
+            h.toast(p,daily?"Lumi loves it! +1 friendship":"Crunch! Lumi is full.");react(p,"§d♥ Yum!");
+        }else h.toast(p,"Lumi is full");
+        shortcut(p);menu(p);
+    },null,true,-1));
     int e=event(),next=destination(p),w=window();
-    String taskName=e==1?"Nearby chain • butterflies, bell, fish":tasks[e];
-    h.button(p,14,CLOCK,done(p)?"§a✓ Event": "§6"+events[e],()->{
-        if(w!=window()||done(p))return;
-        if(e==5){p.sendMessage("§bUse Compass → Rooms to tend the garden.");return;}
-        if(e==2&&!r.flat&&near(p,next)){
-            if(h.stat(p,"acorns")<10){h.toast(p,"Need 10 Acorns");return;}
-            h.begin(p,"Trade • 10 Acorns");
-            h.button(p,11,LIME_STAINED_GLASS,"§aConfirm mystery item",()->{
-                if(done(p)||window()!=w||!near(p,next)||h.stat(p,"acorns")<10)return;
-                List<Integer> pool=new ArrayList<>();
-                for(int j=12;j<68;j++)if(!h.freePiece(p,j)&&Hop.required[j]<=Plaza.level(h.stat(p,"xp")))pool.add(j);
-                if(pool.isEmpty()){h.toast(p,"You own all current offers");return;}
-                int i=pool.get(new Random().nextInt(pool.size()));h.put(p,"pieces."+i,1);
-                h.put(p,"acorns",h.stat(p,"acorns")-10);h.put(p,"celebration",w);bond(p);h.toast(p,"Unlocked "+Hop.furniture[i]);
-            });h.button(p,15,RED_STAINED_GLASS,"§cCancel",()->menu(p));h.open(p);return;
-        }
-        r.mode=next+1;r.goal=null;h.toast(p,Wilds.names[next]+" • "+tasks[e]);
-    },"§f"+taskName,"§7Refresh • "+(600-h.nowSeconds()%600)+"s",done(p)?"§aComplete":e==5?"§eGo home":e==2&&near(p,next)?"§6Click to trade":e==1?"§bThree stops inside this biome":"§bGuide me to "+Wilds.names[next],e==1?"§7Lumi keeps every stop nearby":"§6+18 Acorns and XP");
-    h.button(p,16,ECHO_SHARD,"§dRoot Sanctuary • "+count+"/7",()->{
-        for(int i=0;i<7;i++)if((fragments(h.owned(p))&(1<<i))==0){
-            r.mode=i+1;r.goal=null;p.sendTitle("§b"+Hop.hosts[i],"§f"+Wilds.names[i]+" • right-click them for quests",5,70,10);return;
-        }
-        p.sendMessage("§bLumi » Touch the glowing book in the reading nook.");
-    },"§fFinish each guide’s first story","§7Click for your next clue");
-    for(int slot:new int[]{12,14,16,25}){
-        var icon=r.panel.getItem(slot);if(icon==null)continue;
-        var meta=icon.getItemMeta();
-        meta.setEnchantmentGlintOverride(slot==12?hunger>=600:slot==14?!done(p):slot==16?count==7:h.stat(p,"lights")<4);
-        icon.setItemMeta(meta);
+    o.add(new Wheel.Option(events[e],done(p)?"§aComplete • refresh in "+(600-h.nowSeconds()%600)+"s":"§6+18 Acorns & XP • "+tasks[e],null,CLOCK,()->eventChoice(p,e,next,w),null,true,-1));
+    o.add(new Wheel.Option("Grove stories","§bSeven guides • daily rewards & rare cosmetics",null,WRITABLE_BOOK,()->stories(p),null,true,-1));
+    o.add(new Wheel.Option("Root sanctuary",count+"/7 fragments • complete guide stories",null,ECHO_SHARD,()->{
+        for(int i=0;i<7;i++)if((fragments(h.owned(p))&(1<<i))==0){guide(p,i);return;}
+        h.toast(p,"Touch Folio’s glowing book in the reading nook");
+    }));
+    o.add(new Wheel.Option("Grove patrol",h.watch.progress(p)+"/3 • §6+20 Acorns daily",null,EMERALD,()->h.toast(p,"Find roaming critters outside Heartwood or defend the south gate")));
+    o.add(new Wheel.Option("Sky garden",h.stat(p,"lights")+"/4 • §6+15 Acorns first win daily",null,NETHER_STAR,()->h.toast(p,"Take the south ladder at X -4 Z 12 to Y 110 • speak to Piper")));
+    o.add(new Wheel.Option("Collections","Fish, melodies & memories",null,HEART_OF_THE_SEA,()->collections(p),null,true,-1));
+    o.add(new Wheel.Option(quiet==0?"Hide Lumi":"Show Lumi",quiet==0?"Keep the wheel even when Lumi is hidden":"Fly beside me",null,FEATHER,()->{
+        h.put(p,"quiet",quiet==0?2:0);shortcut(p);menu(p);
+    },null,true,-1));
+    h.wheel.openLumi(p,o,"§6♥ "+h.stat(p,"bond")+"  §7• "+(hunger>=600?"Hungry":bored>=600?"Bored":"Happy to explore"),null);
+ }
+ void guide(Player p,int i){
+    Hop.Run r=h.users.get(p);if(r.flat){h.lobby(p);r=h.users.get(p);}
+    r.mode=i+1;r.goal=null;
+    int[] point=Wilds.sites[i];r.guide=h.at(point[0],0,point[1]);r.guideUntil=h.t+20*90;
+    p.sendTitle("§b"+Hop.hosts[i],"§f"+Adventure.hints[i],4,60,8);
+ }
+ void stories(Player p){
+    var o=new ArrayList<Wheel.Option>();
+    Material[] icons={OAK_SAPLING,HONEYCOMB,RED_MUSHROOM,AMETHYST_SHARD,SNOWBALL,ENDER_PEARL,LILY_PAD};
+    for(int i=0;i<7;i++){
+        int n=i;boolean done=h.stat(p,"day."+i)==h.adventure.day();
+        o.add(new Wheel.Option(Wilds.names[i],Adventure.titles[i]+" • "+(done?"§aDaily done":h.adventure.progress(p,i)+"/"+Adventure.totals[i]+" • guide me"),null,icons[i],()->guide(p,n)));
     }
-    h.open(p);
+    o.add(new Wheel.Option("Amber dunes","Prism Vault • Mirage trail • daily sun seals",null,SANDSTONE,()->{
+        if(h.users.get(p).flat)h.lobby(p);
+        h.travel(p,h.festival.entrance());h.toast(p,"Speak to Saffron beneath the pyramid");
+    }));
+    h.wheel.openLumi(p,o,"§6§lGrove quests",()->menu(p));
+ }
+ void collections(Player p){
+    int last=h.stat(p,"lastFish");
+    List<Wheel.Option> o=List.of(
+        new Wheel.Option("Fish journal",last==0?"Catch a fish at Millpond":h.catches[last-1]+" • latest catch",null,FISHING_ROD,()->h.toast(p,"Cast your fishing rod at a pond")),
+        new Wheel.Option("Hidden melodies",Integer.bitCount(h.stat(p,"songs"))+"/7 discovered",null,JUKEBOX,()->h.toast(p,"Listen to jukeboxes in the seven groves")),
+        new Wheel.Option("Memories","§6♥ "+h.stat(p,"bond")+" friendship • "+h.stat(p,"lumiWins")+" wins",null,BOOK,()->h.toast(p,"Explore and play with Lumi to make more memories")),
+        new Wheel.Option("Library riddles","Find an unread library • Captain’s cipher",null,ENCHANTED_BOOK,()->{h.toast(p,"Visit Crystal Depths and explore libraries");guide(p,3);}),
+        new Wheel.Option("Daily tree","§6Daily reward • tree rabbit",null,CARROT,()->{if(h.users.get(p).flat)h.lobby(p);h.toast(p,"Speak with the daily rabbit at the Great Tree");})
+    );
+    h.wheel.openLumi(p,o,"§6§lCollections",()->menu(p));
+ }
+ void eventChoice(Player p,int e,int next,int w){
+    if(w!=window()||done(p)){h.toast(p,"Event complete or refreshed");menu(p);return;}
+    if(e==5){h.wheel.close(p);h.toast(p,"Water a new plant in your room");if(!h.users.get(p).flat)h.home(p,p);return;}
+    if(e==2&&!h.users.get(p).flat&&near(p,next)){
+        if(h.stat(p,"acorns")<10){h.toast(p,"Need 10 Acorns");return;}
+        List<Wheel.Option> o=List.of(new Wheel.Option("Trade 10 Acorns","Unlock one mystery furnishing",null,GOLD_NUGGET,()->{
+            if(done(p)||window()!=w||!near(p,next)||h.stat(p,"acorns")<10)return;
+            List<Integer> pool=new ArrayList<>();
+            for(int j=12;j<68;j++)if(!h.freePiece(p,j)&&Hop.required[j]<=Plaza.level(h.stat(p,"xp")))pool.add(j);
+            if(pool.isEmpty()){h.toast(p,"You own all current offers");return;}
+            int i=pool.get(new Random().nextInt(pool.size()));h.put(p,"pieces."+i,1);
+            h.put(p,"acorns",h.stat(p,"acorns")-10);h.put(p,"celebration",w);bond(p);h.toast(p,"Unlocked "+Hop.furniture[i]);
+        }),new Wheel.Option("Cancel","Back to Lumi",null,BARRIER,()->menu(p),null,true,-1));
+        h.wheel.openLumi(p,o,"§6§lMystery trade",()->menu(p));return;
+    }
+    h.wheel.close(p);guide(p,next);h.toast(p,tasks[e]+" • "+Wilds.names[next]);
  }
  boolean near(Player p,int region){
     return p.getLocation().distanceSquared(marker(p,region))<25;
  }
  void shortcut(Player p){
-    p.getInventory().setItem(17,h.item(p,ALLAY_SPAWN_EGG,h.stat(p,"quiet")==0?"§bLumi • quests & mood":"§aLumi • show or check quests","lumi"+feeling(p)));
+    if(h.users.get(p).flat&&h.users.get(p).edit>=0)return;
+    p.getInventory().setItem(HOTBAR,h.item(p,ALLAY_SPAWN_EGG,h.stat(p,"quiet")==0?"§bLumi • quests & mood":"§aLumi • show or check quests","lumi"+feeling(p)));
  }
  void remove(Hop.Run r){if(r.needs!=null){r.needs.remove();r.needs=null;}if(r.spirit!=null){r.spirit.remove();r.spirit=null;}r.face=-1;if(r.lumi!=null){r.lumi.remove();r.lumi=null;}}
  void tick(Player p,Hop.Run r){
@@ -161,7 +176,7 @@ final class Life {
             p.spawnParticle(new Particle[]{Particle.END_ROD,Particle.CHERRY_LEAVES,Particle.WAX_ON,Particle.GLOW,Particle.ENCHANT,Particle.HAPPY_VILLAGER,Particle.NAUTILUS,Particle.GLOW,Particle.SPORE_BLOSSOM_AIR}[e],mark.add(0,1,0),16,1,.4,1,.025);
             if(near(p,region)){
                 if(r.hunt==null&&e==6&&h.t%60==0)h.toast(p,"Seek the pool southeast of the marker");
-                if(r.hunt==null&&e==2&&h.t%60==0)h.toast(p,"Wandering trader • Lumi → Clock");
+                if(r.hunt==null&&e==2&&h.t%60==0)h.toast(p,"Wandering trader • Lumi wheel → event");
                 if(e==1&&h.t%40==0)h.toast(p,"Lumi • "+butterflyStops[Math.min(2,progress(p))]);
                 if(e==0||e==1||e==4||e==7)advance(p);
             }
@@ -173,7 +188,7 @@ final class Life {
             if(d<225)p.spawnParticle(Particle.GLOW,pearl,24,.6,.8,.6,.02);
             if(d<12)reward(p);
         }
-    if(quiet!=0){remove(r);return;}
+    if(quiet!=0||r.wheel!=null&&r.wheel.lumi){remove(r);return;}
     if(h.t%20==0){
         h.put(p,"hungry",Math.min(1800,h.stat(p,"hungry")+1));
         h.put(p,"bored",Math.min(1800,h.stat(p,"bored")+1));
@@ -330,3 +345,4 @@ final class Life {
     h.makeover.sanctuarySpirits();
  }
 }
+

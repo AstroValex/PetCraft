@@ -23,7 +23,7 @@ final class Wheel {
     final List<TextDisplay> labels=new ArrayList<>();
     final List<Entity> hidden=new ArrayList<>();
     List<Option> options;Location center,hold;Vector dir,right,up;TextDisplay title,info;ItemDisplay ring,focus,doll;
-    int hover=-2,opened,confirm=-1;boolean sub,waitSneakRelease;String heading;double k=1;float spin;Runnable back;
+    int hover=-2,opened,confirm=-1;boolean sub,waitSneakRelease,lumi;String heading;double k=1;float spin;Runnable back;
  }
  static final double DIST=2.25,RADIUS=.99;static final float RING=2.65f;
 
@@ -148,11 +148,21 @@ final class Wheel {
  void open(Player p,List<Option> options,String heading,boolean sub,String sideTitle,List<Reward> rewards){open(p,options,heading,sub,sideTitle,rewards,null,false);}
  /** doll=true puts your own animal in the hub and shows details in a bar under the wheel (the wardrobe). */
  void open(Player p,List<Option> options,String heading,boolean sub,String sideTitle,List<Reward> rewards,Runnable back,boolean doll){
+    layout(p,options,heading,sub,sideTitle,rewards,back,doll,false);
+ }
+ void openLumi(Player p,List<Option> options,String heading,Runnable back){
+    layout(p,options,heading,back!=null,null,null,back,false,true);
+    State s=h.users.get(p).wheel;int mood=h.life.feeling(p);
+    icon(p,s,at(s,0,.10*s.k,-.25*s.k),"lumi"+mood,new Material[]{CYAN_STAINED_GLASS,LIME_STAINED_GLASS,ORANGE_STAINED_GLASS,RED_STAINED_GLASS}[mood],(float)(.86*s.k));
+    TextDisplay state=text(p,s,at(s,0,-.40*s.k,-.32*s.k),"§b§lLumi\n§f"+Life.moods[mood],.32f);
+    state.setBackgroundColor(Color.fromARGB(245,20,27,43));
+ }
+ void layout(Player p,List<Option> options,String heading,boolean sub,String sideTitle,List<Reward> rewards,Runnable back,boolean doll,boolean lumi){
     Hop.Run r=h.users.get(p);
     State old=r.wheel;
     List<Entity> keep=old==null?List.of():new ArrayList<>(old.hidden);
     if(old!=null){old.hidden.clear();clear(p,r);}
-    State s=new State();s.options=options;s.heading=heading;s.sub=sub;s.opened=h.t;s.back=back;s.waitSneakRelease=old==null?p.isSneaking():old.waitSneakRelease;r.wheel=s;
+    State s=new State();s.options=options;s.heading=heading;s.sub=sub;s.opened=h.t;s.back=back;s.lumi=lumi;s.waitSneakRelease=old==null?p.isSneaking():old.waitSneakRelease;r.wheel=s;
     Location eye=p.getEyeLocation();
     if(old!=null){s.center=old.center;s.dir=old.dir;s.right=old.right;s.up=old.up;s.k=old.k;s.hold=old.hold;s.spin=old.spin;}
     else{
@@ -179,7 +189,7 @@ final class Wheel {
     // Parallel, fixed-depth layers: the backdrop can never swing across a highlighted model.
     s.ring=icon(p,s,at(s,0,0,.27*s.k),"wheel_ring",null,ring);
     int n=options.size();
-    s.focus=icon(p,s,at(s,0,0,.10*s.k),"wheel_focus",null,(float)(.68*s.k));
+    s.focus=icon(p,s,at(s,0,0,.15*s.k),"wheel_focus",null,(float)(.68*s.k));
     if(s.focus!=null)s.focus.setItemStack(new ItemStack(AIR));
     if(doll){
         s.doll=h.w.spawn(at(s,0,-.44*s.k,-.25*s.k),ItemDisplay.class,d->{d.setVisibleByDefault(false);d.setPersistent(false);
@@ -189,7 +199,8 @@ final class Wheel {
         s.info=text(p,s,at(s,0,-ring/2-.28*s.k,-.06),"",.34f);
         s.info.setBackgroundColor(Color.fromARGB(225,14,16,30));
     }else{
-        s.title=text(p,s,at(s,0,-.06*s.k,-.06),"",.3f);
+        s.title=text(p,s,lumi?at(s,0,-ring/2-.23*s.k,-.10*s.k):at(s,0,-.06*s.k,-.06),"",.3f);
+        if(lumi)s.title.setBackgroundColor(Color.fromARGB(245,20,27,43));
     }
     for(int i=0;i<n;i++){
         Option o=options.get(i);
@@ -213,7 +224,7 @@ final class Wheel {
         }
     }
     String keys=(back!=null||sub?"§f§lF§r§f back   ":"§f§lF§r§f close   ")+"§f§l⇧ Sneak§r§f close";
-    TextDisplay hint=text(p,s,at(s,0,-ring/2-(doll?.62:.22)*s.k,-.06),keys,.27f);
+    TextDisplay hint=text(p,s,at(s,0,-ring/2-(doll||lumi?.62:.22)*s.k,-.06),keys,.27f);
     hint.setBackgroundColor(Color.fromARGB(230,150,45,60));
     hover(p,s,-1);
     if(old==null&&!r.flat)p.playSound(p.getLocation(),Sound.UI_TOAST_IN,.6f,1.6f);
@@ -300,7 +311,7 @@ final class Wheel {
         ItemStack it=new ItemStack(i<0?AIR:PAPER);
         if(i>=0){
             double a=2*Math.PI*i/s.options.size();
-            s.focus.teleport(face(s,at(s,Math.sin(a)*RADIUS*s.k,Math.cos(a)*RADIUS*s.k+.07*s.k,.10*s.k)));
+            s.focus.teleport(face(s,at(s,Math.sin(a)*RADIUS*s.k,Math.cos(a)*RADIUS*s.k+.07*s.k,.15*s.k)));
             var m=it.getItemMeta();m.setItemModel(new NamespacedKey("petcraft","wheel_focus"));it.setItemMeta(m);
         }
         s.focus.setItemStack(it);
@@ -312,7 +323,7 @@ final class Wheel {
         else{s.info.setText("§e§l"+o.label()+"\n§f"+o.sub()+(s.confirm==i?"\n§6§lClick again to buy":""));s.title.setText("");}
         return;
     }
-    if(i<0)s.title.setText(s.heading+"\n§7"+(s.sub?"look here • back":"look here • close"));
+    if(i<0)s.title.setText(s.heading+"\n§7"+(s.lumi?"Choose an activity":s.sub?"look here • back":"look here • close"));
     else{
         Option o=s.options.get(i);
         s.title.setText("§e§l"+o.label()+"\n§f"+o.sub()+"\n§a▶ click");
@@ -324,11 +335,13 @@ final class Wheel {
     if((p.isSneaking()&&!s.waitSneakRelease)||h.t-s.opened>20*90||p.getWorld()!=h.w||p.getLocation().distanceSquared(s.hold)>4){close(p);return;}
     hover(p,s,aimed(p,s));
     if(s.doll!=null){
-        s.spin+=2.2f;
+        if((h.t-s.opened)%3==0){
+        s.spin=(s.spin+6.6f)%360f;
         float yaw=(float)Math.toDegrees(Math.atan2(-s.dir.getX(),s.dir.getZ()))+180+s.spin;
         var tr=s.doll.getTransformation();
         tr.getLeftRotation().rotationY((float)Math.toRadians(-yaw));tr.getRightRotation().rotationY((float)Math.PI);tr.getScale().set((float)(.84*s.k));
-        s.doll.setInterpolationDelay(0);s.doll.setTransformation(tr);
+        s.doll.setInterpolationDuration(3);s.doll.setInterpolationDelay(0);s.doll.setTransformation(tr);
+        }
         // Keep the outfit readable. Preview trail particles only when looking at a trail.
         int look=s.hover>=0?s.options.get(s.hover).style():-1,trail=look>=0&&Hop.category[look]==5?look:-1;
         if(trail>=0&&h.t%5==0)for(int k=0;k<2;k++){
@@ -390,5 +403,6 @@ final class Wheel {
     clear(p,r);if(!r.flat)p.playSound(p.getLocation(),Sound.UI_TOAST_OUT,.5f,1.6f);
  }
 }
+
 
 

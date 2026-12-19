@@ -7,6 +7,29 @@ from .core import *
 def build(out: Path):
     tex = out / 'assets/petcraft/textures/item'; tex.mkdir(parents=True, exist_ok=True)
     mdl = out / 'assets/petcraft/models/item'; mdl.mkdir(parents=True, exist_ok=True)
+    # Original, pixel-art PetCraft server crest: moon, rabbit silhouette and a glowing grove.
+    logo=Image.new('RGBA',(64,64),(0,0,0,0));draw=ImageDraw.Draw(logo)
+    draw.rounded_rectangle((1,1,62,62),radius=12,fill='#17223d',outline='#f2c16c',width=2)
+    draw.ellipse((5,6,58,58),fill='#354568')
+    for x,y in ((10,12),(49,9),(15,23),(53,31),(46,51),(12,48)):
+        draw.polygon([(x,y-3),(x+1,y-1),(x+3,y),(x+1,y+1),(x,y+3),(x-1,y+1),(x-3,y),(x-1,y-1)],fill='#ffe1a3')
+    draw.ellipse((39,9,53,23),fill='#ffe4a9');draw.ellipse((44,8,55,19),fill='#354568')
+    for x,y,w in ((10,42,13),(46,43,14),(17,48,9)):
+        draw.polygon([(x-w//2,y),(x,y-17),(x+w//2,y),(x+3,y-1),(x+3,y+8),(x-3,y+8),(x-3,y-1)],fill='#4ca889')
+    draw.rounded_rectangle((20,13,27,31),radius=3,fill='#f4e6d3',outline='#d0ae9c')
+    draw.rounded_rectangle((36,13,43,31),radius=3,fill='#f4e6d3',outline='#d0ae9c')
+    draw.rectangle((23,16,25,27),fill='#e996ac');draw.rectangle((38,16,40,27),fill='#e996ac')
+    draw.rounded_rectangle((17,27,46,47),radius=6,fill='#f4e6d3',outline='#d0ae9c')
+    draw.rectangle((24,32,26,35),fill='#24253a');draw.rectangle((37,32,39,35),fill='#24253a')
+    draw.rectangle((29,38,34,39),fill='#da8b9c')
+    draw.polygon([(30,47),(32,50),(34,47)],fill='#df8aac')
+    draw.rounded_rectangle((9,50,54,60),radius=3,fill='#223554',outline='#f2c16c')
+    glyphs={'P':('110','101','110','100','100'),'E':('111','100','110','100','111'),'T':('111','010','010','010','010'),'C':('111','100','100','100','111'),'R':('110','101','110','101','101'),'A':('010','101','111','101','101'),'F':('111','100','110','100','100')}
+    for i,ch in enumerate('PETCRAFT'):
+        for y,line in enumerate(glyphs[ch]):
+            for x,v in enumerate(line):
+                if v=='1':draw.point((16+i*4+x,53+y),fill='#fff0d6')
+    logo.save(out / 'pack.png')
     # ---- swatch: a glossy gem-like button tinted by custom_model_data colour 0
     S = 32
     im = Image.new('RGBA', (S, S)); d = ImageDraw.Draw(im)
@@ -84,3 +107,29 @@ def build(out: Path):
     plane('tile_on', card(256, 256, (92, 72, 30, 245), (255, 214, 120, 255), 12, 44))
     plane('tile_own', card(256, 256, (30, 64, 48, 240), (120, 220, 150, 230), 8, 44))
 
+
+
+    # Transparent, flowing vine silhouettes: no vanilla leaf cubes.
+    models=[]
+    for look,(stem,leaf,light,bloom) in enumerate((('#397b57','#70bc79','#bce7a3','#ffdf8a'),('#67509a','#a29ada','#d6d2fa','#dcd4ff'),('#466e5e','#74aa8a','#cce5c3','#ffb8db'))):
+        def vines(d,W,H,ff):
+            for n in range(5):
+                origin=(n+.5)*W/5
+                length=(.64+.31*math.sin(n*2+1)**2)*H
+                pts=[(origin+W*.035*math.sin(n+j*.55),j*length/40) for j in range(41)]
+                d.line(pts,fill=stem,width=max(1,int(W*.014)))
+                for j,(x,y) in enumerate(pts[2::5]):
+                    side=1 if (n+j)%2 else -1
+                    a=W*.044; b=H*.037
+                    d.polygon([(x,y),(x+side*a,y-b*.6),(x+side*a*1.5,y+b*.15),(x+side*a*.5,y+b*.75)],fill=leaf)
+                    d.line((x,y,x+side*a,y),fill=light,width=max(1,int(W*.006)))
+                    if (n+j)%3==0:
+                        rr=W*.016
+                        for dx,dy in ((-rr,0),(rr,0),(0,-rr),(0,rr)):
+                            d.ellipse((x+dx-rr,y+dy-rr,x+dx+rr,y+dy+rr),fill=bloom)
+                        d.ellipse((x-rr*.5,y-rr*.5,x+rr*.5,y+rr*.5),fill='#fff2bb')
+        m=Model(f'drape_{look}')
+        m.add(box('vines',(8,0,8),(15,16,0),{'south':sprite(vines),'north':sprite(vines)},shade=False,light=7))
+        models.append(m)
+    export(models,'balcony_drape',out)
+    write_item(out,'balcony_drape',select(0,[(str(i),m_ref(m.name)) for i,m in enumerate(models)],m_ref(models[0].name)))

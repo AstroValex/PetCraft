@@ -75,7 +75,12 @@ for i in range(furniture):
         assert abs((lo+hi)/2 - 8)<.001 and hi-lo<=12.801
     assert pm['textures'] == check_model(f'petcraft:item/furn_{i}')['textures']
 check_model('petcraft:item/wheel_focus')
+for ref in resolve(json.loads(z.read('assets/petcraft/items/balcony_drape.json'))['model']): check_model(ref)
+assert z.read('pack.png')[:8] == bytes.fromhex('89504e470d0a1a0a')
+assert furniture==136
+
 assert 'assets/petcraft/textures/item/tv_show.png.mcmeta' in names
 print(f'Seven animals, 31 colours, 7 poses, {total} fitted wardrobe models, {len(icons)} icons and {furniture} furniture pieces passed')
+
 
 

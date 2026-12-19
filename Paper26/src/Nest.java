@@ -14,10 +14,10 @@ final class Nest {
     {84,13,89,0,12,14,15,16,17,18,19,1,40,44},
     {87,88,4,28,29,30,31,32,33,34,35,42,43},
     {90,91,36,37,38,39,10},{20,6,21,22,23,24,25,26,27,41},
-    {85,86,2,60,61,62,63,64,65,66,67,111,112,113},{92,93,94,119,120,121,122,123,124},{95,96,52,53,54,3,55,56,57,58,59},
+    {85,86,2,60,61,62,63,64,65,66,67,111,112,113,128,129,130,131},{92,93,94,119,120,121,122,123,124},{95,96,52,53,54,3,55,56,57,58,59},
     {5,8,45,46,47,48,49,50,51,125,126,127},{76,77,9,79,7,78,81,82},
     {68,69,70,71,72,73,74,75,83,11},
-    {97,98,99,100,101,102,103,104,105,106,107,108,109,110},{114,115,116,117,118}};
+    {97,98,99,100,101,102,103,104,105,106,107,108,109,110},{114,115,116,117,118,132,133,134,135}};
  // Retain 0..3 as the original saved cardinal directions. 4..7 are diagonals.
  static int steps(int turn){return turn>=4?2*(turn-4)+1:2*Math.floorMod(turn,4);}
  static int encoded(int step){step=Math.floorMod(step,8);return (step&1)==0?step/2:4+step/2;}
@@ -90,9 +90,11 @@ final class Nest {
  }
  static final Material[] fish={ORANGE_CONCRETE,CYAN_CONCRETE,YELLOW_CONCRETE,LIGHT_BLUE_CONCRETE,BLUE_CONCRETE,RED_CONCRETE,MAGENTA_CONCRETE,WHITE_CONCRETE};
  static int index(Material m){return Arrays.asList(blocks).indexOf(m);}
- static boolean switchable(Material m){int n=index(m);return n>=119&&n<=121||n>=125||n==118||n==89||n==90||n==91||n==5||n==8||n>=44&&n<52;}
+ static boolean switchable(Material m){int n=index(m);return n>=119&&n<=121||n>=125&&n<=127||n==118||n==89||n==90||n==91||n==5||n==8||n>=44&&n<52;}
  static boolean plant(Material m){int n=index(m);return m==MOSS_BLOCK||n>=52&&n<60;}
  static double height(int i){
+    if(i==40)return 1.96;
+    if(i>=128)return i<=131?.029:new double[]{.20,.49,.54,.62}[i-132];
     if(i>=119)return i>=125?.41:i>=122?1.95:.9;
     if(i>=111&&i<=113)return .029;
     if(i>=97)return new double[]{.66,.785,.704,.66,.65,.66,.58,.565,.71,.52,.729,.11,.571,.503,0,0,0,.218,.364,.372,.631,.575}[i-97];
@@ -184,6 +186,7 @@ final class Nest {
     }
     all.add(new Wheel.Option("Floor finishes","Change your floor • free",null,OAK_PLANKS,()->finishes(p,false,pg),null,true,-1));
     all.add(new Wheel.Option("Wall finishes","Change your walls • free",null,SMOOTH_SANDSTONE,()->finishes(p,true,pg),null,true,-1));
+    all.add(new Wheel.Option("Balcony drape","Enchanted hanging vines",null,FLOWERING_AZALEA_LEAVES,()->drapes(p,pg),null,true,-1));
     if(p.getUniqueId().equals(r.home))
         all.add(new Wheel.Option("Saved layouts","Switch your saved rooms",null,CHERRY_DOOR,()->layouts(p,pg),null,true,-1));
     int pages=(all.size()+WHEEL_PAGE-1)/WHEEL_PAGE,shown=Math.floorMod(page,pages);
@@ -230,6 +233,30 @@ final class Nest {
         o.add(new Wheel.Option("Original layout","Swap with saved 3.5 layout",null,CHEST,()->switchRoom(p,"before36")));
     h.wheel.open(p,o,"§6§lSaved layouts",true,()->menuPage(p,rootPage));
  }
+ void drapes(Player p,int rootPage){
+    if(!h.builder(p)){h.wheel.close(p);return;}
+    String[] names={"Green firefly vines","Moonlit wisteria","Blossom curtain","Clear view"};
+    Material[] icons={FLOWERING_AZALEA_LEAVES,PURPLE_DYE,PINK_DYE,BARRIER};
+    List<Wheel.Option> options=new ArrayList<>();
+    for(int i=0;i<names.length;i++){
+        int look=i;options.add(new Wheel.Option(names[i],"§aFree • exterior balcony",null,icons[i],()->{
+            if(!h.builder(p))return;var r=h.users.get(p);Player host=Bukkit.getPlayer(r.home);if(host==null)return;
+            h.put(host,"balconyDrape",look);
+            for(Player g:h.users.keySet())if(r.home.equals(h.users.get(g).home))drape(g);
+        }));
+    }
+    h.wheel.open(p,options,"§6§lBalcony drape",true,()->menuPage(p,rootPage));
+ }
+ void drape(Player p){
+    var r=h.users.get(p);if(r==null)return;r.drape.clear();if(!r.flat)return;
+    Player host=Bukkit.getPlayer(r.home);if(host==null)return;int design=Math.max(0,Math.min(3,h.stat(host,"balconyDrape")));
+    if(design==3)return;r.drape.only=p;
+    for(int u:new int[]{-7,-5,5,7}){
+        Location out=h.at(Wilds.rx(r.side,u,40),66+(Math.abs(u)==7?0:.7),Wilds.rz(r.side,u,40));
+        out.setYaw(r.side*90);out.add(out.getDirection().multiply(.56));
+        ItemDisplay d=r.drape.item(out,"balcony_drape",String.valueOf(design),2.8,0);d.setBrightness(new Display.Brightness(15,15));
+    }
+ }
  void finish(Player p,boolean reset){
     Hop.Run r=h.users.get(p);Player host=Bukkit.getPlayer(r.home);if(host==null&&!reset)return;
     int floor=reset?0:h.stat(host,"finish.floor"),wall=reset?0:h.stat(host,"finish.wall");
@@ -243,13 +270,13 @@ final class Nest {
     }
  }
  static boolean painting(int i){return i>=92&&i<=94||i>=119&&i<=124;}
- static boolean rug(int i){return i>=111&&i<=113|| i==85||i==86||i==2||i>=60&&i<=67;}
+ static boolean rug(int i){return i>=128&&i<=131|| i>=111&&i<=113|| i==85||i==86||i==2||i>=60&&i<=67;}
  static boolean small(int i){return toy(i)||i>=114&&!painting(i)|| i==95||i==96||i==77||i==79||i==68||i>=55&&i<=59;}
  static boolean surface(int i){return i==4||i==87||i==88||i>=28&&i<=37||i==41||i==42;}
  // Furniture is built around its center. Use oriented rectangles for diagonal
  // placement, room edges, targeting and movement; retain the old cardinal sizes.
  static double halfWidth(int i){return rug(i)?2.49:i==84||i==7||i>=87&&i<=89?1.49:.49;}
- static double halfDepth(int i){return rug(i)&&i!=86&&i!=61?1.49:.49;}
+ static double halfDepth(int i){return rug(i)&&i!=86&&i!=61&&i!=130?1.49:.49;}
  static double cos(int turn){return Math.cos(Math.toRadians(degrees(turn)));}
  static double sin(int turn){return Math.sin(Math.toRadians(degrees(turn)));}
  static double reach(int i,int turn,boolean x){
@@ -845,6 +872,40 @@ final class Nest {
     }
     return true;
  }
+ // Only large furniture is solid to a walking pet. Thin decorations, rugs,
+ // plushies and stacked tabletop decor are never treated as blockers.
+ static boolean solidPiece(int i){return i<0||i==0||i==1||i==4||i==6||i==7||i==9||i==10||i==11||
+     i>=12&&i<=43||i==76||i==80||i==84||i>=87&&i<=91;}
+ static boolean verticalContact(double feet,double base,double height){return feet<base+height-.065&&feet+.95>base+.04;}
+ boolean enters(Hop.Run r,Location from,double x,double y,double z){
+    for(var entry:r.decor.cells.entrySet()){
+        if(entry.getKey()>=1000)continue;
+        var a=entry.getValue();if(a.parts.isEmpty()||a.tile==null)continue;
+        int i=a.legacyMat?-1:index(a.tile);if(!solidPiece(i)||rug(i))continue;
+        Location c=a.parts.get(0).getLocation();double height=h.heightOf(a.tile);
+        if(!verticalContact(y,c.getY(),height))continue;
+        int turn=worldTurn(a.turn,r.side);
+        // Let an animal that lands inside a visual prop leave freely; never trap it.
+        if(contains(i,turn,from.getX()-c.getX(),from.getZ()-c.getZ(),.12))continue;
+        if(contains(i,turn,x-c.getX(),z-c.getZ(),.12))return true;
+    }
+    return false;
+ }
+ Location slide(Hop.Run r,Location from,Location to){
+    if(!enters(r,from,to.getX(),to.getY(),to.getZ()))return to;
+    Location out=to.clone();double x=from.getX(),z=from.getZ();
+    // Slide along the free axis; approach the surface without rewinding the jump.
+    double ax=to.getX(),az=to.getZ();
+    if(enters(r,from,ax,to.getY(),z)){
+        double lo=0,hi=1;for(int k=0;k<7;k++){double mid=(lo+hi)/2;if(enters(r,from,x+(ax-x)*mid,to.getY(),z))hi=mid;else lo=mid;}
+        ax=x+(ax-x)*lo;
+    }
+    if(enters(r,from,ax,to.getY(),az)){
+        double lo=0,hi=1;for(int k=0;k<7;k++){double mid=(lo+hi)/2;if(enters(r,from,ax,to.getY(),z+(az-z)*mid))hi=mid;else lo=mid;}
+        az=z+(az-z)*lo;
+    }
+    out.setX(ax);out.setZ(az);return out;
+ }
  record Song(int source,int track,int start,boolean box){}
  final Map<UUID,Song> playing=new HashMap<>();
  static final int[][] melodies={
@@ -911,7 +972,7 @@ final class Nest {
  boolean use(Player p,Player host,Hop.Rig piece,Location l,int id){
     int i=index(piece.tile);
     if(toy(i)||i>=114&&i<118){
-        if(i==116)h.book(p);else if(i==117)h.life.menu(p);else playToy(p,host,i,l);
+        if(i==116)h.toast(p,"A collection of bedtime stories");else if(i==117)h.toast(p,"Your little sakura tree");else playToy(p,host,i,l);
         return true;
     }
     if(i==84||i>=12&&i<28||i==0||i==6){
@@ -938,11 +999,11 @@ final class Nest {
         remember(host,h.users.get(p),id);h.put(host,"off."+id,piece.stage==1?0:1);h.refreshFlat(h.users.get(p));return true;
     }
     if(i==76||i==77){records(p,host,id,i==77);return true;}
-    if(i==88){h.book(p);return true;}
+    if(i==88){h.toast(p,"A writing desk for your adventures");return true;}
     if(i==87||rug(i))return true;
     if(i==35){h.studio(p,true);return true;}
-    if(i>=28&&i<35){h.social(p);return true;}
-    if(i==40){h.book(p);return true;}
+    if(i>=28&&i<35)return true;
+    if(i==1||i==40){h.toast(p,i==1?"A cozy little reading nook":"A shelf full of adventures");return true;}
     if(i==41){h.studio(p,true);return true;}
     if(i==42){   // the map cabinet lends you the island chart to read; it never teleports
         var bag=p.getInventory();boolean has=bag.getItemInOffHand().getType()==FILLED_MAP;
@@ -953,10 +1014,10 @@ final class Nest {
         if(h.stat(p,"hungry")>=60){h.put(p,"hungry",0);h.toast(p,i==38?"Lumi enjoyed warm porridge":"Lumi enjoyed a fresh roll");}
         else h.toast(p,"Lumi is full");return true;
     }
-    if(i==36||i==37||i==10){h.life.menu(p);return true;}
+    if(i==36||i==37||i==10)return true;
     if(i>=69&&i<=75){h.toast(p,Wilds.names[i-69]+" • "+Adventure.titles[i-69]);return true;}
     if(i==79){h.toast(p,host.getName()+" • "+h.stat(host,"lumiWins")+" victories");return true;}
-    if(i==78||i==83){h.life.menu(p);return true;}
+    if(i==78||i==83){h.toast(p,i==78?"Memories of adventures":"The sanctuary watches over your room");return true;}
     if(i==81){
         p.getInventory().setItem(4,new org.bukkit.inventory.ItemStack(SPYGLASS));p.getInventory().setHeldItemSlot(4);
         h.toast(p,"Hold use to zoom • switch slots to put away");return true;
@@ -966,5 +1027,6 @@ final class Nest {
     return false;
  }
 }
+
 
 

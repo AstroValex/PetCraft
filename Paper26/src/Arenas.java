@@ -208,10 +208,25 @@ final class Arenas {
         box(-3,-1,z,3,-1,z,CHERRY_PLANKS);
         for(int x:new int[]{-3,3})box(x,-1,z,x,-1,z,z%6==0?OCHRE_FROGLIGHT:WHITE_WOOL);
     }
+    // Original dream-kitchen palette: a warped checkerboard and pastel stained glass.
+    for(int x=-53;x<=53;x++)for(int z=-39;z<=39;z++){
+        Material[] col=blocks[cell(x,z)];
+        if(col[0]==BIRCH_PLANKS&&Math.abs(x)>5)col[0]=dreamFloor(x,z);
+        if(col[10]==WHITE_STAINED_GLASS)col[10]=dreamSky(x,z);
+    }
     for(int c=0;c<tops.length;c++){
         int y=0;while(y<8&&blocks[c][y+1]!=null)y++;
         tops[c]=y;
     }
+ }
+ static Material dreamFloor(int x,int z){
+    int u=x+(int)Math.round(3*Math.sin(z*.18)),v=z+(int)Math.round(3*Math.sin(x*.16));
+    boolean dark=(Math.floorDiv(u,4)+Math.floorDiv(v,4))%2!=0;
+    return x*z>0?(dark?PINK_TERRACOTTA:WHITE_TERRACOTTA):(dark?LIGHT_BLUE_TERRACOTTA:LIGHT_GRAY_TERRACOTTA);
+ }
+ static Material dreamSky(int x,int z){
+    int i=Math.floorMod(Math.floorDiv(x+3,8)+Math.floorDiv(z+2,8),5);
+    return switch(i){case 0->PINK_STAINED_GLASS;case 1->PURPLE_STAINED_GLASS;case 2->CYAN_STAINED_GLASS;default->WHITE_STAINED_GLASS;};
  }
  void rug(int x,int z,int a,int b,Material m){
     box(x-a,-1,z-b,x+a,-1,z+b,DARK_OAK_PLANKS);
@@ -233,3 +248,4 @@ final class Arenas {
     return costs;
  }
 }
+

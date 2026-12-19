@@ -417,6 +417,50 @@ def cabinet(name, c, kind, h=1.42):
         fb.add('palette', .3, .0, .3, .3, .02, .22, sprite(lambda d, W, H, ff: (d.ellipse((0, 0, W - 1, H - 1), fill=(*rgb('#d9b47a'), 255)), [d.ellipse((W * x, H * .3, W * x + 3, H * .3 + 3), fill=(*rgb(c2), 255)) for x, c2 in ((.2, '#e74c3c'), (.4, '#3498db'), (.6, '#f1c40f'), (.75, '#2ecc71'))])))
     return fb
 
+def reading_nook(name):
+    fb = F(name)
+    fb.add('back', 0, 0, -.37, .96, 1.43, .07, plank(BIRCH))
+    for sx in (-1,1):
+        fb.add(f'side{sx}', sx*.44, 0, -.08, .07, 1.43, .64, plank(OAK))
+    fb.add('seat', 0, .25, .07, .84, .08, .7, plank(OAK))
+    fb.add('cushion', 0, .33, .08, .82, .11, .67, cushion(SAGE, piping=CREAM))
+    fb.add('pillow', -.23, .44, -.19, .26, .27, .13, cushion(ROSE))
+    fb.add('middle', 0, .83, -.14, .84, .05, .5, plank(OAK))
+    fb.add('books', -.13, .88, -.14, .50, .38, .4, {'south': books, 'up': solid(CREAM)})
+    fb.add('lantern', .28, .88, -.06, .13, .22, .13, glow('#ffd69b'), shade=False, light=10)
+    fb.add('top', 0, 1.35, -.08, .96, .08, .65, plank(OAK))
+    return fb
+
+def tabletop(name, kind):
+    fb=F(name)
+    if kind=='tea':
+        fb.add('tray',0,0,0,.46,.035,.32,plank(WALNUT))
+        fb.add('saucer',-.11,.035,0,.15,.02,.15,ceramic(CREAM))
+        p_cup(-.11,0,ROSE)(fb,.055)
+        fb.add('plate',.12,.035,0,.18,.025,.18,ceramic(SKY))
+        for i,(x,z) in enumerate(((.08,-.04),(.15,.04),(.17,-.04))):
+            fb.add(f'sweet{i}',x,.06,z,.07,.035,.07,solid('#c78c53'))
+    elif kind=='mushroom':
+        fb.add('base',0,0,0,.29,.04,.29,ceramic(SAGE))
+        fb.add('stem',0,.04,0,.09,.27,.09,ceramic(CREAM))
+        fb.add('cap',0,.28,0,.42,.115,.38,glow('#d48cf0'),light=9,shade=False)
+        fb.add('cap2',0,.395,0,.26,.06,.24,glow('#ffe4e9'),light=8,shade=False)
+    elif kind=='terrarium':
+        fb.add('base',0,0,0,.44,.05,.38,metal(BRASS))
+        fb.add('moss',0,.05,0,.36,.07,.3,leaves('#548b69'))
+        for i,(x,z,y) in enumerate(((-.1,-.04,.28),(.08,.06,.24),(.01,-.07,.34))):
+            fb.add(f'crystal{i}',x,.12,z,.10,y-.12,.10,glow(['#a8ddf4','#c7a0ef','#e4ec9c'][i]),light=8)
+        fb.add('glass',0,.05,0,.40,.45,.34,clear_glass())
+        fb.add('lid',0,.50,0,.43,.035,.37,metal(BRASS))
+    else:
+        fb.add('base',0,0,0,.34,.06,.34,wood(WALNUT))
+        fb.add('stem',0,.06,0,.055,.24,.055,metal(GOLD))
+        fb.add('planet',0,.28,0,.20,.20,.20,ceramic('#7164ac'))
+        for i,a in enumerate((-22.5,22.5)):
+            fb.add(f'orbit{i}',0,.36,0,.46,.026,.04,metal(GOLD),rot=('z',a))
+        fb.add('moon',.21,.43,0,.075,.075,.075,glow('#e7edab'),light=8,shade=False)
+    return fb
+
 def light_piece(name, kind, c, metal_c, on):
     fb = F(name); L = 14 if on else None
     if kind == 'floor':
@@ -535,6 +579,20 @@ def rug(name, kind, c1, c2, c3=None, wide=True):
                 elif kind == 'petal':
                     r = math.hypot((u - .5) * f.w / f.h, v - .5); a = math.atan2(v - .5, u - .5)
                     c = c2 if r < .38 * abs(math.cos(a * 3)) else c1
+                elif kind == 'moon':
+                    px=(u-.5)*f.w/f.h; py=v-.5
+                    c=c2 if math.hypot(px,py)<.32 and math.hypot(px-.12,py+.095)>.25 else c1
+                    if (x*7+y*11)%47==0 and abs(px)>.36:c=c2
+                elif kind == 'butterfly':
+                    a=abs(u-.5)*f.w/f.h
+                    c=c2 if ((a-.23)/.24)**2+((v-.33)/.23)**2<1 or ((a-.22)/.18)**2+((v-.69)/.17)**2<1 else c1
+                    if a<.035 and .20<v<.80:c=c3 or c2
+                elif kind == 'fern':
+                    c=c2 if abs(v-.5-.19*math.sin(u*19))<.09 or (int(u*28)%5<2 and abs(v-.5)<.28) else c1
+                elif kind == 'dream':
+                    r=math.hypot((u-.5)*f.w/f.h,v-.5)
+                    a=math.atan2(v-.5,(u-.5)*f.w/f.h)
+                    c=c2 if math.sin(r*27+a*3)>0 else c1
                 if border < 2: c = c3 or shade(c1, -.25)
                 if border == 2: c = shade(c2, .1)
                 f.set(x, y, jitter(c, f.rnd, .03))
@@ -588,7 +646,7 @@ def catalog(state='on'):
     C = {}
     C[0] = seat('furn_0', 'armchair', CHERRY, ROSE, accent=CREAM, wide=1)
     C[0] = sofa('furn_0', ROSE, CHERRY, CREAM, width=.96)
-    C[1] = cabinet('furn_1', OAK, 'bookcase', 1.58)
+    C[1] = reading_nook('furn_1')
     C[2] = rug('furn_2', 'waves', '#2f7fc1', '#8fd3ff', '#1f4f80')
     C[3] = planter('furn_3', '#c96a4a', '#6fbf4a', '#ff8fb5', 'bush', st)
     C[4] = tea_table('furn_4')
@@ -614,7 +672,7 @@ def catalog(state='on'):
     for i, kw in enumerate(tables): C[28 + i] = table(f'furn_{28 + i}', **kw)
     C[36] = counter('furn_36', SPRUCE, CREAM, 'pantry'); C[37] = counter('furn_37', HONEY, WHITE, 'honey')
     C[38] = counter('furn_38', BLACK, '#d0d6de', 'range'); C[39] = counter('furn_39', COPPER, CREAM, 'bakery')
-    C[40] = cabinet('furn_40', OAK, 'bookcase'); C[41] = cabinet('furn_41', BIRCH, 'drawer'); C[42] = cabinet('furn_42', DARK, 'map'); C[43] = cabinet('furn_43', OAK, 'art')
+    C[40] = cabinet('furn_40', WALNUT, 'bookcase', 1.76); C[41] = cabinet('furn_41', BIRCH, 'drawer'); C[42] = cabinet('furn_42', DARK, 'map'); C[43] = cabinet('furn_43', OAK, 'art')
     lights = [('hearth', '#ff7a1a', BRASS), ('lantern', '#ffd27a', COPPER), ('table', '#fff4e6', GOLD), ('mushroom', '#ff7a8a', IRON),
               ('sun', HONEY, BRASS), ('lantern', '#ffb36b', COPPER), ('floor', CREAM, BRASS), ('lantern', '#ff9b42', DARK)]
     for i, (k, c, mc) in enumerate(lights): C[44 + i] = light_piece(f'furn_{44 + i}', k, c, mc, on)
@@ -646,6 +704,11 @@ def catalog(state='on'):
     for i, (c, mc) in enumerate((('#ffb36b', COPPER), ('#8ff0ff', '#3a8a9a'), ('#e6d8ff', '#3a3550'))): C[119 + i] = light_piece(f'furn_{119 + i}', 'sconce', c, mc, on)
     for i, k in enumerate(('lagoon', 'alpine', 'dawn')): C[122 + i] = frame_art(f'furn_{122 + i}', k, DARK if i else WALNUT, size=(2.94, 1.93))
     for i, c in enumerate((CREAM, '#e2405e', '#9fe0ff')): C[125 + i] = light_piece(f'furn_{125 + i}', 'candles', c, GOLD, on)
+    C[128] = rug('furn_128','moon','#222c55','#ffdc8c','#6b579a')
+    C[129] = rug('furn_129','butterfly','#e4c1ed','#bf5d9f','#744979')
+    C[130] = rug('furn_130','fern','#234f48','#9dcf8f','#d1af75',wide=False)
+    C[131] = rug('furn_131','dream','#5c3e86','#65b8bf','#e8c5e5')
+    for i,k in enumerate(('tea','mushroom','terrarium','orrery')): C[132+i]=tabletop(f'furn_{132+i}',k)
     return C
 
 # ------------------------------------------------------------------ one-off pieces
@@ -915,7 +978,7 @@ def bedtime(name):
 
 # ------------------------------------------------------------------ build
 WIDE = {7, 84, 87, 88, 89}
-RUGS = {2, 60, 61, 62, 63, 64, 65, 66, 67, 85, 86, 111, 112, 113}
+RUGS = {2, 60, 61, 62, 63, 64, 65, 66, 67, 85, 86, 111, 112, 113, 128, 129, 130, 131}
 SWITCHABLE = {5, 8, 89, 90, 91, 118, 119, 120, 121, 125, 126, 127} | set(range(44, 52))
 PLANTS = {3} | set(range(52, 60))
 
@@ -979,7 +1042,7 @@ def build(out: Path):
             if 'rotation' in el: el['rotation']['origin'] = center(el['rotation']['origin'])
             el['shade'] = False
         # Rugs tilt up to reveal the pattern; wall art is nearly straight-on.
-        rot = [60,-10,0] if i in {2,85,86,111,112,113} or 60<=i<=67 else [8,0,0] if 92<=i<=94 or 119<=i<=124 else [23,-25,0]
+        rot = [60,-10,0] if i in RUGS else [8,0,0] if 92<=i<=94 or 119<=i<=124 else [23,-25,0]
         j['display'] = {'gui': {'rotation':rot, 'scale':[1,1,1]}}
         j['ambientocclusion'] = False
         j['gui_light'] = 'front'
@@ -992,4 +1055,5 @@ def build(out: Path):
         m = fish_model(f'furn_fish_{k}', c, st_).model(); m.name = f'furn_fish_{k}'; ms.append(m)
     export(ms, 'furn_fish', out)
     write_item(out, 'furn_fish', select(0, [(str(k), m_ref(f'furn_fish_{k}')) for k in range(8)], m_ref('furn_fish_0')))
+
 

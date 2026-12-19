@@ -75,7 +75,7 @@ final class Village implements Listener {
  }
  void beam(double a,double radius,float x,float y,float z,boolean radial,Material m){
     BlockDisplay d=h.w.spawn(h.at(84,29,-10),BlockDisplay.class);
-    d.setBlock(m.createBlockData());d.setPersistent(false);d.setInterpolationDuration(2);d.setViewRange(1.6f);
+    d.setBlock(m.createBlockData());d.setPersistent(false);d.setInterpolationDuration(3);d.setViewRange(1.6f);
     d.setBrightness(new Display.Brightness(14,15));h.props.add(d);
     beams.add(new Beam(d,a,radius,x,y,z,radial));
  }
@@ -101,7 +101,7 @@ final class Village implements Listener {
         taps[i]=h.w.spawn(l.clone().add(0,-.56,.58),Interaction.class,e->{
             e.setInteractionWidth(3.25f);e.setInteractionHeight(1.7f);e.setPersistent(false);e.setResponsive(true);
         });h.props.add(taps[i]);
-        for(Display d:rig.parts){d.setTeleportDuration(1);d.setViewRange(1.5f);h.props.add(d);}cabins.add(rig);
+        for(Display d:rig.parts){d.setTeleportDuration(2);d.setViewRange(1.5f);h.props.add(d);}cabins.add(rig);
     }
     spin();
  }
@@ -153,9 +153,9 @@ final class Village implements Listener {
     if(h.t%900==0)h.plaza.burst(h.at(84,18,23));
     clock=(clock+1)%PERIOD;
     {
-        spin();
+        if(clock%3==0)spin();
         for(int j=0;j<8;j++){
-            Location point=cabin(j);cabins.get(j).follow(point,false,clock);
+            Location point=cabin(j);if(clock%2==0)cabins.get(j).follow(point,false,clock);
             taps[j].teleport(point.clone().add(0,-.56,.58));
         }
     }
@@ -241,3 +241,4 @@ final class Village implements Listener {
  }
  void stop(){for(Mob m:animals.values())m.remove();}
 }
+

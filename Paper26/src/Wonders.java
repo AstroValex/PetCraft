@@ -156,12 +156,15 @@ final class Wonders {
  Wonders(Hop h){this.h=h;}
  /** Slime blocks are trampolines; a slime block over emerald is a launch pad to the nearest wonder. */
  void tick(Player p,Hop.Run r){
-    if(p.getWorld()!=h.w||p.isSneaking()||r.match!=null||r.mirror||r.ride>=0||r.flat||h.t<r.bounce)return;
+    if(p.getWorld()!=h.w||p.isSneaking()||r.match!=null||r.mirror||r.ride>=0||r.flat||r.wheel!=null||p.isFlying()||h.t<r.bounce)return;
     Block under=p.getLocation().subtract(0,.15,0).getBlock();
-    if(under.getType()!=SLIME_BLOCK||p.getVelocity().getY()>.2)return;
-    r.bounce=h.t+6;
+    boolean slime=under.getType()==SLIME_BLOCK,canopy=Tag.LEAVES.isTagged(under.getType());
+    double vy=p.getVelocity().getY();
+    if(!slime&&!canopy||slime&&vy>.9||canopy&&vy>.08)return;
+    if(canopy&&!p.isOnGround()&&vy>-.04)return;
+    r.bounce=h.t+15;
     Location l=p.getLocation();
-    if(under.getRelative(0,-1,0).getType()==EMERALD_BLOCK){
+    if(slime&&under.getRelative(0,-1,0).getType()==EMERALD_BLOCK){
         Wonder best=null;double bd=144;
         for(Wonder w:all()){double d=Math.pow(w.x-l.getX(),2)+Math.pow(w.z-l.getZ(),2);if(d<bd){bd=d;best=w;}}
         Vector v=new Vector(0,1.9,0);
@@ -171,7 +174,11 @@ final class Wonders {
         p.spawnParticle(Particle.FIREWORK,l,30,.3,.1,.3,.15);
         h.life.react(p,"§a★ Wheee!");
     }else{
-        p.setVelocity(p.getVelocity().setY(1.05));
+        Vector direction=r.runDirection.clone().setY(0);
+        if(direction.lengthSquared()<.0004)direction=p.getVelocity().clone().setY(0);
+        if(direction.lengthSquared()<.0004)direction=l.getDirection().setY(0);
+        if(direction.lengthSquared()>.000001)direction.normalize().multiply(slime?1.23:1.02);
+        p.setFallDistance(0);p.setVelocity(direction.setY(slime?1.48:1.28));
         p.playSound(l,Sound.BLOCK_SLIME_BLOCK_FALL,1,1.3f);
         p.spawnParticle(Particle.ITEM_SLIME,l,8,.3,.05,.3,.05);
     }
@@ -192,3 +199,4 @@ final class Wonders {
     return false;
  }
 }
+

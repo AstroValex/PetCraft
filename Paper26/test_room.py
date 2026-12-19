@@ -6,7 +6,7 @@ h=Path('src/Hop.java').read_text()
 def part(a,b):return n[n.index(a):n.index(b,n.index(a))]
 source = """
 class RoomCheck {
-""" + part(' static int steps(', ' void tools(') + part(' static boolean painting(', ' static boolean small(') + part(' static double halfWidth(', ' int covering(') + """
+""" + part(' static int steps(', ' void tools(') + part(' static boolean painting(', ' static boolean small(') + part(' static double halfWidth(', ' int covering(') + part(' static boolean solidPiece(', ' boolean enters(') + """
  static int oldSpan(int i,int turn,boolean x){
     boolean longAxis=x==((turn&1)==0);
     if(rug(i))return longAxis?2:i==86||i==61?0:1;
@@ -30,6 +30,10 @@ class RoomCheck {
          assert valid(i,t,u,v)==old: i+" "+t+" "+u+" "+v;
       }
    }
+   assert solidPiece(84)&&solidPiece(40)&&solidPiece(88);
+   assert !solidPiece(97)&&!solidPiece(132)&&!solidPiece(135);
+   assert verticalContact(100,100,1.0)&&!verticalContact(101.1,100,1.0);
+   assert span(130,0,false)==0&&span(128,0,false)==1;
    int diag=nextTurn(0);
    assert Math.abs(reach(84,diag,true)-1.98/Math.sqrt(2))<.00001;
    assert valid(84,diag,0,33);
@@ -56,10 +60,10 @@ assert 'else nest.done(p,r)' in h and 'p.isSneaking())undo' not in n # undo has 
 print('Two active tools, input routing, finish and consistent preview/render yaw passed')
 
 
-# Regression: furniture displays no longer fake collision by cancelling player movement;
+# Regression: furniture uses height-aware sliding rather than cancelling all movement;
 # placement geometry is still checked above and real seat anchors remain supported.
 w=Path('src/Wheel.java').read_text()
-assert 'nest.blocked(' not in h and 'boolean blocked(' not in n
+assert 'nest.blocked(' not in h and 'boolean blocked(' not in n and 'nest.slide(r,from,to)' in h
 assert 'void mountSeat(' in h and 'nest.overlap(' in h and 'nest.remember(' in h
 menu=part(' void menu(Player p)', ' void finish(Player p,boolean reset)')
 assert 'h.wheel.open(' in menu and 'h.begin(' not in menu and 'h.open(p)' not in menu
@@ -70,6 +74,8 @@ assert 'if(users.get(p).wheel!=null){wheel.click(p);return;}' in h
 toy=part(' void playToy(', ' /** Home spot')
 assert toy.count('playSound(')==1 and 'if(i==108)g.playSound' in toy
 use=n[n.index(' boolean use(Player p,Player host'):];assert 'playSound(' not in use and 'playTune(' not in use
+assert 'if(i==1||i==40)' in use and 'life.menu(p)' not in use
 assert 'piano(Player p' in n and 'void music()' in n
 assert 'wheel_focus' in w and 'wheel_slice_' not in w and 'Billboard.FIXED' in w
-print('Silent passive decorations, musical interactions, wheel pagination, back routing, and non-solid display movement passed')
+print('Silent passive decorations, musical interactions, wheel pagination, back routing, and height-aware solid furniture and walk-through decor passed')
+
