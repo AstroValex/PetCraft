@@ -2057,6 +2057,8 @@ public class Hop extends JavaPlugin implements Listener {
     Bukkit.getPluginManager().registerEvents(this,this);Bukkit.getScheduler().runTaskTimer(this,this::tick,1,1);
 
     for(Player p:Bukkit.getOnlinePlayers())login(p);
+    new Giants(this).start();
  }
 }
+
 

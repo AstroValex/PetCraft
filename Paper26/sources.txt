@@ -25,3 +25,4 @@ src/Wonders.java
 src/Creator.java
 src/Makeover.java
 src/Disco.java
+src/Giants.java
