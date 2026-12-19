@@ -400,7 +400,7 @@ public class Hop extends JavaPlugin implements Listener {
  }
  long flipUntil;
  boolean flipped(){return flipUntil>System.currentTimeMillis();}
- static final String PACK="4a8fd894c7059c315d0df43a5ba44245b59f1127";
+ static final String PACK="ee0b04637575b9a42c39619af9de54fbbda8eb31";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
  final Set<UUID> dressed=new HashSet<>();
  void welcomePack(Player p){
