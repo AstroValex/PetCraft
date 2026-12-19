@@ -15,7 +15,7 @@ final class Nest {
     {87,88,4,28,29,30,31,32,33,34,35,42,43},
     {90,91,36,37,38,39,10},{20,6,21,22,23,24,25,26,27,41},
     {85,86,2,60,61,62,63,64,65,66,67,111,112,113},{92,93,94,119,120,121,122,123,124},{95,96,52,53,54,3,55,56,57,58,59},
-    {5,8,45,46,47,48,49,50,51,125,126,127},{76,77,9,79,80,7,78,81,82},
+    {5,8,45,46,47,48,49,50,51,125,126,127},{76,77,9,79,7,78,81,82},
     {68,69,70,71,72,73,74,75,83,11},
     {97,98,99,100,101,102,103,104,105,106,107,108,109,110},{114,115,116,117,118}};
  // Retain 0..3 as the original saved cardinal directions. 4..7 are diagonals.
@@ -227,7 +227,7 @@ final class Nest {
  static boolean surface(int i){return i==4||i==87||i==88||i>=28&&i<=37||i==41||i==42;}
  // Furniture is built around its center. Use oriented rectangles for diagonal
  // placement, room edges, targeting and movement; retain the old cardinal sizes.
- static double halfWidth(int i){return rug(i)?2.49:i==84||i>=87&&i<=89?1.49:.49;}
+ static double halfWidth(int i){return rug(i)?2.49:i==84||i==7||i>=87&&i<=89?1.49:.49;}
  static double halfDepth(int i){return rug(i)&&i!=86&&i!=61?1.49:.49;}
  static double cos(int turn){return Math.cos(Math.toRadians(degrees(turn)));}
  static double sin(int turn){return Math.sin(Math.toRadians(degrees(turn)));}
@@ -319,6 +319,7 @@ final class Nest {
     ghost.follow(l,false,h.t);
  }
  static boolean toy(int i){return i>=97&&i<=110;}
+ static boolean couch(int i){return i==0||i==84;}
  void collectible(Hop.Rig a,Location l,int i){
     if(i<=103){
         // Plush family • paws, muzzle, glass eyes, species-specific silhouette.
@@ -432,16 +433,30 @@ final class Nest {
         g.spawnParticle(i<=103?Particle.HEART:i==110?Particle.SNOWFLAKE:i==107?Particle.FIREWORK:i==105?Particle.SPLASH:Particle.HAPPY_VILLAGER,l.clone().add(0,.75,0),i<=103?2:9,.16,.12,.16,.022);
     }
  }
+ /** Home spot (x, y, z), size, speed and lane width of each fish in the big tank. */
+ static final double[][] SCHOOL={
+    {-.5,1.0,.05,1.5,1.0,.9},{.4,.82,-.1,1.3,1.3,.8},{0,1.1,.12,1.2,.8,1.0},{-.9,.72,.15,1.1,1.5,.4},
+    {.8,1.04,0,1.4,1.1,.5},{-.2,.9,-.15,1.0,1.7,.7},{.3,1.12,.18,.9,1.2,.9}};
+ void bubbles(Player p,Hop.Run r){
+    for(var a:r.decor.cells.values())if(a.swim>=0&&!a.parts.isEmpty()){
+        Location l=a.parts.get(0).getLocation();
+        p.spawnParticle(Particle.BUBBLE_POP,l.clone().add(0,1.25,0),2,.9,.08,.18,0);
+    }
+ }
  void swim(Hop.Run r){
     for(var a:r.decor.cells.values())if(a.swim>=0){
-        double angle=h.t*.036+a.turn;
-        float x=(float)(.126*Math.sin(angle)),y=(float)(.058*Math.sin(angle*2));
         for(int i=a.swim;i<a.parts.size();i++){
+            int k=i-a.swim;if(k>=SCHOOL.length)break;double[] f=SCHOOL[k];
+            double t=h.t*.028*f[4]+k*1.9+a.turn,amp=f[5];
+            double x=f[0]+amp*Math.sin(t),z=f[2]+.12*Math.sin(t*.6+k);
+            double y=f[1]+.07*Math.sin(t*2.3+k)+.03*Math.sin(h.t*.31+k);
+            x=Math.max(-1.25,Math.min(1.25,x));z=Math.max(-.27,Math.min(.27,z));
+            double vx=amp*Math.cos(t),vz=.072*Math.cos(t*.6+k);
             var d=a.parts.get(i);var tr=d.getTransformation();
-            tr.getTranslation().add(x-a.shift,y-a.bob,0);
-            d.setInterpolationDelay(0);d.setInterpolationDuration(8);d.setTransformation(tr);
+            tr.getTranslation().set((float)x,(float)(.5*f[3]+y),(float)z);
+            tr.getLeftRotation().rotationY((float)Math.atan2(vz,-vx)).rotateZ((float)(.25*Math.sin(t*2.3+k)*Math.signum(vx)));
+            d.setInterpolationDelay(0);d.setInterpolationDuration(4);d.setTransformation(tr);
         }
-        a.shift=x;a.bob=y;
     }
  }
  boolean model(Hop.Rig a,Location l,Material m){
@@ -905,14 +920,14 @@ final class Nest {
         h.mountSeat(p,h.users.get(p),seat.add(0,.39+(i==84?.50:i>=20&&i<28?.47:.45),0));return true;
     }
     if(i==7||i==80){
-        h.begin(p,"Aquarium • caught fish");
-        for(int j=0;j<8;j++){
-            int n=j;boolean got=(h.stat(host,"catchBook")&(1<<j))!=0;
-            h.button(p,9+j,got?fish[j]:GRAY_DYE,got?"§b"+h.catches[j]:"§7Undiscovered",()->{
-                if(p==host&&got){h.put(host,"showFish",n);h.refreshFlat(h.users.get(p));}
-            },p==host?"§fSelect to display":"§7Host’s collection");
+        // Feed the fish: flakes drift down, bubbles rise, everyone in the room hears it.
+        Location top=l.clone().add(0,1.45,0);
+        for(Player g:h.users.keySet())if(host.getUniqueId().equals(h.users.get(g).home)){
+            g.spawnParticle(Particle.ITEM,top,14,.5,.02,.15,.01,new org.bukkit.inventory.ItemStack(COOKIE));
+            g.spawnParticle(Particle.BUBBLE_POP,l.clone().add(0,1.0,0),20,.9,.25,.2,.02);
+            g.playSound(l,Sound.ENTITY_FISH_SWIM,.8f,1.3f);g.playSound(l,Sound.ENTITY_GENERIC_SPLASH,.35f,1.6f);
         }
-        h.open(p);return true;
+        h.life.fun(p);h.toast(p,"Fed the fish ✦ they love you");return true;
     }
     if(switchable(piece.tile)){
         if(!h.builder(p)){h.toast(p,"Only a builder can change this piece");return true;}

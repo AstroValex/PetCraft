@@ -43,10 +43,10 @@ final class Plaza implements Listener {
     daily=h.w.spawn(h.at(-6,1,4),Interaction.class);daily.setInteractionHeight(1.25f);daily.setInteractionWidth(1.1f);daily.setPersistent(false);h.props.add(daily);
     h.sign(-6,2,4,"§6Daily • +25");
     theme(Math.max(0,seasons.indexOf(h.getConfig().getString("festival","blossom"))));
-    Fox host=h.actor(h.at(6,1,-3),Fox.class,1.36);
+    Fox host=h.actor(h.at(6,1,-5),Fox.class,1.36);
     hosts.put(host,true);h.props.add(host);
     host.setCustomName("§6Maple • right-click");host.setCustomNameVisible(false);host.setRotation(0,0);
-    h.sign(6,3,-4,"§dMaple’s Wardrobe");
+    h.sign(6,3,-5,"§d§lMaple’s Shop\n§fRight-click Maple • new outfits");
  }
  void burst(Location l){
     int seed=h.t/9;

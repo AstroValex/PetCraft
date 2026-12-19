@@ -7,7 +7,7 @@ import static org.bukkit.Material.*;
 
 final class Commons implements CommandExecutor {
  final Hop h;
- Commons(Hop h){this.h=h;}
+ Commons(Hop h){this.h=h;this.disco=new Disco(this);}
  int number(Player p){
     if(!h.getConfig().contains(h.k(p)+"door")){
         int n=h.getConfig().getInt("nextDoor");
@@ -57,6 +57,7 @@ final class Commons implements CommandExecutor {
  }
  LivingEntity[] guides=new LivingEntity[2];
  int track=6,start,change;
+ final Disco disco;
  static final Material[] lights={CYAN_CONCRETE,PURPLE_CONCRETE,PINK_CONCRETE,LIGHT_BLUE_CONCRETE};
  static final int[][] stars={{6,13},{13,6},{13,-6},{6,-13},{-6,-13},{-13,-6},{-13,6},{-6,13}};
  int lit,deadline;
@@ -192,28 +193,7 @@ final class Commons implements CommandExecutor {
         a.setRotation(i==0?-70:70,0);a.setCustomName(i==0?"§aPiper • play together":"§dDJ Fig • music tips");a.setCustomNameVisible(true);
         guides[i]=a;h.props.add(a);
     }
-    int dt=h.t-start,step=Nest.tempo[track],beat=dt/step;
-    if(dt<0||dt%step!=0)return;
-    int key=Nest.melody(track,beat);
-    for(Player p:h.users.keySet()){
-        var loc=p.getLocation();
-        if(!onFloor(loc,120)||!ready(p)||h.users.get(p).flat)continue;
-        if(key>=0)h.nest.note(p,Sound.BLOCK_NOTE_BLOCK_PLING,key,.32f);
-        if(beat%2==0)h.nest.note(p,Sound.BLOCK_NOTE_BLOCK_BASEDRUM,6,.42f);
-        if(beat%4==0){
-            for(int s:new int[]{-1,1}){
-                double sweep=2.4*Math.sin(beat*.18);
-                for(int i=1;i<7;i++)p.spawnParticle(Particle.DUST,h.at(s*(2+sweep*i/6),23.5-.43*i,10.5+i*.73),1,0,0,0,0,
-                    new Particle.DustOptions(s==1?Color.AQUA:Color.FUCHSIA,.8f));
-            }
-            h.nest.note(p,Sound.BLOCK_NOTE_BLOCK_BASS,Nest.roots[beat/8%16],.45f);
-            for(int x=-16;x<=16;x++)for(int z=-16;z<=16;z++){
-                int d=x*x+z*z;
-                if(d<101||d>270||(x+z)%5==0||x==-4&&z==12||Math.floorMod(x+2*z,6)!=beat/4%6)continue;
-                p.sendBlockChange(h.w.getBlockAt(x,119,z).getLocation(),lights[(Math.abs(x)+Math.abs(z)+beat/4)%4].createBlockData());
-            }
-        }
-    }
+    disco.tick();
  }
  boolean guide(Player p,Entity e){
     if(e==guides[0])offer(p);
@@ -237,10 +217,8 @@ final class Commons implements CommandExecutor {
         h.w.spawnParticle(Particle.NOTE,b.getLocation().add(.5,1.18,.5),0,note/24.,0,0,1);return true;
     }
     if(b.getY()!=120||z!=10||x!=0)return false;
-    if(h.t>=change){
-        change=h.t+80;start=h.t+1;track=(track+1)%Nest.melodies.length;
-        for(Player q:h.users.keySet())if(onFloor(q.getLocation(),120))h.toast(q,"Now playing • "+Hop.songs[track]);
-    }else h.toast(p,"Let the beat play a moment");
+    if(h.t>=change){change=h.t+30;disco.next(true);}
+    else h.toast(p,"Let the beat drop a moment");
     return true;
  }
 }

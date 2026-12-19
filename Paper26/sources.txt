@@ -24,3 +24,4 @@ src/Caves.java
 src/Wonders.java
 src/Creator.java
 src/Makeover.java
+src/Disco.java

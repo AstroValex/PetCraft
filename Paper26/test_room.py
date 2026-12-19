@@ -10,7 +10,7 @@ class RoomCheck {
  static int oldSpan(int i,int turn,boolean x){
     boolean longAxis=x==((turn&1)==0);
     if(rug(i))return longAxis?2:i==86||i==61?0:1;
-    return longAxis&&(i==84||i>=87&&i<=89)?1:0;
+    return longAxis&&(i==84||i==7||i>=87&&i<=89)?1:0;
  }
  public static void main(String[] args){
    int turn=0;
