@@ -54,3 +54,22 @@ assert all(v not in tools for v in ('Previous design','Next design','Catalogue',
 assert 'nest.rotate(p,r)' in h and 'Nest.degrees(Nest.worldTurn(turn,r.side))' in h and 'degrees(worldTurn(r.rotation,r.side))' in n
 assert 'else nest.done(p,r)' in h and 'p.isSneaking())undo' not in n # undo has its own cooldown block
 print('Two active tools, input routing, finish and consistent preview/render yaw passed')
+
+
+# Regression: furniture displays no longer fake collision by cancelling player movement;
+# placement geometry is still checked above and real seat anchors remain supported.
+w=Path('src/Wheel.java').read_text()
+assert 'nest.blocked(' not in h and 'boolean blocked(' not in n
+assert 'void mountSeat(' in h and 'nest.overlap(' in h and 'nest.remember(' in h
+menu=part(' void menu(Player p)', ' void finish(Player p,boolean reset)')
+assert 'h.wheel.open(' in menu and 'h.begin(' not in menu and 'h.open(p)' not in menu
+assert 'room_icon_' in menu and 'WHEEL_PAGE=8' in n
+assert 'menuPage(p,rootPage)' in menu and '()->choose(p,group,slot)' in menu
+assert 'waitSneakRelease' in w and '!p.isSneaking())s.waitSneakRelease=false' in w
+assert 'if(users.get(p).wheel!=null){wheel.click(p);return;}' in h
+toy=part(' void playToy(', ' /** Home spot')
+assert toy.count('playSound(')==1 and 'if(i==108)g.playSound' in toy
+use=n[n.index(' boolean use(Player p,Player host'):];assert 'playSound(' not in use and 'playTune(' not in use
+assert 'piano(Player p' in n and 'void music()' in n
+assert 'wheel_focus' in w and 'wheel_slice_' not in w and 'Billboard.FIXED' in w
+print('Silent passive decorations, musical interactions, wheel pagination, back routing, and non-solid display movement passed')

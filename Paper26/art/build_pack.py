@@ -34,6 +34,15 @@ def main():
         if not a.skip_avatars: build_avatars.build(stage)
         furniture.build(stage)
         ui.build(stage)
+        # Standalone wearable icons are flat-lit only in menus; the worn meshes
+        # and actual furniture retain normal world lighting.
+        for path in (stage / 'assets/petcraft/models/item').glob('icon_*.json'):
+            icon = json.loads(path.read_text())
+            if 'elements' not in icon: continue
+            icon['ambientocclusion'] = False
+            icon['gui_light'] = 'front'
+            for element in icon['elements']: element['shade'] = False
+            path.write_text(json.dumps(icon,separators=(',',':')))
         meta = json.loads((stage / 'pack.mcmeta').read_text())
         meta['pack']['description'] = 'PetCraft • handmade animals, wardrobe & homes'
         (stage / 'pack.mcmeta').write_text(json.dumps(meta))
@@ -47,3 +56,4 @@ def main():
         print(f'pack: kept {kept} legacy files, dropped {dropped}, total {len(files)} -> {out} ({out.stat().st_size // 1024} KB)')
 
 if __name__ == '__main__': main()
+

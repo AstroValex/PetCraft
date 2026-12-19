@@ -785,7 +785,6 @@ public class Hop extends JavaPlugin implements Listener {
     for(String key:List.of("decor.","turn.","water.","off."))put(host,key+id,null);
     nest.stopSource(host,id);r.sample.clear();refreshFlat(r);
     r.edit=i;r.rotation=turn;r.quote=-1;r.delay=t+6;bar(p);p.getInventory().setHeldItemSlot(0);
-    p.playSound(p.getLocation(),Sound.ENTITY_ITEM_PICKUP,.7f,1.2f);
     toast(p,"Moving "+furniture[i]+"  •  Right-click to place  •  Left-click to turn");
     return true;
  }
@@ -1703,6 +1702,7 @@ public class Hop extends JavaPlugin implements Listener {
     }
  }
  @EventHandler public void tapCart(PlayerInteractAtEntityEvent e){
+    Run active=users.get(e.getPlayer());if(active!=null&&active.wheel!=null){e.setCancelled(true);return;}
     if(e.getHand()==EquipmentSlot.HAND&&e.getRightClicked().getScoreboardTags().contains("petcraft_lumi")){
         e.setCancelled(true);Run r=users.get(e.getPlayer());
         if(r!=null&&r.lumi==e.getRightClicked())life.menu(e.getPlayer());return;
@@ -1712,6 +1712,7 @@ public class Hop extends JavaPlugin implements Listener {
  @EventHandler public void onEntity(PlayerInteractEntityEvent e){
     Player p=e.getPlayer();if(!users.containsKey(p))return;e.setCancelled(true);
     if(e.getHand()!=EquipmentSlot.HAND)return;
+    if(users.get(p).wheel!=null){wheel.click(p);return;}
     if(!chosen(p)){book(p);return;}
     if(users.get(p).match!=null){use(p);return;}
     if(e.getRightClicked().getScoreboardTags().contains("petcraft_lumi")){
@@ -1736,14 +1737,8 @@ public class Hop extends JavaPlugin implements Listener {
     if(!r.flat&&!r.mirror&&r.match==null&&r.ride<0&&!r.surveying&&e.getTo().getY()-e.getFrom().getY()>.36&&life.event()==8&&life.near(e.getPlayer(),2)&&!life.done(e.getPlayer())&&t>=r.jumpAt){
         r.jumpAt=t+9;life.advance(e.getPlayer());
     }
-    if(r.flat&&r.seat==null&&(e.getFrom().getX()!=e.getTo().getX()||e.getFrom().getZ()!=e.getTo().getZ())){
-        // Display entities have no collision floor. Slide along occupied cells
-        // while preserving the client's jump, gravity, camera and free axis.
-        var from=e.getFrom();var to=e.getTo().clone();
-        if(nest.blocked(r,from,to.getX(),from.getZ()))to.setX(from.getX());
-        if(nest.blocked(r,from,to.getX(),to.getZ()))to.setZ(from.getZ());
-        if(to.getX()!=e.getTo().getX()||to.getZ()!=e.getTo().getZ())e.setTo(to);
-    }
+    // Private furniture is visual-only. Never server-correct walking/jumping against
+    // a display mesh; the client cannot predict those collisions and rubber-bands.
     if((r.wheel!=null||r.closet!=null)&&(e.getFrom().getX()!=e.getTo().getX()||e.getFrom().getZ()!=e.getTo().getZ())){
         var a=e.getFrom();a.setYaw(e.getTo().getYaw());a.setPitch(e.getTo().getPitch());e.setTo(a);return;
     }
@@ -1942,7 +1937,7 @@ public class Hop extends JavaPlugin implements Listener {
         if(r.flat&&t%20==0){
             if(r.edit>=0&&!builder(p))nest.done(p,r);
             if(t%60==0)paint(p);
-            if(r.edit>=0&&builder(p)&&(r.quote<0||t>r.quoteUntil)&&t>=r.delay)nest.hint(p,r);
+            if(r.wheel==null&&r.edit>=0&&builder(p)&&(r.quote<0||t>r.quoteUntil)&&t>=r.delay)nest.hint(p,r);
         }
         if(r.mirror&&chosen(p)&&l.distanceSquared(r.anchor)>1){style(p,8);continue;}
         if(!p.isInvisible())p.setInvisible(true);
@@ -1961,8 +1956,8 @@ public class Hop extends JavaPlugin implements Listener {
         r.walking=r.last!=null&&l.distanceSquared(r.last)>.0025;trail(p,r,l);r.last=l;
         animate(p,r,pose);
 
-        if(t%4==0&&(!builder(p)||r.seat!=null||r.edit<0||p.getInventory().getHeldItemSlot()!=0))r.sample.clear();
-        if(r.flat&&builder(p)&&r.seat==null&&r.edit>=0&&p.getInventory().getHeldItemSlot()==0&&t%4==0)aimDecor(p,false,true);
+        if(t%4==0&&(r.wheel!=null||!builder(p)||r.seat!=null||r.edit<0||p.getInventory().getHeldItemSlot()!=0))r.sample.clear();
+        if(r.wheel==null&&r.flat&&builder(p)&&r.seat==null&&r.edit>=0&&p.getInventory().getHeldItemSlot()==0&&t%4==0)aimDecor(p,false,true);
         if(t%5==0)life.tick(p,r);
         if(r.flat&&t%4==0)nest.swim(r);
         if(r.flat&&t%10==0)nest.bubbles(p,r);
@@ -2060,6 +2055,7 @@ public class Hop extends JavaPlugin implements Listener {
     new Giants(this).start();
  }
 }
+
 
 
 

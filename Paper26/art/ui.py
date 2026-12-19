@@ -47,13 +47,19 @@ def build(out: Path):
     def big(): return Image.new('RGBA', (W * 2, W * 2))
     def shrink(im): return im.resize((W, W), Image.LANCZOS)
     im = big(); d = ImageDraw.Draw(im); S2 = W * 2
-    d.ellipse((4, 4, S2 - 5, S2 - 5), fill=(16, 18, 34, 228))
+    d.ellipse((4, 4, S2 - 5, S2 - 5), fill=(23, 32, 49, 255))
     d.ellipse((4, 4, S2 - 5, S2 - 5), outline=(255, 206, 110, 255), width=10)
     d.ellipse((22, 22, S2 - 23, S2 - 23), outline=(255, 206, 110, 70), width=3)
     hub = S2 * .25
-    d.ellipse((S2 / 2 - hub, S2 / 2 - hub, S2 / 2 + hub, S2 / 2 + hub), fill=(28, 26, 52, 245), outline=(255, 206, 110, 200), width=6)
+    d.ellipse((S2 / 2 - hub, S2 / 2 - hub, S2 / 2 + hub, S2 / 2 + hub), fill=(38, 48, 68, 255), outline=(255, 206, 110, 200), width=6)
     shrink(im).save(tex / 'wheel_ring_full.png')
     plane('wheel_ring', shrink(im))
+    # A small fixed backplate behind the focused item, not a translucent wedge over it.
+    im = big(); d = ImageDraw.Draw(im)
+    d.ellipse((9,9,S2-10,S2-10),fill=(53,65,87,255),outline=(255,220,147,255),width=15)
+    d.ellipse((29,29,S2-30,S2-30),outline=(130,153,181,255),width=4)
+    plane('wheel_focus', shrink(im))
+
     # one glowing wedge per (option count, index) so nothing has to rotate in game
     for n in range(3, 11):
         for i in range(n):
@@ -77,3 +83,4 @@ def build(out: Path):
     plane('tile', card(256, 256, (40, 44, 74, 235), (120, 130, 190, 200), 6, 44))
     plane('tile_on', card(256, 256, (92, 72, 30, 245), (255, 214, 120, 255), 12, 44))
     plane('tile_own', card(256, 256, (30, 64, 48, 240), (120, 220, 150, 230), 8, 44))
+

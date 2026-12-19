@@ -964,6 +964,27 @@ def build(out: Path):
         for m in ms:
             mp = out / 'assets/petcraft/models/item' / f'{m.name}.json'
             j = json.loads(mp.read_text()); j['display'] = disp; mp.write_text(json.dumps(j, separators=(',', ':')))
+        # Center and normalize only the menu copy. Keep actual room sizes,
+        # placements, rotated parts and texture UVs exactly as they were.
+        j = json.loads((out / 'assets/petcraft/models/item' / f'furn_{i}.json').read_text())
+        elements = j['elements']
+        lo = [min(e['from'][axis] for e in elements) for axis in range(3)]
+        hi = [max(e['to'][axis] for e in elements) for axis in range(3)]
+        middle = [(a+b)/2 for a,b in zip(lo,hi)]
+        k = 12.8 / max(max(b-a for a,b in zip(lo,hi)), .1)
+        def center(point):
+            return [round(8+(v-middle[axis])*k,4) for axis,v in enumerate(point)]
+        for el in elements:
+            el['from'],el['to'] = center(el['from']),center(el['to'])
+            if 'rotation' in el: el['rotation']['origin'] = center(el['rotation']['origin'])
+            el['shade'] = False
+        # Rugs tilt up to reveal the pattern; wall art is nearly straight-on.
+        rot = [60,-10,0] if i in {2,85,86,111,112,113} or 60<=i<=67 else [8,0,0] if 92<=i<=94 or 119<=i<=124 else [23,-25,0]
+        j['display'] = {'gui': {'rotation':rot, 'scale':[1,1,1]}}
+        j['ambientocclusion'] = False
+        j['gui_light'] = 'front'
+        (out / 'assets/petcraft/models/item' / f'room_icon_{i}.json').write_text(json.dumps(j,separators=(',',':')))
+        write_item(out, f'room_icon_{i}', m_ref(f'room_icon_{i}'))
     # aquarium fish
     fish = [('#ff8a1f', WHITE), ('#2fd6f0', '#1b3f9a'), ('#ffd23a', '#2a2a33'), ('#ff5fa8', WHITE), ('#3b6fff', '#ffd23a'), ('#e2405e', WHITE), ('#b46bff', '#ffd6ff'), ('#7dff6a', '#1f7a3a')]
     ms = []
@@ -971,3 +992,4 @@ def build(out: Path):
         m = fish_model(f'furn_fish_{k}', c, st_).model(); m.name = f'furn_fish_{k}'; ms.append(m)
     export(ms, 'furn_fish', out)
     write_item(out, 'furn_fish', select(0, [(str(k), m_ref(f'furn_fish_{k}')) for k in range(8)], m_ref('furn_fish_0')))
+

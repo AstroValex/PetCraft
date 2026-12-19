@@ -22,10 +22,10 @@ final class Wheel {
     final List<ItemDisplay> icons=new ArrayList<>();
     final List<TextDisplay> labels=new ArrayList<>();
     final List<Entity> hidden=new ArrayList<>();
-    List<Option> options;Location center,hold;Vector dir,right,up;TextDisplay title,info;ItemDisplay ring,slice,doll;
-    int hover=-2,opened,confirm=-1;boolean sub;String heading;double k=1;float spin;Runnable back;
+    List<Option> options;Location center,hold;Vector dir,right,up;TextDisplay title,info;ItemDisplay ring,focus,doll;
+    int hover=-2,opened,confirm=-1;boolean sub,waitSneakRelease;String heading;double k=1;float spin;Runnable back;
  }
- static final double DIST=2.1,RADIUS=.86;static final float RING=2.45f;
+ static final double DIST=2.25,RADIUS=.99;static final float RING=2.65f;
 
  // ------------------------------------------------------------------ menus
  List<Option> main(Player p){
@@ -152,7 +152,7 @@ final class Wheel {
     State old=r.wheel;
     List<Entity> keep=old==null?List.of():new ArrayList<>(old.hidden);
     if(old!=null){old.hidden.clear();clear(p,r);}
-    State s=new State();s.options=options;s.heading=heading;s.sub=sub;s.opened=h.t;s.back=back;r.wheel=s;
+    State s=new State();s.options=options;s.heading=heading;s.sub=sub;s.opened=h.t;s.back=back;s.waitSneakRelease=old==null?p.isSneaking():old.waitSneakRelease;r.wheel=s;
     Location eye=p.getEyeLocation();
     if(old!=null){s.center=old.center;s.dir=old.dir;s.right=old.right;s.up=old.up;s.k=old.k;s.hold=old.hold;s.spin=old.spin;}
     else{
@@ -166,7 +166,7 @@ final class Wheel {
         double want=toward.length();
         var hit=eye.getWorld().rayTraceBlocks(eye,toward.clone().normalize(),want+.7,FluidCollisionMode.NEVER,true);
         double dist=want;
-        if(hit!=null){double d=hit.getHitPosition().distance(eye.toVector());if(d<want+.7)dist=Math.max(1.05,d-.55);}
+        if(hit!=null){double d=hit.getHitPosition().distance(eye.toVector());dist=Math.min(want,Math.max(.48,d-.33));}
         s.k=Math.min(1,dist/want);
         s.center=eye.clone().add(toward.normalize().multiply(dist));
         s.dir=s.center.toVector().subtract(eye.toVector()).normalize();
@@ -176,12 +176,13 @@ final class Wheel {
     s.hidden.addAll(keep);
     if(old==null)declutter(p,s);
     float ring=(float)(RING*s.k);double rad=RADIUS*s.k;
-    s.ring=icon(p,s,at(s,0,0,.08),"wheel_ring",null,ring);
-    int n=options.size(),slices=Math.max(3,Math.min(10,n));
-    s.slice=icon(p,s,at(s,0,0,.05),"wheel_slice_"+slices+"_0",null,ring);
-    if(s.slice!=null)s.slice.setItemStack(new ItemStack(AIR));
+    // Parallel, fixed-depth layers: the backdrop can never swing across a highlighted model.
+    s.ring=icon(p,s,at(s,0,0,.27*s.k),"wheel_ring",null,ring);
+    int n=options.size();
+    s.focus=icon(p,s,at(s,0,0,.10*s.k),"wheel_focus",null,(float)(.68*s.k));
+    if(s.focus!=null)s.focus.setItemStack(new ItemStack(AIR));
     if(doll){
-        s.doll=h.w.spawn(at(s,0,-.32*s.k,-.05),ItemDisplay.class,d->{d.setVisibleByDefault(false);d.setPersistent(false);
+        s.doll=h.w.spawn(at(s,0,-.44*s.k,-.25*s.k),ItemDisplay.class,d->{d.setVisibleByDefault(false);d.setPersistent(false);
             d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);d.setBrightness(new Display.Brightness(15,15));d.setViewRange(.4f);d.setInterpolationDuration(3);});
         p.showEntity(h,s.doll);s.parts.add(s.doll);dress(p,s,-1);
         s.title=text(p,s,at(s,0,.42*s.k,-.06),"",.22f);
@@ -193,10 +194,10 @@ final class Wheel {
     for(int i=0;i<n;i++){
         Option o=options.get(i);
         double a=2*Math.PI*i/n,x=Math.sin(a)*rad,y=Math.cos(a)*rad;
-        ItemDisplay icon=o.stack()!=null?mini(p,s,at(s,x,y+.05*s.k,-.1),o.stack()):icon(p,s,at(s,x,y+.07*s.k,-.1),o.model(),o.icon(),(float)((o.style()>=0?.45:.38)*s.k));
+        ItemDisplay icon=o.stack()!=null?mini(p,s,at(s,x,y+.07*s.k,-.19*s.k),o.stack()):icon(p,s,at(s,x,y+.07*s.k,-.19*s.k),o.model(),o.icon(),baseScale(o,s));
         s.icons.add(icon);
-        TextDisplay label=text(p,s,at(s,x,y-.25*s.k,-.12),"§f"+o.label(),.27f);
-        label.setBackgroundColor(Color.fromARGB(190,14,16,30));
+        TextDisplay label=text(p,s,at(s,x,y-.27*s.k,-.37*s.k),"§f"+label(o.label()),.29f);
+        label.setBackgroundColor(Color.fromARGB(245,20,27,43));
         s.labels.add(label);
     }
     if(rewards!=null&&!rewards.isEmpty()){
@@ -211,21 +212,35 @@ final class Wheel {
             t.setBackgroundColor(Color.fromARGB(w.have()?190:150,w.have()?20:14,w.have()?52:16,30));
         }
     }
-    String keys=(back!=null||sub?"§f§lF§r§f back   ":"")+"§f§l⇧ Sneak§r§f close";
+    String keys=(back!=null||sub?"§f§lF§r§f back   ":"§f§lF§r§f close   ")+"§f§l⇧ Sneak§r§f close";
     TextDisplay hint=text(p,s,at(s,0,-ring/2-(doll?.62:.22)*s.k,-.06),keys,.27f);
     hint.setBackgroundColor(Color.fromARGB(230,150,45,60));
     hover(p,s,-1);
-    if(old==null)p.playSound(p.getLocation(),Sound.UI_TOAST_IN,.6f,1.6f);
+    if(old==null&&!r.flat)p.playSound(p.getLocation(),Sound.UI_TOAST_IN,.6f,1.6f);
  }
  Location at(State s,double x,double y,double toward){
     return s.center.clone().add(s.right.clone().multiply(x)).add(s.up.clone().multiply(y)).add(s.dir.clone().multiply(toward));
  }
+ Location face(State s,Location at){return at.clone().setDirection(s.dir.clone().multiply(-1));}
+ static float baseScale(Option o,State s){
+    if(o.stack()!=null&&o.stack().getType()==PAPER)return (float)(.5*s.k);
+    boolean model=o.style()>=0||o.model()!=null&&(o.model().startsWith("room_icon_")||o.model().startsWith("icon_")||o.model().startsWith("furn_"));
+    return (float)((model?.48:.42)*s.k);
+ }
+ static String label(String name){
+    // Long furniture names use two compact lines instead of overlapping neighboring slots.
+    if(name.length()<=16)return name;
+    int split=name.lastIndexOf(' ',16);
+    if(split<4)split=name.indexOf(' ',16);
+    return split>0?name.substring(0,split)+"\n"+name.substring(split+1):name;
+ }
  ItemDisplay icon(Player p,State s,Location at,String model,Material fallback,float scale){
+    if(model!=null&&model.matches("furn_\\d+"))model="room_icon_"+model.substring(5);
     ItemStack it=new ItemStack(fallback==null?PAPER:fallback);
     if(model!=null&&h.dressed.contains(p.getUniqueId())){var m=it.getItemMeta();m.setItemModel(new NamespacedKey("petcraft",model));it.setItemMeta(m);}
     else if(fallback==null)return null;
-    ItemDisplay d=h.w.spawn(at,ItemDisplay.class,e->{e.setVisibleByDefault(false);e.setPersistent(false);});
-    d.setItemStack(it);d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.GUI);d.setBillboard(Display.Billboard.CENTER);
+    ItemDisplay d=h.w.spawn(face(s,at),ItemDisplay.class,e->{e.setVisibleByDefault(false);e.setPersistent(false);});
+    d.setItemStack(it);d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.GUI);d.setBillboard(Display.Billboard.FIXED);
     var tr=d.getTransformation();tr.getScale().set(scale);d.setTransformation(tr);
     d.setBrightness(new Display.Brightness(15,15));d.setViewRange(.3f);
     p.showEntity(h,d);s.parts.add(d);return d;
@@ -233,8 +248,8 @@ final class Wheel {
  /** A tiny copy of an animal, turned a little so you see its shape: used for friends. */
  ItemDisplay mini(Player p,State s,Location at,ItemStack stack){
     if(stack.getType()!=PAPER)return icon(p,s,at,null,stack.getType(),(float)(.38*s.k));
-    ItemDisplay d=h.w.spawn(at,ItemDisplay.class,e->{e.setVisibleByDefault(false);e.setPersistent(false);});
-    d.setItemStack(stack);d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);d.setBillboard(Display.Billboard.CENTER);
+    ItemDisplay d=h.w.spawn(face(s,at),ItemDisplay.class,e->{e.setVisibleByDefault(false);e.setPersistent(false);});
+    d.setItemStack(stack);d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);d.setBillboard(Display.Billboard.FIXED);
     float sc=(float)(.5*s.k);
     var tr=d.getTransformation();tr.getScale().set(sc);tr.getRightRotation().rotationY((float)Math.PI);tr.getLeftRotation().rotationY(.55f);
     tr.getTranslation().set(0,-.3f*sc,0);d.setTransformation(tr);
@@ -244,7 +259,7 @@ final class Wheel {
  TextDisplay text(Player p,State s,Location at,String msg,float scale){
     TextDisplay d=h.w.spawn(at,TextDisplay.class,e->{e.setVisibleByDefault(false);e.setPersistent(false);});
     d.setText(msg);d.setBillboard(Display.Billboard.CENTER);d.setAlignment(TextDisplay.TextAlignment.CENTER);
-    d.setBackgroundColor(Color.fromARGB(0,0,0,0));d.setShadowed(true);d.setLineWidth(260);d.setSeeThrough(true);
+    d.setBackgroundColor(Color.fromARGB(0,0,0,0));d.setShadowed(false);d.setLineWidth(180);d.setSeeThrough(true);
     var tr=d.getTransformation();tr.getScale().set((float)(scale*s.k));d.setTransformation(tr);d.setBrightness(new Display.Brightness(15,15));d.setViewRange(.3f);
     p.showEntity(h,d);s.parts.add(d);return d;
  }
@@ -273,45 +288,46 @@ final class Wheel {
     for(int j=0;j<s.icons.size();j++){
         ItemDisplay d=s.icons.get(j);
         if(d!=null){
-            var tr=d.getTransformation();boolean mini=s.options.get(j).stack()!=null&&s.options.get(j).stack().getType()==PAPER;
-            float base=(float)((mini?.5:s.options.get(j).style()>=0?.45:.38)*s.k);tr.getScale().set(j==i?base*(s.options.get(j).style()>=0?1.18f:1.4f):base);
+            var tr=d.getTransformation();float base=baseScale(s.options.get(j),s);
+            tr.getScale().set(j==i?base*1.10f:base);
             d.setInterpolationDelay(0);d.setInterpolationDuration(3);d.setTransformation(tr);
         }
         TextDisplay label=s.labels.get(j);
-        label.setText((j==i?"§0§l":"§f")+s.options.get(j).label());
-        label.setBackgroundColor(j==i?Color.fromARGB(240,255,206,110):Color.fromARGB(190,14,16,30));
+        label.setText((j==i?"§0§l":"§f")+label(s.options.get(j).label()));
+        label.setBackgroundColor(j==i?Color.fromARGB(255,255,220,147):Color.fromARGB(245,20,27,43));
     }
-    if(s.slice!=null){
-        int n=Math.max(3,Math.min(10,s.options.size()));
+    if(s.focus!=null){
         ItemStack it=new ItemStack(i<0?AIR:PAPER);
-        // the slice texture is seen from its back, so mirror the index to light the side you look at
-        if(i>=0){var m=it.getItemMeta();m.setItemModel(new NamespacedKey("petcraft","wheel_slice_"+n+"_"+Math.floorMod(n-i,n)));it.setItemMeta(m);}
-        s.slice.setItemStack(it);
+        if(i>=0){
+            double a=2*Math.PI*i/s.options.size();
+            s.focus.teleport(face(s,at(s,Math.sin(a)*RADIUS*s.k,Math.cos(a)*RADIUS*s.k+.07*s.k,.10*s.k)));
+            var m=it.getItemMeta();m.setItemModel(new NamespacedKey("petcraft","wheel_focus"));it.setItemMeta(m);
+        }
+        s.focus.setItemStack(it);
     }
     if(s.doll!=null){
         Option o=i>=0?s.options.get(i):null;
         dress(p,s,o==null?-1:o.style());
         if(o==null){s.info.setText(s.heading+"\n§7look at a piece to try it on");s.title.setText("");}
         else{s.info.setText("§e§l"+o.label()+"\n§f"+o.sub()+(s.confirm==i?"\n§6§lClick again to buy":""));s.title.setText("");}
-        if(i>=0)p.playSound(p.getLocation(),Sound.BLOCK_NOTE_BLOCK_HAT,.35f,1.8f);
         return;
     }
     if(i<0)s.title.setText(s.heading+"\n§7"+(s.sub?"look here • back":"look here • close"));
     else{
         Option o=s.options.get(i);
         s.title.setText("§e§l"+o.label()+"\n§f"+o.sub()+"\n§a▶ click");
-        p.playSound(p.getLocation(),Sound.BLOCK_NOTE_BLOCK_HAT,.35f,1.8f);
     }
  }
  void tick(Player p,Hop.Run r){
     State s=r.wheel;if(s==null)return;
-    if(p.isSneaking()||h.t-s.opened>20*90||p.getWorld()!=h.w||p.getLocation().distanceSquared(s.hold)>4){close(p);return;}
+    if(!p.isSneaking())s.waitSneakRelease=false;
+    if((p.isSneaking()&&!s.waitSneakRelease)||h.t-s.opened>20*90||p.getWorld()!=h.w||p.getLocation().distanceSquared(s.hold)>4){close(p);return;}
     hover(p,s,aimed(p,s));
     if(s.doll!=null){
         s.spin+=2.2f;
         float yaw=(float)Math.toDegrees(Math.atan2(-s.dir.getX(),s.dir.getZ()))+180+s.spin;
         var tr=s.doll.getTransformation();
-        tr.getLeftRotation().rotationY((float)Math.toRadians(-yaw));tr.getRightRotation().rotationY((float)Math.PI);tr.getScale().set((float)(.95*s.k));
+        tr.getLeftRotation().rotationY((float)Math.toRadians(-yaw));tr.getRightRotation().rotationY((float)Math.PI);tr.getScale().set((float)(.84*s.k));
         s.doll.setInterpolationDelay(0);s.doll.setTransformation(tr);
         // Keep the outfit readable. Preview trail particles only when looking at a trail.
         int look=s.hover>=0?s.options.get(s.hover).style():-1,trail=look>=0&&Hop.category[look]==5?look:-1;
@@ -332,14 +348,14 @@ final class Wheel {
     if(i<0){back(p);return true;}
     Option o=s.options.get(i);
     if(!o.stay())close(p);
-    p.playSound(p.getLocation(),Sound.ENTITY_EXPERIENCE_ORB_PICKUP,.5f,1.4f);
+    if(!r.flat)p.playSound(p.getLocation(),Sound.ENTITY_EXPERIENCE_ORB_PICKUP,.5f,1.4f);
     o.go().run();
     return true;
  }
  /** F (swap hands), or a click in the hub: one level up, or close at the top. */
  void back(Player p){
     Hop.Run r=h.users.get(p);State s=r.wheel;if(s==null)return;
-    if(s.back!=null){s.back.run();p.playSound(p.getLocation(),Sound.UI_BUTTON_CLICK,.4f,1.2f);}
+    if(s.back!=null){s.back.run();if(!r.flat)p.playSound(p.getLocation(),Sound.UI_BUTTON_CLICK,.4f,1.2f);}
     else if(s.sub)open(p,main(p),"§6§lWhere to?",false);
     else close(p);
  }
@@ -371,7 +387,8 @@ final class Wheel {
  }
  void close(Player p){
     Hop.Run r=h.users.get(p);if(r==null||r.wheel==null)return;
-    clear(p,r);p.playSound(p.getLocation(),Sound.UI_TOAST_OUT,.5f,1.6f);
+    clear(p,r);if(!r.flat)p.playSound(p.getLocation(),Sound.UI_TOAST_OUT,.5f,1.6f);
  }
 }
+
 

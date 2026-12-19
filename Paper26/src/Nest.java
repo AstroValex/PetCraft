@@ -166,48 +166,69 @@ final class Nest {
     h.home(p,p);
     h.saveConfig();
  }
+ // All furniture and room finishes use the same gaze wheel as the wardrobe. 
+ static final int WHEEL_PAGE=8;
  void menu(Player p){
     if(!h.builder(p)){h.toast(p,"Ask the host for build permission");return;}
-    Hop.Run r=h.users.get(p);r.edit=-1;r.quote=-1;r.sample.clear();h.bar(p);
-    h.begin(p,"Decorate • "+h.stat(p,"acorns")+" Acorns");
-    for(int i=0;i<groups.length;i++){
-        int g=i;h.button(p,i<6?i+1:i+4,blocks[catalog[i][0]],"§e"+groups[i],()->browse(p,g));
-    }
-    if(p.getUniqueId().equals(r.home)){
-        h.button(p,20,CHERRY_DOOR,"§aSwap with second layout",()->switchRoom(p,"reserve"),"§7Both are saved • switch when alone");
-        if(h.getConfig().contains(h.k(p)+"before36")||h.stat(p,"oldRoom")==1)
-            h.button(p,24,CHEST,"§6Swap with saved 3.5 layout",()->switchRoom(p,"before36"),"§7Stores current room in its place");
-    }
-    h.button(p,18,BRUSH,"§aFloor & wall finishes",()->finishes(p));
-    h.button(p,22,BOOK,"§bControls",()->h.roomGuide(p),"§fRight-click: place • Left-click: rotate","§fSneak + right-click brush: choose item","§fShears: remove • F: done");
-    h.button(p,26,LIME_DYE,"§aDone",()->done(p,r));h.open(p);
+    Hop.Run r=h.users.get(p);h.stand(r);r.edit=-1;r.quote=-1;r.sample.clear();h.bar(p);
+    menuPage(p,0);
  }
- void browse(Player p,int group){
-    if(!h.builder(p))return;
-    h.begin(p,groups[group]+" • "+h.stat(p,"acorns")+" Acorns");
-    for(int j=0;j<catalog[group].length;j++){
-        int i=catalog[group][j],slot=j;
-        String state=h.freePiece(p,i)?"§aReady to place":!available(p,i)?"§d"+source(i):"§eLevel "+required[i]+" • "+(cost[i]==0?"Free":cost[i]+" Acorns");
-        h.button(p,1+j%7+9*(j/7),blocks[i],"§f"+furniture[i],()->choose(p,group,slot),
-            state,painting(i)?"§7Hang on an interior wall":rug(i)?"§7One click • "+(span(i,0,false)==1?"5 × 3":"5 × 1"):small(i)?"§7Floor or tabletop":"§7Click to select");
+ void menuPage(Player p,int page){
+    if(!h.builder(p)){h.wheel.close(p);return;}
+    Hop.Run r=h.users.get(p);
+    List<Wheel.Option> all=new ArrayList<>();
+    int pg=page;
+    for(int i=0;i<groups.length;i++){
+        int g=i,first=catalog[i][0];
+        all.add(new Wheel.Option(groups[i],catalog[i].length+" designs","room_icon_"+first,blocks[first],()->browse(p,g,0,pg),null,true,-1));
     }
-    h.button(p,18,ARROW,"§fBack",()->menu(p));
-    h.button(p,22,GOLD_NUGGET,"§6"+h.stat(p,"acorns")+" Acorns • Level "+Plaza.level(h.stat(p,"xp")),()->browse(p,group));h.open(p);
+    all.add(new Wheel.Option("Floor finishes","Change your floor • free",null,OAK_PLANKS,()->finishes(p,false,pg),null,true,-1));
+    all.add(new Wheel.Option("Wall finishes","Change your walls • free",null,SMOOTH_SANDSTONE,()->finishes(p,true,pg),null,true,-1));
+    if(p.getUniqueId().equals(r.home))
+        all.add(new Wheel.Option("Saved layouts","Switch your saved rooms",null,CHERRY_DOOR,()->layouts(p,pg),null,true,-1));
+    int pages=(all.size()+WHEEL_PAGE-1)/WHEEL_PAGE,shown=Math.floorMod(page,pages);
+    List<Wheel.Option> o=new ArrayList<>(all.subList(shown*WHEEL_PAGE,Math.min(all.size(),(shown+1)*WHEEL_PAGE)));
+    if(pages>1)o.add(new Wheel.Option("More ▶","Page "+(shown+1)+" / "+pages,null,ARROW,()->menuPage(p,shown+1),null,true,-1));
+    h.wheel.open(p,o,"§6§lDecorate §7• §6◆ "+h.stat(p,"acorns"),false);
+ }
+ void browse(Player p,int group,int page,int rootPage){
+    if(!h.builder(p)){h.wheel.close(p);return;}
+    int[] list=catalog[group];int pages=(list.length+WHEEL_PAGE-1)/WHEEL_PAGE,shown=Math.floorMod(page,pages);
+    List<Wheel.Option> o=new ArrayList<>();
+    for(int j=shown*WHEEL_PAGE;j<Math.min(list.length,(shown+1)*WHEEL_PAGE);j++){
+        int i=list[j],slot=j;
+        String state=h.freePiece(p,i)?"§aReady to place":!available(p,i)?"§d"+source(i):"§eLevel "+required[i]+" • "+(cost[i]==0?"Free":cost[i]+" Acorns");
+        o.add(new Wheel.Option(furniture[i],state+(painting(i)?" • Interior wall":rug(i)?" • Floor":small(i)?" • Floor or tabletop":""),"room_icon_"+i,blocks[i],()->choose(p,group,slot)));
+    }
+    if(pages>1)o.add(new Wheel.Option("More ▶","Page "+(shown+1)+" / "+pages,null,ARROW,()->browse(p,group,shown+1,rootPage),null,true,-1));
+    h.wheel.open(p,o,"§6§l"+groups[group]+" §7• §6◆ "+h.stat(p,"acorns"),true,()->menuPage(p,rootPage));
  }
  static final Material[] floors={OAK_PLANKS,CHERRY_PLANKS,DARK_OAK_PLANKS,BIRCH_PLANKS,DARK_PRISMARINE,SPRUCE_PLANKS,BAMBOO_MOSAIC,POLISHED_ANDESITE,QUARTZ_BRICKS};
  static final Material[] walls={SMOOTH_SANDSTONE,PINK_TERRACOTTA,LIGHT_BLUE_TERRACOTTA,CALCITE,WARPED_PLANKS,BOOKSHELF,WHITE_TERRACOTTA,MUD_BRICKS,PALE_OAK_PLANKS};
- void finishes(Player p){
-    h.begin(p,"Floor • top / Walls • bottom");
-    for(int row=0;row<2;row++)for(int i=0;i<floors.length;i++){
-        int n=i;String key=row==0?"floor":"wall";Material m=(row==0?floors:walls)[i];
-        h.button(p,i+9*row,m,"§e"+key+" • "+m.name().replace('_',' '),()->{
+ void finishes(Player p,boolean wall,int rootPage){
+    if(!h.builder(p)){h.wheel.close(p);return;}
+    String key=wall?"wall":"floor";Material[] choices=wall?walls:floors;
+    List<Wheel.Option> o=new ArrayList<>();
+    for(int i=0;i<choices.length;i++){
+        int n=i;Material m=choices[i];
+        String name=m.name().toLowerCase(Locale.ROOT).replace('_',' ');
+        o.add(new Wheel.Option(Character.toUpperCase(name.charAt(0))+name.substring(1),"§aFree • apply to room",null,m,()->{
             if(!h.builder(p))return;
             Hop.Run r=h.users.get(p);Player host=Bukkit.getPlayer(r.home);if(host==null)return;
             h.put(host,"finish."+key,n);
             for(Player g:h.users.keySet())if(r.home.equals(h.users.get(g).home))finish(g,false);
-        },"§aFree • apply to room");
+            h.toast(p,"Applied "+key+" finish");
+        }));
     }
-    h.button(p,18,ARROW,"§fBack",()->menu(p));h.open(p);
+    h.wheel.open(p,o,wall?"§6§lWalls":"§6§lFloor",true,()->menuPage(p,rootPage));
+ }
+ void layouts(Player p,int rootPage){
+    if(!h.builder(p)){h.wheel.close(p);return;}
+    List<Wheel.Option> o=new ArrayList<>();
+    o.add(new Wheel.Option("Second layout","Both layouts are saved • switch when alone",null,CHERRY_DOOR,()->switchRoom(p,"reserve")));
+    if(h.getConfig().contains(h.k(p)+"before36")||h.stat(p,"oldRoom")==1)
+        o.add(new Wheel.Option("Original layout","Swap with saved 3.5 layout",null,CHEST,()->switchRoom(p,"before36")));
+    h.wheel.open(p,o,"§6§lSaved layouts",true,()->menuPage(p,rootPage));
  }
  void finish(Player p,boolean reset){
     Hop.Run r=h.users.get(p);Player host=Bukkit.getPlayer(r.home);if(host==null&&!reset)return;
@@ -424,12 +445,8 @@ final class Nest {
  void playToy(Player p,Player host,int i,Location l){
     h.life.fun(p);
     for(Player g:h.users.keySet())if(host.getUniqueId().equals(h.users.get(g).home)){
-        Sound sound=switch(i){
-            case 104->Sound.BLOCK_NOTE_BLOCK_FLUTE;case 105->Sound.ENTITY_FISH_SWIM;
-            case 106->Sound.ENTITY_CHICKEN_AMBIENT;case 107->Sound.ENTITY_FIREWORK_ROCKET_LAUNCH;
-            case 108->Sound.BLOCK_NOTE_BLOCK_XYLOPHONE;case 109->Sound.BLOCK_NOTE_BLOCK_BANJO;
-            case 114,115->Sound.ENTITY_GENERIC_EAT;default->Sound.BLOCK_NOTE_BLOCK_CHIME;};
-        g.playSound(l,sound,.48f,Nest.pitch(i==108?h.t%18:9+i%6));
+        // Decorative toys remain interactive, but only the xylophone is a musical instrument.
+        if(i==108)g.playSound(l,Sound.BLOCK_NOTE_BLOCK_XYLOPHONE,.48f,Nest.pitch(h.t%18));
         g.spawnParticle(i<=103?Particle.HEART:i==110?Particle.SNOWFLAKE:i==107?Particle.FIREWORK:i==105?Particle.SPLASH:Particle.HAPPY_VILLAGER,l.clone().add(0,.75,0),i<=103?2:9,.16,.12,.16,.022);
     }
  }
@@ -828,18 +845,6 @@ final class Nest {
     }
     return true;
  }
- boolean blocked(Hop.Run r,Location from,double x,double z){
-    for(var e:r.decor.cells.entrySet()){
-        int id=e.getKey();if(id>=1000)continue;
-        var piece=e.getValue();if(piece.parts.isEmpty()||h.heightOf(piece.tile)<=.1)continue;
-        int i=piece.legacyMat?-1:index(piece.tile);if(rug(i))continue;
-        Location center=piece.parts.get(0).getLocation();
-        int turn=worldTurn(piece.turn,r.side);
-        if(contains(i,turn,x-center.getX(),z-center.getZ(),.14)
-            &&!contains(i,turn,from.getX()-center.getX(),from.getZ()-center.getZ(),.14))return true;
-    }
-    return false;
- }
  record Song(int source,int track,int start,boolean box){}
  final Map<UUID,Song> playing=new HashMap<>();
  static final int[][] melodies={
@@ -920,12 +925,11 @@ final class Nest {
         h.mountSeat(p,h.users.get(p),seat.add(0,.39+(i==84?.50:i>=20&&i<28?.47:.45),0));return true;
     }
     if(i==7||i==80){
-        // Feed the fish: flakes drift down, bubbles rise, everyone in the room hears it.
+        // Feed the fish: flakes drift down and bubbles rise, without click sounds.
         Location top=l.clone().add(0,1.45,0);
         for(Player g:h.users.keySet())if(host.getUniqueId().equals(h.users.get(g).home)){
             g.spawnParticle(Particle.ITEM,top,14,.5,.02,.15,.01,new org.bukkit.inventory.ItemStack(COOKIE));
             g.spawnParticle(Particle.BUBBLE_POP,l.clone().add(0,1.0,0),20,.9,.25,.2,.02);
-            g.playSound(l,Sound.ENTITY_FISH_SWIM,.8f,1.3f);g.playSound(l,Sound.ENTITY_GENERIC_SPLASH,.35f,1.6f);
         }
         h.life.fun(p);h.toast(p,"Fed the fish ✦ they love you");return true;
     }
@@ -946,12 +950,11 @@ final class Nest {
         h.toast(p,has?"Chart returned to the cabinet":"Island chart in your off hand • use the cabinet again to put it back");return true;
     }
     if(i==38||i==39){
-        p.playSound(l,Sound.BLOCK_FURNACE_FIRE_CRACKLE,.8f,1.2f);
         if(h.stat(p,"hungry")>=60){h.put(p,"hungry",0);h.toast(p,i==38?"Lumi enjoyed warm porridge":"Lumi enjoyed a fresh roll");}
         else h.toast(p,"Lumi is full");return true;
     }
     if(i==36||i==37||i==10){h.life.menu(p);return true;}
-    if(i>=69&&i<=75){h.toast(p,Wilds.names[i-69]+" • "+Adventure.titles[i-69]);h.playTune(p,(i-69)%6);return true;}
+    if(i>=69&&i<=75){h.toast(p,Wilds.names[i-69]+" • "+Adventure.titles[i-69]);return true;}
     if(i==79){h.toast(p,host.getName()+" • "+h.stat(host,"lumiWins")+" victories");return true;}
     if(i==78||i==83){h.life.menu(p);return true;}
     if(i==81){
@@ -963,4 +966,5 @@ final class Nest {
     return false;
  }
 }
+
 

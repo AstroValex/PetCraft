@@ -53,7 +53,8 @@ icons = list(range(len(groups)))
 for i in icons:
     item = json.loads(z.read(f'assets/petcraft/items/icon_{i}.json'))['model']
     assert item == {'type':'minecraft:model','model':f'petcraft:item/icon_{i}'}, i
-    check_model(item['model'])
+    model=check_model(item['model'])
+    assert model['gui_light']=='front' and model['ambientocclusion'] is False and all(e['shade'] is False for e in model['elements'])
 closet = Path('src/Closet.java').read_text()
 assert 'avatarStack(' not in closet
 assert '"icon_"+n' in closet and 'TAB_ICON={0,93,98,105,109,11}' in closet
@@ -63,6 +64,18 @@ furniture = h.count('"', h.index('static final String[] furniture='), h.index('}
 for i in range(furniture):
     item = json.loads(z.read(f'assets/petcraft/items/furn_{i}.json'))['model']
     for ref in resolve(item): check_model(ref)
+    preview = json.loads(z.read(f'assets/petcraft/items/room_icon_{i}.json'))['model']
+    assert preview == {'type':'minecraft:model','model':f'petcraft:item/room_icon_{i}'}
+    pm = check_model(preview['model'])
+    assert pm['gui_light']=='front' and pm['ambientocclusion'] is False
+    assert all(e['shade'] is False for e in pm['elements'])
+    # Normalized previews stay centered and fit even wide couches and tiny toys.
+    for axis in range(3):
+        lo=min(e['from'][axis] for e in pm['elements']);hi=max(e['to'][axis] for e in pm['elements'])
+        assert abs((lo+hi)/2 - 8)<.001 and hi-lo<=12.801
+    assert pm['textures'] == check_model(f'petcraft:item/furn_{i}')['textures']
+check_model('petcraft:item/wheel_focus')
 assert 'assets/petcraft/textures/item/tv_show.png.mcmeta' in names
 print(f'Seven animals, 31 colours, 7 poses, {total} fitted wardrobe models, {len(icons)} icons and {furniture} furniture pieces passed')
+
 
