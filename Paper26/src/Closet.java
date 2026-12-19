@@ -21,18 +21,31 @@ final class Closet {
     Hop.Run r=h.users.get(p);
     if(r==null||!h.chosen(p)||r.match!=null||r.ride>=0||r.mirror)return false;
     if(!h.dressed.contains(p.getUniqueId())){h.welcomePack(p);h.toast(p,"Accept the Grove pack for outfits");return false;}
-    categories(p,r);return true;
+    shopping.remove(p.getUniqueId());categories(p,r);return true;
  }
+ /** Maple's counter: only pieces you can still buy, nothing you already own. */
+ final Set<UUID> shopping=new HashSet<>();
+ boolean shop(Player p){
+    if(!open(p))return false;
+    shopping.add(p.getUniqueId());categories(p,h.users.get(p));return true;
+ }
+ boolean shopping(Player p){return shopping.contains(p.getUniqueId());}
  void categories(Player p,Hop.Run r){
     List<Wheel.Option> o=new ArrayList<>();
     BigInteger wear=h.worn(p);
     for(int k=0;k<TABS.length;k++){
         int tab=k;long owned=choices(p,r,k).stream().filter(i->own(p,r,i)).count();
+        if(shopping(p)){
+            int left=choices(p,r,k).size();
+            o.add(new Wheel.Option(TABS[k],left==0?"§a✔ You own them all":"§6"+left+" to buy","icon_"+TAB_ICON[k],TAB_ICON[k]==11?CHERRY_LEAVES:LEATHER_HELMET,
+                ()->items(p,r,tab,0),null,true,-1));
+            continue;
+        }
         String on=null;for(int i=0;i<Hop.styles.length;i++)if(Hop.category[i]==k&&wear.testBit(i)){on=Hop.styles[i];break;}
         o.add(new Wheel.Option(TABS[k],(on!=null?"§e★ "+on+" §7• ":"§7")+owned+" owned","icon_"+TAB_ICON[k],TAB_ICON[k]==11?CHERRY_LEAVES:LEATHER_HELMET,
             ()->items(p,r,tab,0),null,true,-1));
     }
-    h.wheel.open(p,o,"§6§lWardrobe §7• §6◆ "+h.stat(p,"acorns"),true,null,null,null,true);
+    h.wheel.open(p,o,(shopping(p)?"§d§lMaple’s Shop":"§6§lWardrobe")+" §7• §6◆ "+h.stat(p,"acorns"),true,null,null,null,true);
  }
  void items(Player p,Hop.Run r,int tab,int page){
     List<Integer> list=choices(p,r,tab);
@@ -45,13 +58,15 @@ final class Closet {
         int pg=page;
         o.add(new Wheel.Option(Hop.styles[n],tag(p,r,n,mine,on)+" §7• "+Plaza.rarity(n),"icon_"+n,Hop.icons[n],()->pick(p,r,tab,pg,n),look,true,n));
     }
+    if(o.isEmpty())o.add(new Wheel.Option("All yours!","Nothing left to buy here","icon_79",EMERALD,()->categories(p,r),null,true,-1));
     if(pages>1){int next=page+1;
         o.add(new Wheel.Option("More ▶","Page "+(page+1)+" of "+pages,"icon_51",ARROW,()->items(p,r,tab,next),null,true,-1));}
     h.wheel.open(p,o,"§6§l"+TABS[tab]+" §7• §6◆ "+h.stat(p,"acorns"),true,null,null,()->categories(p,r),true);
  }
  List<Integer> choices(Player p,Hop.Run r,int tab){
     List<Integer> out=new ArrayList<>();
-    for(int i=0;i<Hop.styles.length;i++)if(Hop.category[i]==tab)out.add(i);
+    boolean buy=shopping(p);
+    for(int i=0;i<Hop.styles.length;i++)if(Hop.category[i]==tab&&(!buy||!own(p,r,i)&&Hop.prices[i]>0))out.add(i);
     out.sort(Comparator.comparingInt((Integer i)->own(p,r,i)?0:1).thenComparingInt(i->Hop.prices[i]));
     return out;
  }
@@ -92,6 +107,7 @@ final class Closet {
     h.put(p,"outfit38",Hop.toggle(h.worn(p),n).toString(16));h.saveConfig();
     p.playSound(p.getLocation(),Sound.ENTITY_PLAYER_LEVELUP,.6f,1.5f);
     p.sendTitle("","§aBought & wearing • "+Hop.styles[n],3,40,8);
+    p.spawnParticle(Particle.HAPPY_VILLAGER,p.getLocation().add(0,1,0),16,.4,.5,.4,0);
     h.pet(p,r);items(p,r,tab,page);
  }
  void tick(Player p,Hop.Run r){}

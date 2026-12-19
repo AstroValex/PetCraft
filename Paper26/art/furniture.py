@@ -628,7 +628,7 @@ def catalog(state='on'):
     vases = [('#c96a4a', 'vase'), ('#9dbf8a', 'urn'), ('#f2a33a', 'relic'), ('#8a6b4a', 'totem'), ('#b78cff', 'obelisk'), ('#bfe6ff', 'vase'), ('#ffd27a', 'urn'), ('#ffb3cf', 'fountain')]
     for i, (c, k) in enumerate(vases): C[68 + i] = keepsake(f'furn_{68 + i}', k, c)
     C[76] = record_console('furn_76'); C[77] = music_box('furn_77'); C[78] = album('furn_78'); C[79] = trophy('furn_79')
-    C[80] = aquarium('furn_80', on, small=True); C[81] = telescope('furn_81'); C[82] = star_chart('furn_82'); C[83] = shrine('furn_83')
+    C[80] = aquarium('furn_80', on); C[81] = telescope('furn_81'); C[82] = star_chart('furn_82'); C[83] = shrine('furn_83')
     C[84] = sofa('furn_84', LINEN, OAK, SAGE, width=2.9, corner=True)
     C[85] = rug('furn_85', 'medallion', '#f4a33a', '#fff1c4', '#b8661f'); C[86] = rug('furn_86', 'stripes', '#5b6577', '#8f9aad', '#3b4250', wide=False)
     C[87] = table('furn_87', WALNUT, WALNUT, h=.48, w=2.6, d=.9, decor=[p_books(-.8, 0), p_cup(.4, .1), p_plant(1.0, -.1)])
@@ -649,19 +649,87 @@ def catalog(state='on'):
     return C
 
 # ------------------------------------------------------------------ one-off pieces
+def clear_glass(c='#e6f8ff', a=34):
+    """Almost invisible pane: a faint tint and a thin lighter rim. No streaks."""
+    def p(f: Face):
+        for y in range(f.h):
+            for x in range(f.w):
+                rim = x == 0 or y == 0 or x == f.w - 1 or y == f.h - 1
+                f.img.putpixel((f.ox + x, f.oy + y), (*rgb(shade(c, .3) if rim else c), 120 if rim else a))
+    return p
+def reef_wall():
+    """Back of the tank: deep blue water fading up, sun rays and soft kelp silhouettes."""
+    def fn(d, W, H, ff):
+        for y in range(H):
+            t = y / H
+            d.line((0, y, W, y), fill=(*rgb(mix('#7fe0ff', '#0d4f8a', t)), 255))
+        for i in range(5):
+            x0 = W * (.08 + i * .21)
+            for y in range(int(H * .7)):
+                t = y / H; xa = x0 + W * .08 * t
+                base = mix('#7fe0ff', '#0d4f8a', t)
+                d.line((xa, y, xa + W * .04, y), fill=(*rgb(mix(base, '#e8fbff', .22 * (1 - t / .7))), 255))
+        for i in range(9):
+            x = W * (.04 + i * .115); h = H * (.35 + .25 * ((i * 7) % 5) / 4)
+            for k in range(0, int(h), max(2, H // 24)):
+                sway = math.sin(k / H * 9 + i) * W * .012
+                d.ellipse((x + sway - W * .012, H - k - H * .03, x + sway + W * .012, H - k), fill=(*rgb('#1f7a5a'), 255))
+        for i in range(14):
+            x = (i * 37 % 100) / 100 * W; y = (i * 53 % 100) / 100 * H * .8
+            r = W * .004 + (i % 3) * W * .002
+            d.ellipse((x - r, y - r, x + r, y + r), outline=(*rgb('#dff8ff'), 200))
+    return sprite(fn)
+def pebbles(c='#f0d9a0'):
+    def p(f: Face):
+        for y in range(f.h):
+            for x in range(f.w):
+                h_ = (x * 928371 + y * 123457) % 97
+                col = c if h_ > 20 else ['#e2c88a', '#cfa66f', '#9ac7d8', '#f7b6a8', '#ffffff'][h_ % 5]
+                f.set(x, y, shade(col, -.06 if (x + y) % 3 == 0 else 0))
+    return p
 def aquarium(name, on, small=False):
-    fb = F(name); w = .9 if not small else .7; h = .62 if not small else .5
-    fb.add('stand', 0, 0, 0, w + .06, .42, .5, {'*': plank(DARK), 'south': drawer_front(DARK, rows=1)})
-    fb.add('sand', 0, .42, 0, w - .04, .06, .42, solid('#f0d9a0'))
-    fb.add('water', 0, .48, 0, w - .06, h - .12, .4, {'*': glass('#4fc3f7', 90)}, light=9 if on else None)
-    fb.add('tank', 0, .42, 0, w, h, .46, {'south': glass('#dff6ff', 60), 'north': solid('#2f6f9f'), 'east': glass('#dff6ff', 60), 'west': glass('#dff6ff', 60)})
-    fb.add('lid', 0, .42 + h, 0, w + .02, .04, .48, metal(BLACK, .2))
-    for i in range(3): fb.add(f'weed{i}', -w / 2 + .12 + i * .3, .48, -.1 + (i % 2) * .15, .06, .22 + i * .05, 0, {'south': leaves('#3fbf6a', None, .9), 'north': leaves('#3fbf6a', None, .9)})
-    fb.add('rock', w / 2 - .18, .48, .05, .14, .08, .12, solid('#8a8a95'))
+    """A wide living-room tank: walnut cabinet, crystal-clear glass, a reef scene inside.
+    The fish are separate models that swim around in it."""
+    fb = F(name); W = 2.86; D = .82; base = .5; H = .98; top = base + H
+    fb.add('stand', 0, 0, 0, W + .04, base, D + .04, {'*': plank(WALNUT), 'south': drawer_front(WALNUT, rows=1), 'up': plank(shade(WALNUT, .1))})
+    for sx in (-1, 0, 1): fb.add(f'knob{sx}', sx * .9, .2, D / 2 + .03, .08, .04, .02, metal(BRASS))
+    fb.add('back', 0, base, -D / 2 + .02, W - .04, H - .02, .02, {'south': reef_wall(), '*': solid('#0d4f8a')})
+    fb.add('sand', 0, base, 0, W - .06, .08, D - .06, {'*': pebbles(), 'south': solid('#e2c88a')})
+    fb.add('water', 0, base + .08, 0, W - .08, H - .2, D - .08, {'*': clear_glass('#6fd3ff', 46), 'up': clear_glass('#9fe6ff', 90)}, light=10 if on else None)
+    # reef props
+    fb.add('rock1', -1.0, base + .08, -.12, .4, .22, .3, solid('#7d8a99')); fb.add('rock1b', -1.06, base + .3, -.12, .24, .14, .2, solid('#8f9caa'))
+    fb.add('arch', .75, base + .08, -.1, .1, .3, .2, solid('#a69a8a')); fb.add('arch2', 1.15, base + .08, -.1, .1, .3, .2, solid('#a69a8a')); fb.add('arch3', .95, base + .38, -.1, .5, .1, .2, solid('#b8ab99'))
+    fb.add('chest', -.2, base + .08, -.18, .22, .14, .14, {'*': plank('#7a4a2a'), 'up': solid(GOLD)}, rot=('y', 18))
+    for i, (x, z, c, h) in enumerate([(-1.25, .1, '#ff6fa8', .26), (-.55, -.2, '#ff9b42', .2), (.35, .15, '#c86bff', .24), (1.25, .12, '#ff5f6d', .18), (.1, -.25, '#ffd23a', .16)]):
+        fb.add(f'coral{i}', x, base + .08, z, .12, h, .12, gem(c), light=4 if on else None)
+        fb.add(f'coralb{i}', x + .07, base + .08 + h * .5, z, .08, h * .6, .08, gem(shade(c, .15)))
+    for i, x in enumerate((-1.35, -.8, -.35, .5, 1.0, 1.32)):
+        hh = .45 + (i % 3) * .14
+        fb.add(f'kelp{i}', x, base + .08, -.25 + (i % 2) * .12, .14, hh, 0, {'south': leaves('#3fbf6a', None, .85), 'north': leaves('#2f9f5a', None, .85)}, rot=('y', 25 * (1 if i % 2 else -1)))
+    fb.add('bubbler', 1.2, base + .08, -.3, .06, .06, .06, metal(IRON))
+    # crystal-clear glass with a slim black frame
+    fb.add('glass', 0, base, 0, W, H, D, {'south': clear_glass(), 'east': clear_glass(), 'west': clear_glass(), 'north': clear_glass(), 'up': clear_glass('#e6f8ff', 0)})
+    for sx in (-1, 1):
+        for sz in (-1, 1): fb.add(f'post{sx}{sz}', sx * (W / 2 - .015), base, sz * (D / 2 - .015), .03, H, .03, metal(BLACK, .2))
+    for sz in (-1, 1): fb.add(f'rimz{sz}', 0, top - .03, sz * (D / 2 - .015), W, .03, .03, metal(BLACK, .2)); fb.add(f'botz{sz}', 0, base, sz * (D / 2 - .015), W, .03, .03, metal(BLACK, .2))
+    fb.add('lid', 0, top, -.1, W + .02, .04, D * .55, metal(BLACK, .2))
+    fb.add('lamp', 0, top - .01, -.1, W * .8, .02, .1, glow('#e8fbff'), light=15 if on else None, shade=False)
     return fb
-def fish_model(name, c):
-    fb = F(name); fb.add('body', 0, 0, 0, .14, .09, .05, cushion(c, tuft=False)); fb.add('tail', -.09, .0, 0, .05, .09, .02, solid(shade(c, -.15)))
-    fb.add('eye', .05, .045, .026, .02, .02, .004, solid(BLACK)); return fb
+def fish_model(name, c, stripe=None, fin=None):
+    fb = F(name); fin = fin or shade(c, -.2); stripe = stripe or WHITE
+    def side(f: Face):
+        for y in range(f.h):
+            for x in range(f.w):
+                f.set(x, y, shade(c, .12 - .25 * y / max(1, f.h)))
+        sx = f.w // 3
+        for y in range(f.h): f.set(sx, y, stripe); f.set(min(f.w - 1, sx + 1), y, stripe)
+    body = {'*': side, 'up': solid(shade(c, .15)), 'down': solid(shade(c, -.2))}
+    fb.add('body', 0, 0, 0, .16, .1, .06, body)
+    fb.add('nose', .095, .02, 0, .03, .06, .045, solid(shade(c, .05)))
+    fb.add('tail', -.11, -.01, 0, .06, .12, .015, solid(fin))
+    fb.add('dorsal', -.01, .1, 0, .07, .035, .012, solid(fin))
+    for sz in (-1, 1): fb.add(f'eye{sz}', .06, .05, sz * .031, .022, .022, .004, {'*': solid(BLACK), 'south' if sz > 0 else 'north': lambda f: (f.fill(BLACK), f.set(0, 0, WHITE))})
+    return fb
 def piano(name):
     fb = F(name)
     fb.add('body', 0, .26, -.2, .96, .7, .5, {'*': wood('#8a1f3a'), 'south': wood('#a52a4a')})
@@ -787,8 +855,10 @@ def toy_boat(name):
     return fb
 def toy_duck(name):
     fb = F(name)
-    fb.add('body', 0, 0, 0, .42, .2, .3, cushion('#ffd23a', tuft=False)); fb.add('head', .12, .18, 0, .2, .2, .2, {'*': cushion('#ffd23a', tuft=False), 'south': plush_face('#ffd23a')})
-    fb.add('beak', .25, .24, 0, .1, .05, .1, solid('#ff8a1a')); fb.add('tail', -.22, .14, 0, .08, .1, .14, cushion('#ffd23a', tuft=False))
+    fb.add('body', 0, 0, 0, .3, .2, .42, cushion('#ffd23a', tuft=False)); fb.add('head', 0, .18, .1, .22, .22, .2, {'*': cushion('#ffd23a', tuft=False), 'south': plush_face('#ffd23a')})
+    fb.add('beak', 0, .21, .23, .1, .05, .07, solid('#ff8a1a'))
+    fb.add('tail', 0, .14, -.22, .14, .1, .08, cushion('#ffd23a', tuft=False), rot=('x', -20, (0, .14, -.22)))
+    for sx in (-1, 1): fb.add(f'wing{sx}', sx * .16, .05, -.02, .03, .1, .2, cushion('#f2c21f', tuft=False))
     return fb
 def toy_rocket(name):
     fb = F(name)
@@ -844,7 +914,7 @@ def bedtime(name):
     return fb
 
 # ------------------------------------------------------------------ build
-WIDE = {84, 87, 88, 89}
+WIDE = {7, 84, 87, 88, 89}
 RUGS = {2, 60, 61, 62, 63, 64, 65, 66, 67, 85, 86, 111, 112, 113}
 SWITCHABLE = {5, 8, 89, 90, 91, 118, 119, 120, 121, 125, 126, 127} | set(range(44, 52))
 PLANTS = {3} | set(range(52, 60))
@@ -895,9 +965,9 @@ def build(out: Path):
             mp = out / 'assets/petcraft/models/item' / f'{m.name}.json'
             j = json.loads(mp.read_text()); j['display'] = disp; mp.write_text(json.dumps(j, separators=(',', ':')))
     # aquarium fish
-    fish = ['#ff9b42', '#4fd1e8', '#ffd23a', '#9fd8ff', '#3b6fb6', '#e2405e', '#d56bff', '#f6f6f6']
+    fish = [('#ff8a1f', WHITE), ('#2fd6f0', '#1b3f9a'), ('#ffd23a', '#2a2a33'), ('#ff5fa8', WHITE), ('#3b6fff', '#ffd23a'), ('#e2405e', WHITE), ('#b46bff', '#ffd6ff'), ('#7dff6a', '#1f7a3a')]
     ms = []
-    for k, c in enumerate(fish):
-        m = fish_model(f'furn_fish_{k}', c).model(); m.name = f'furn_fish_{k}'; ms.append(m)
+    for k, (c, st_) in enumerate(fish):
+        m = fish_model(f'furn_fish_{k}', c, st_).model(); m.name = f'furn_fish_{k}'; ms.append(m)
     export(ms, 'furn_fish', out)
     write_item(out, 'furn_fish', select(0, [(str(k), m_ref(f'furn_fish_{k}')) for k in range(8)], m_ref('furn_fish_0')))

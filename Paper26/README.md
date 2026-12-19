@@ -1,4 +1,12 @@
-# PetCraft 4.6.0 for Paper 26.3
+# PetCraft 4.7.0 for Paper 26.3
+
+## What's new in 4.7.0
+- **Dance floor**: a full band that never stops (kick, snare, hats, pumping bass, lead, sparkly arps), a new song every half minute or when someone taps the mixer, and a floor that recolors on every beat in rings, pinwheels, spirals, checkers, sparkles and waves, with flashing lamp tiles, speaker lights, lasers, a mirror ball and firework drops.
+- **Aquarium**: one wide 3-block tank with crystal-clear glass, a reef inside (coral, kelp, rocks, an arch and a treasure chest) and seven colorful fish that swim their own lanes and turn around. Click it to feed them. The small display tank is gone.
+- **Maple's Shop**: Maple now shows only pieces you can still buy. Her counter moved to the back with mannequins on corner plinths, and anything standing where a wheel opens is hidden until it closes.
+- Furniture snaps into corners and against walls; aiming at the wall picks the floor tile in front of it.
+- Plushies and toys sit on sofa cushions (any cushion on the long sofa).
+- The rubber duck faces forward.
 
 ## What's new in 4.6.0
 - **Everything is a wheel**: the wardrobe is now a wheel with your animal turning in the hub and every piece shown on a tiny copy of your animal; Friends, people, open houses and invites are wheels too. F goes back, sneak closes. The highlight now lights the side you look at, wheels pull in front of walls, and their text shows through blocks.

@@ -90,7 +90,9 @@ final class Makeover {
     // 7. North-east: Maple's Wardrobe. A cherry counter, nothing stacked on the floor.
     for(int x=4;x<=9;x++)for(int z=-7;z<=-2;z++)for(int y=0;y<=7;y++)if(Math.hypot(x,z)<trunk(y)-2.5)b(x,y,z,AIR);
     for(int x=5;x<=8;x++)for(int z=-6;z<=-2;z++)for(int y=0;y<=7;y++)b(x,y,z,AIR);   // the old boutique footprint
-    for(int x=5;x<=8;x++)b(x,0,-3,x==5||x==8?CHISELED_QUARTZ_BLOCK:STRIPPED_CHERRY_WOOD);
+    // Maple's counter at the back, two display plinths in the corners, an open aisle in front.
+    for(int x=5;x<=7;x++)b(x,0,-5,x==6?STRIPPED_CHERRY_WOOD:CHISELED_QUARTZ_BLOCK);
+    for(int x:new int[]{4,8})if(Math.hypot(x,-6)<trunk(0)-2.5){b(x,0,-6,QUARTZ_PILLAR);}
     // 8. North-west: reading nook. The middle shelf (-6,2,-5) is the secret Sanctuary book.
     for(int x=-9;x<=-4;x++)for(int z=-4;z<=-1;z++)for(int y=0;y<=4;y++)b(x,y,z,AIR);
     for(int x=-8;x<=-5;x++){for(int y=0;y<=3;y++)b(x,y,-5,y==3?CHERRY_SLAB:BOOKSHELF);}
@@ -140,10 +142,10 @@ final class Makeover {
     prop(-8,0,-2,35,"furn_15","on",1);prop(-5,0,-2,-35,"furn_18","on",1);
     prop(-6.5,0,-1,0,"furn_116","on",1);prop(-9,0,-4,0,"furn_50","on",1);
     // Maple's Wardrobe: vanity, drawers and a rug
-    prop(6.5,0,-4.5,0,"furn_65","on",4);
-    prop(8,0,-6,0,"furn_35","on",1);prop(5,0,-6,0,"furn_41","on",1);
-    mannequin(6.2,1,-2.6,"cat","0,stand,90,91,,10,41");
-    mannequin(7.4,1,-2.6,"fox","0,stand,85,,101,,108");
+    prop(6,0,-3.5,0,"furn_65","on",4);
+    prop(8,0,-3,-90,"furn_35","on",1);prop(4.6,0,-3,90,"furn_41","on",1);
+    mannequin(4.5,1,-5.5,"cat","0,stand,90,91,,10,41");
+    mannequin(8.5,1,-5.5,"fox","0,stand,85,,101,,108");
     // Daily Bunny: medallion rug and two bonsai
     prop(-6,0,4,0,"furn_62","on",4);
     prop(-8,0,6,45,"furn_117","on",1);prop(-4,0,6,-45,"furn_117","on",1);
@@ -155,7 +157,7 @@ final class Makeover {
     prop(-3,0,-4,30,"furn_97","on",1);prop(3,0,-4,-30,"furn_99","on",1);
     prop(-10,0,0,90,"furn_57","on",1);prop(10,0,0,-90,"furn_56","on",1);
     // Entrance hall: aquarium and piano by the walls
-    prop(-9,0,9,90,"furn_7","on",1);prop(9,0,8,-90,"furn_9","on",1);
+    prop(-8,0,8,90,"furn_7","on",1);prop(9,0,8,-90,"furn_9","on",1);
  }
  /** Soft steam curling up from the tea table's two mugs and the teapot. */
  void steam(Player p,Location base,float yaw){

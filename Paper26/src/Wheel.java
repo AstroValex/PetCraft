@@ -21,6 +21,7 @@ final class Wheel {
     final List<Display> parts=new ArrayList<>();
     final List<ItemDisplay> icons=new ArrayList<>();
     final List<TextDisplay> labels=new ArrayList<>();
+    final List<Entity> hidden=new ArrayList<>();
     List<Option> options;Location center,hold;Vector dir,right,up;TextDisplay title,info;ItemDisplay ring,slice,doll;
     int hover=-2,opened,confirm=-1;boolean sub;String heading;double k=1;float spin;Runnable back;
  }
@@ -149,7 +150,8 @@ final class Wheel {
  void open(Player p,List<Option> options,String heading,boolean sub,String sideTitle,List<Reward> rewards,Runnable back,boolean doll){
     Hop.Run r=h.users.get(p);
     State old=r.wheel;
-    if(old!=null)clear(p,r);
+    List<Entity> keep=old==null?List.of():new ArrayList<>(old.hidden);
+    if(old!=null){old.hidden.clear();clear(p,r);}
     State s=new State();s.options=options;s.heading=heading;s.sub=sub;s.opened=h.t;s.back=back;r.wheel=s;
     Location eye=p.getEyeLocation();
     if(old!=null){s.center=old.center;s.dir=old.dir;s.right=old.right;s.up=old.up;s.k=old.k;s.hold=old.hold;s.spin=old.spin;}
@@ -171,6 +173,8 @@ final class Wheel {
         s.right=s.dir.clone().crossProduct(new Vector(0,1,0)).normalize();
         s.up=s.right.clone().crossProduct(s.dir).normalize();
     }
+    s.hidden.addAll(keep);
+    if(old==null)declutter(p,s);
     float ring=(float)(RING*s.k);double rad=RADIUS*s.k;
     s.ring=icon(p,s,at(s,0,0,.08),"wheel_ring",null,ring);
     int n=options.size(),slices=Math.max(3,Math.min(10,n));
@@ -340,8 +344,29 @@ final class Wheel {
     else if(s.sub)open(p,main(p),"§6§lWhere to?",false);
     else close(p);
  }
+ /** Props, mannequins and shopkeepers standing where the wheel opens are hidden from you until it closes,
+  *  so nothing ever pokes through the slices or the labels. */
+ void declutter(Player p,State s){
+    double reach=(RING*s.k)/2+.45;
+    Vector eye=p.getEyeLocation().toVector();
+    for(Entity e:p.getWorld().getNearbyEntities(s.center,reach+1.2,reach+1.4,reach+1.2)){
+        if(e==p||e instanceof Player||!p.canSee(e)||p.getPassengers().contains(e))continue;
+        Vector at=e.getLocation().toVector().add(new Vector(0,e.getHeight()/2,0));
+        Vector rel=at.clone().subtract(s.center.toVector());
+        double along=rel.dot(s.dir);
+        double side=rel.clone().subtract(s.dir.clone().multiply(along)).length();
+        // in the wheel's disc, or between your eyes and the wheel
+        boolean inDisc=Math.abs(along)<.9&&side<reach+.4;
+        double toEye=at.clone().subtract(eye).dot(s.dir);
+        boolean between=toEye>0&&toEye<s.center.toVector().subtract(eye).length()&&side<reach;
+        if(!inDisc&&!between)continue;
+        p.hideEntity(h,e);s.hidden.add(e);
+    }
+ }
  void clear(Player p,Hop.Run r){
     if(r.wheel==null)return;
+    for(Entity e:r.wheel.hidden)if(e.isValid())p.showEntity(h,e);
+    r.wheel.hidden.clear();
     for(Display d:r.wheel.parts)if(d!=null)d.remove();
     r.wheel=null;
  }
