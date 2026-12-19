@@ -210,8 +210,14 @@ final class Caves {
     }
  }
  static int chestY(Room r){return r.floor+1;}
+ /** Make sure there is solid floor under a spot, so nothing in a cavern ever floats. */
+ static void prop(Wilds.Paint p,int x,int f,int z){
+    if(!inside(p,x,z))return;
+    for(int y=f;y>f-6;y--){Material m=p.at(x,y,z);if(m!=AIR&&m!=WATER&&m!=CAVE_AIR&&m!=LIGHT)break;p.set(x,y,z,TUFF);}
+ }
  static void feature(Wilds.Paint p,Room r){
     int k=Wilds.area(r.x,r.z),x=r.x,z=r.z,f=r.floor;
+    for(int u=-5;u<=5;u++)for(int v=-5;v<=5;v++)prop(p,x+u,f,z+v);
     switch(r.feature){
         case 0,4 -> {   // treasure hollow / lost ruins: a chest on an old plinth
             for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++)p.set(x+dx,f,z+dz,dx==0&&dz==0?CHISELED_STONE_BRICKS:MOSSY_STONE_BRICKS);
@@ -284,8 +290,10 @@ final class Caves {
     for(Room r:camps()){
         if(Math.abs(r.x-l.getX())>40||Math.abs(r.z-l.getZ())>40)continue;
         LivingEntity e=keepers.get(r.id);if(e!=null&&e.isValid())continue;
-        Location at=new Location(h.w,r.x-.5,r.floor+1,r.z+1.5);
-        if(!at.getBlock().isPassable())continue;
+        Location at=null;
+        for(int y=r.floor+3;y>=r.floor-3;y--){Block b=h.w.getBlockAt(r.x-1,y,r.z+1);
+            if(b.isPassable()&&b.getRelative(0,1,0).isPassable()&&!b.getRelative(0,-1,0).isPassable()){at=b.getLocation().add(.5,0,.5);break;}}
+        if(at==null)continue;
         int kind=r.seed%CRITTERS.length;
         LivingEntity a=switch(kind){
             case 0->h.actor(at,Fox.class,.9);case 1,5->h.actor(at,Rabbit.class,1.2);case 2->h.actor(at,Axolotl.class,1.1);

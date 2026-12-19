@@ -176,9 +176,14 @@ final class Wilds extends ChunkGenerator {
         double gap=shore(x,z);
         if(gap<0){
             if(gap>=-8&&falls(x,z)){
-                int foot=10+n%12;
+                int foot=14+(int)Math.round(noise(x,z,10)*3);          // an even, gently rippled bottom edge
                 data.setRegion(i,foot,j,i+1,104,j+1,WATER);
                 if(n%9==0)data.setBlock(i,foot-1,j,SEA_LANTERN);
+            }else if(gap>=-8&&radial(x,z)>=259&&channel(x,z)<8.5&&gap>-5){
+                // mossy rock flanks hug the falls so there is never a slit of sky between water and cliff
+                int top=100,low=60+(int)Math.round(noise(x,z,7)*4-gap*2);
+                data.setRegion(i,low,j,i+1,top+1,j+1,n%3==0?MOSSY_COBBLESTONE:n%3==1?DARK_PRISMARINE:TUFF);
+                if(n%13==0)data.setBlock(i,low+n%20,j,SEA_LANTERN);
             }
             continue;
         }
@@ -439,6 +444,9 @@ final class Wilds extends ChunkGenerator {
         int r=Math.max(0,(h-j)/4);
         p.disc(x,y+1+j,z,r,j%5==2?BLUE_ICE:PACKED_ICE);
     }
+    // root the spike: fill under its wide base down to the slope so nothing hangs in the air
+    int r0=Math.max(0,h/4);
+    for(int u=-r0;u<=r0;u++)for(int v=-r0;v<=r0;v++)if(u*u+v*v<=r0*r0+r0)for(int yy=y;yy>height(x+u,z+v);yy--)p.set(x+u,yy,z+v,PACKED_ICE);
     p.set(x,y+h+1,z,BLUE_ICE);
  }
  /** Moonfall: a spiralling warped trunk under a pale, moonlit canopy with hanging moss and lantern moons. */
