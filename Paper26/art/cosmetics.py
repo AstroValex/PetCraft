@@ -749,6 +749,7 @@ def _cat():
     add(110, 'Polka bowtie', 4, lambda f, fl: collar(f, 'w110', '#ff9ac4', bow='#ff6fae'))
     return C
 CATALOG = _cat()
-# Trails (slot 5) keep their particle code in the plugin; they have no model.
+# Trails (slot 5) keep their particle code in the plugin; only menu icons are generated.
 TRAILS = {11: 'Petal trail', 12: 'Soul trail', 15: 'Spore trail', 18: 'Stardust trail', 44: 'Honey sparks', 45: 'Sea mist', 46: 'Moon dust',
           47: 'Northern lights', 55: 'Melody trail', 56: 'Halo mist', 58: 'Runes of Ink', 59: 'Mirage trail'}
+

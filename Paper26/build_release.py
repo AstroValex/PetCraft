@@ -11,8 +11,8 @@ import argparse, hashlib, json, os, re, shutil, subprocess, sys, tempfile, urlli
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-VERSION = '4.7.1'
-COUNTER = 471
+VERSION = '4.7.2'
+COUNTER = 472
 PACK = 'Grove-26-402.zip'
 
 def hashfile(path, alg='sha256'): return hashlib.new(alg, Path(path).read_bytes()).hexdigest()
@@ -84,4 +84,5 @@ def main():
         print(manifest.strip())
 
 if __name__ == '__main__': main()
+
 

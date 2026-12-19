@@ -3,11 +3,9 @@ import java.math.BigInteger;
 import java.util.*;
 import org.bukkit.*;
 import org.bukkit.entity.*;
-import org.bukkit.inventory.ItemStack;
 import static org.bukkit.Material.*;
 
-/** The wardrobe wheel. Your own animal turns in the hub; each piece around it is shown on a tiny
- *  copy of your animal, so you see exactly how it looks. Look to try on, click to wear or buy,
+/** The wardrobe wheel. Your own animal turns in the hub; each piece around it is shown on its own. Look to try on, click to wear or buy,
  *  F to go back to the categories, sneak to close. */
 final class Closet {
  final Hop h;
@@ -54,9 +52,8 @@ final class Closet {
     List<Wheel.Option> o=new ArrayList<>();
     for(int j=page*PER_PAGE;j<Math.min(list.size(),(page+1)*PER_PAGE);j++){
         int n=list.get(j);boolean mine=own(p,r,n),on=wear.testBit(n);
-        ItemStack look=Hop.category[n]==5?new ItemStack(Hop.icons[n]):h.avatarStack(p,r,Hop.toggle(BigInteger.ZERO,n),"stand");
         int pg=page;
-        o.add(new Wheel.Option(Hop.styles[n],tag(p,r,n,mine,on)+" §7• "+Plaza.rarity(n),"icon_"+n,Hop.icons[n],()->pick(p,r,tab,pg,n),look,true,n));
+        o.add(new Wheel.Option(Hop.styles[n],tag(p,r,n,mine,on)+" §7• "+Plaza.rarity(n),"icon_"+n,Hop.icons[n],()->pick(p,r,tab,pg,n),null,true,n));
     }
     if(o.isEmpty())o.add(new Wheel.Option("All yours!","Nothing left to buy here","icon_79",EMERALD,()->categories(p,r),null,true,-1));
     if(pages>1){int next=page+1;
@@ -114,3 +111,4 @@ final class Closet {
  boolean click(Player p){return false;}
  void clear(Hop.Run r){}
 }
+

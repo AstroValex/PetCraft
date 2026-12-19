@@ -11,12 +11,12 @@ X0, Z0, FOOT = 8.0, 8.0, 8.0
 
 # --------------------------------------------------------------------- palettes
 PALETTES = {
-    'rabbit': [  # Brown, White, Black, Gold, Salt and pepper
+    'rabbit': [  # Brown, White, Black, Gold, Soft gray
         dict(fur='#a8744a', belly='#f1e2c8', inner='#f2a7a7', dark='#6b4529', eye='#2a1c16', nose='#e7848f', spots=None),
         dict(fur='#f4efe6', belly='#ffffff', inner='#f6b3bc', dark='#c9bfb2', eye='#cf4a62', nose='#f08a9b', spots=None),
         dict(fur='#3a3437', belly='#6b6266', inner='#e898a4', dark='#1f1b1d', eye='#e3b04b', nose='#d77b8b', spots=None),
         dict(fur='#e4b05c', belly='#fbecc8', inner='#f6a59d', dark='#b07b2e', eye='#3b2414', nose='#e98f8a', spots=None),
-        dict(fur='#9c968f', belly='#e6e1da', inner='#eaa1a8', dark='#5a5550', eye='#1f1d1c', nose='#dc8a95', spots='#57524e'),
+        dict(fur='#b2ada8', belly='#f0eae4', inner='#efa9b4', dark='#645d59', eye='#282422', nose='#e094a1', spots=None),
     ],
     'cat': [  # Tabby, Red, Siamese, Calico, White, All black
         dict(fur='#9a8a72', belly='#ece2cf', inner='#e7a3a3', dark='#4d4134', eye='#7fbf3d', nose='#d9898e', stripes='#5b4d3c'),
@@ -234,7 +234,10 @@ def _sit_drop(pose, amount):
 # ------------------------------------------------------------ rabbit
 def rabbit(ci, pose):
     p = PALETTES['rabbit'][ci]
-    furp = layered(fur(p['fur'], belly=p['belly']), speckle(p['spots'], .2)) if p.get('spots') else fur(p['fur'], belly=p['belly'])
+    # Smooth plush fur, without random dark spots or strand marks.
+    def soft(c, belly=None):
+        return fur(c, belly=belly, noise=.009, top=.07, bottom=-.10, edge=-.035, streak=False)
+    furp = soft(p['fur'], p['belly'])
     drop = _sit_drop(pose, 1.2)
     by = FOOT + 2.2 + drop
     body = box('body', (X0, by, Z0 + .8), (6.2, 5.0, 6.6), {'*': furp, 'north': layered(furp, tipped(p['belly'], .55))})
@@ -245,18 +248,18 @@ def rabbit(ci, pose):
     for s in (-1, 1):
         ex = X0 + s * 1.7
         e = box(f'ear_{"l" if s < 0 else "r"}', (ex, head.to[1] - .6, Z0 - 1.6), (1.8, 6.4, 1.1),
-                {'*': fur(p['fur']), 'north': layered(fur(p['fur']), inner_ear(p['inner'])), 'up': fur(p['fur'])},
+                {'*': soft(p['fur']), 'north': layered(soft(p['fur']), inner_ear(p['inner'])), 'up': soft(p['fur'])},
                 rot=('x', ang, (ex, head.to[1] - .6, Z0 - 1.6)))
         ears.append(e)
-    tail = box('tail', (X0, by + 2.6, body.to[2] - .4), (2.8, 2.8, 2.4), fur(p['belly'], streak=False, noise=.03))
+    tail = box('tail', (X0, by + 2.6, body.to[2] - .4), (2.8, 2.8, 2.4), soft(p['belly']))
     a = leg_angles(pose)
     hop = pose in ('jump',)
     legs = []
     for s, k in ((-1, 'fl'), (1, 'fr')):
-        legs += _leg('leg_' + k, X0 + s * 1.7, Z0 - 1.7, 1.5, 1.5, 2.2 + drop * .3 + (.2 if hop else 0), fur(p['fur'], belly=p['belly']), a[k] * .8, by + .1)
+        legs += _leg('leg_' + k, X0 + s * 1.7, Z0 - 1.7, 1.5, 1.5, 2.2 + drop * .3 + (.2 if hop else 0), soft(p['fur'], p['belly']), a[k] * .8, by + .1)
     for s, k in ((-1, 'bl'), (1, 'br')):
-        legs += _leg('leg_' + k, X0 + s * 2.2, Z0 + 2.6, 1.9, 2.0, 2.2 + drop * .3, fur(p['fur']), a[k] * .7, by + .6,
-                     foot=(1.0, 3.6, fur(p['belly'], streak=False)))
+        legs += _leg('leg_' + k, X0 + s * 2.2, Z0 + 2.6, 1.9, 2.0, 2.2 + drop * .3, soft(p['fur']), a[k] * .7, by + .6,
+                     foot=(1.0, 3.6, soft(p['belly'])))
     bs = [body, head, *ears, tail, *legs]
     return Rig('rabbit', bs, _anchors(head, body, dict(ears=[(e.frm, e.to) for e in ears], hat_lift=0, tall_ears=True)))
 
@@ -566,3 +569,4 @@ def chicken(ci, pose):
 
 SPECIES = ('rabbit', 'cat', 'fox', 'wolf', 'frog', 'pig', 'chicken')
 def colors(kind): return len(PALETTES[kind])
+

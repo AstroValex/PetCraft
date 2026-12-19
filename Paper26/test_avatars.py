@@ -48,11 +48,21 @@ for species, n in zip('rabbit cat fox wolf frog pig chicken'.split(), [5, 6, 2, 
         assert layer['property'] == 'minecraft:custom_model_data' and layer['index'] == 2 + j
         assert {c['when'] for c in layer['cases']} == {str(i) for i, g in enumerate(groups) if g == j}, (species, j)
         for ref in resolve(layer): check_model(ref); total += 1
-icons = [i for i, g in enumerate(groups) if g != 5]
-for i in icons: check_model('petcraft:item/icon_' + str(i))
+# Every wardrobe entry, including particle-only trails, must resolve to a standalone icon.
+icons = list(range(len(groups)))
+for i in icons:
+    item = json.loads(z.read(f'assets/petcraft/items/icon_{i}.json'))['model']
+    assert item == {'type':'minecraft:model','model':f'petcraft:item/icon_{i}'}, i
+    check_model(item['model'])
+closet = Path('src/Closet.java').read_text()
+assert 'avatarStack(' not in closet
+assert '"icon_"+n' in closet and 'TAB_ICON={0,93,98,105,109,11}' in closet
+assert 'Soft gray' in h and 'Salt and pepper' not in h
+
 furniture = h.count('"', h.index('static final String[] furniture='), h.index('};', h.index('static final String[] furniture='))) // 2
 for i in range(furniture):
     item = json.loads(z.read(f'assets/petcraft/items/furn_{i}.json'))['model']
     for ref in resolve(item): check_model(ref)
 assert 'assets/petcraft/textures/item/tv_show.png.mcmeta' in names
 print(f'Seven animals, 31 colours, 7 poses, {total} fitted wardrobe models, {len(icons)} icons and {furniture} furniture pieces passed')
+

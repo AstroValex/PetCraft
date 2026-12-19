@@ -193,7 +193,7 @@ final class Wheel {
     for(int i=0;i<n;i++){
         Option o=options.get(i);
         double a=2*Math.PI*i/n,x=Math.sin(a)*rad,y=Math.cos(a)*rad;
-        ItemDisplay icon=o.stack()!=null?mini(p,s,at(s,x,y+.05*s.k,-.1),o.stack()):icon(p,s,at(s,x,y+.07*s.k,-.1),o.model(),o.icon(),(float)(.38*s.k));
+        ItemDisplay icon=o.stack()!=null?mini(p,s,at(s,x,y+.05*s.k,-.1),o.stack()):icon(p,s,at(s,x,y+.07*s.k,-.1),o.model(),o.icon(),(float)((o.style()>=0?.45:.38)*s.k));
         s.icons.add(icon);
         TextDisplay label=text(p,s,at(s,x,y-.25*s.k,-.12),"§f"+o.label(),.27f);
         label.setBackgroundColor(Color.fromARGB(190,14,16,30));
@@ -230,7 +230,7 @@ final class Wheel {
     d.setBrightness(new Display.Brightness(15,15));d.setViewRange(.3f);
     p.showEntity(h,d);s.parts.add(d);return d;
  }
- /** A tiny copy of an animal, turned a little so you see its shape: used for wardrobe pieces and friends. */
+ /** A tiny copy of an animal, turned a little so you see its shape: used for friends. */
  ItemDisplay mini(Player p,State s,Location at,ItemStack stack){
     if(stack.getType()!=PAPER)return icon(p,s,at,null,stack.getType(),(float)(.38*s.k));
     ItemDisplay d=h.w.spawn(at,ItemDisplay.class,e->{e.setVisibleByDefault(false);e.setPersistent(false);});
@@ -274,7 +274,7 @@ final class Wheel {
         ItemDisplay d=s.icons.get(j);
         if(d!=null){
             var tr=d.getTransformation();boolean mini=s.options.get(j).stack()!=null&&s.options.get(j).stack().getType()==PAPER;
-            float base=(float)((mini?.5:.38)*s.k);tr.getScale().set(j==i?base*1.4f:base);
+            float base=(float)((mini?.5:s.options.get(j).style()>=0?.45:.38)*s.k);tr.getScale().set(j==i?base*(s.options.get(j).style()>=0?1.18f:1.4f):base);
             d.setInterpolationDelay(0);d.setInterpolationDuration(3);d.setTransformation(tr);
         }
         TextDisplay label=s.labels.get(j);
@@ -313,10 +313,9 @@ final class Wheel {
         var tr=s.doll.getTransformation();
         tr.getLeftRotation().rotationY((float)Math.toRadians(-yaw));tr.getRightRotation().rotationY((float)Math.PI);tr.getScale().set((float)(.95*s.k));
         s.doll.setInterpolationDelay(0);s.doll.setTransformation(tr);
-        // trails swirl around the doll: the one you look at, or the one you wear
+        // Keep the outfit readable. Preview trail particles only when looking at a trail.
         int look=s.hover>=0?s.options.get(s.hover).style():-1,trail=look>=0&&Hop.category[look]==5?look:-1;
-        if(trail<0)for(int k=0;k<Hop.styles.length;k++)if(Hop.category[k]==5&&h.worn(p).testBit(k)){trail=k;break;}
-        if(trail>=0&&h.t%2==0)for(int k=0;k<3;k++){
+        if(trail>=0&&h.t%5==0)for(int k=0;k<2;k++){
             double a=h.t*.15+k*2.094;
             Location q=s.doll.getLocation().add(s.right.clone().multiply(Math.cos(a)*.42*s.k)).add(s.dir.clone().multiply(Math.sin(a)*.2)).add(0,(.2+.25*Math.sin(h.t*.1+k))*s.k,0);
             p.spawnParticle(Hop.trailFx(trail),q,1,.01,.01,.01,trail==55?1:0);
@@ -375,3 +374,4 @@ final class Wheel {
     clear(p,r);p.playSound(p.getLocation(),Sound.UI_TOAST_OUT,.5f,1.6f);
  }
 }
+

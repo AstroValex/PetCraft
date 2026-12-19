@@ -441,7 +441,7 @@ public class Hop extends JavaPlugin implements Listener {
  static String[] colorsFor(String kind){
     return switch(kind){
       case "FROG" -> new String[]{"Temperate","Warm","Cold"};
-      case "RABBIT" -> new String[]{"Brown","White","Black","Gold","Salt and pepper"};
+      case "RABBIT" -> new String[]{"Brown","White","Black","Gold","Soft gray"};
       case "FOX" -> new String[]{"Red","Snow"};
       case "WOLF" -> new String[]{"Pale","Snowy","Black","Rusty","Ashen"};
       case "CAT" -> new String[]{"Tabby","Red","Siamese","Calico","White","All black"};
@@ -2060,5 +2060,6 @@ public class Hop extends JavaPlugin implements Listener {
     new Giants(this).start();
  }
 }
+
 
 
