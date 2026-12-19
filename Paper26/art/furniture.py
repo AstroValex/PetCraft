@@ -317,6 +317,30 @@ def table(name, top_c, leg_c, h=.68, w=.96, d=.96, round_=False, decor=None, clo
     for item in decor or []: item(fb, h)
     return fb
 
+def tea_table(name):
+    """A round walnut tea table: rounded top (no star), lace cloth, pedestal on four feet,
+    two mugs on saucers, a teapot and a plate of cookies. Steam is added in game."""
+    fb = F(name); h = .58; WAL = '#6b4a2e'; LACE = '#f7f1e6'
+    fb.add('foot_x', 0, 0, 0, .7, .05, .1, wood(WAL)); fb.add('foot_z', 0, 0, 0, .1, .05, .7, wood(WAL))
+    fb.add('stem', 0, .05, 0, .1, h - .11, .1, wood('#5a3d25'))
+    fb.add('collar', 0, h - .14, 0, .22, .06, .22, wood(WAL))
+    for nm, w, d in (('top_a', .9, .62), ('top_b', .62, .9), ('top_c', .8, .8)):
+        fb.add(nm, 0, h - .06, 0, w, .06, d, plank(WAL))
+    for nm, w, d in (('lace_a', .7, .48), ('lace_b', .48, .7), ('lace_c', .62, .62)):
+        fb.add(nm, 0, h, 0, w, .01, d, fabric(LACE, stripe=('#e8dcc8', 4)))
+    for i, (x, z, c) in enumerate(((-.2, .12, WHITE), (.2, -.1, '#9fd3c7'))):
+        fb.add(f'saucer{i}', x, h + .01, z, .16, .015, .16, ceramic(WHITE))
+        fb.add(f'mug{i}', x, h + .025, z, .1, .11, .1, ceramic(c))
+        fb.add(f'handle{i}', x + .065, h + .05, z, .03, .06, .02, ceramic(c))
+        fb.add(f'tea{i}', x, h + .13, z, .08, .004, .08, solid('#7a4a26'))
+    fb.add('pot', .02, h + .01, .22, .14, .11, .13, ceramic('#e9b8c2'))
+    fb.add('lid', .02, h + .12, .22, .08, .025, .08, ceramic('#e9b8c2')); fb.add('knob', .02, h + .145, .22, .03, .03, .03, metal(BRASS))
+    fb.add('spout', .11, h + .05, .22, .07, .025, .025, ceramic('#e9b8c2'), rot=('z', 30))
+    fb.add('plate', -.05, h + .01, -.22, .2, .015, .2, ceramic(WHITE))
+    for i, (x, z) in enumerate(((-.09, -.24), (-.01, -.19), (-.03, -.27))):
+        fb.add(f'cookie{i}', x, h + .025, z, .07, .02, .07, solid('#c98b4a'))
+    return fb
+
 # small table-top props
 def p_cup(x=0, z=0, c=WHITE):
     def f(fb, h): fb.add('cup', x, h, z, .1, .1, .1, ceramic(c)); fb.add('tea', x, h + .095, z, .08, .006, .08, solid('#8a5a33'))
@@ -567,7 +591,7 @@ def catalog(state='on'):
     C[1] = cabinet('furn_1', OAK, 'bookcase', 1.58)
     C[2] = rug('furn_2', 'waves', '#2f7fc1', '#8fd3ff', '#1f4f80')
     C[3] = planter('furn_3', '#c96a4a', '#6fbf4a', '#ff8fb5', 'bush', st)
-    C[4] = table('furn_4', CHERRY, CHERRY, h=.54, round_=True, decor=[p_cup(-.1, .05), p_cup(.12, -.06, ROSE)])
+    C[4] = tea_table('furn_4')
     C[5] = light_piece('furn_5', 'lantern', '#c6ff6a', BRASS, on)
     C[6] = bed('furn_6', BIRCH, WHITE, '#bfe6ff')
     C[7] = aquarium('furn_7', on)

@@ -24,7 +24,7 @@ final class Wonders {
         boolean near=false;for(int[] s:Wilds.sites)if(Wilds.dist(x,z,s[0],s[1])<38)near=true;
         if(near)continue;
         int y=Wilds.height(x,z);if(y<=Wilds.SEA+1)continue;
-        int kind=roll<.16?ISLET:roll<.30?BOUNCE:roll<.54?SPECIAL:RAINBOW;
+        int kind=roll<.18?ISLET:roll<.34?BOUNCE:SPECIAL;
         out.add(new Wonder(out.size(),x,y,z,kind,Wilds.area(x,z),seed));
     }
     return out;
@@ -85,6 +85,8 @@ final class Wonders {
         p.set(x,y+1,z,OAK_FENCE);p.set(x,y+2,z,OAK_FENCE);p.set(x,y+3,z,LANTERN);}
  }
  // ------------------------------------------------------------------ biome specials
+ /** Fill from just under y down to the ground, so a build on a slope never floats. */
+ static void ground(Wilds.Paint p,int x,int z,int y,Material m){for(int yy=y-1;yy>Wilds.height(x,z);yy--)p.set(x,yy,z,m);}
  static void special(Wilds.Paint p,Wonder w){
     int x=w.x,y=w.y,z=w.z;
     switch(w.biome){
@@ -94,16 +96,18 @@ final class Wonders {
                 int bx=x+t,by=y+2+v,bz=z+u;
                 p.set(bx,by,bz,d>1.4?(Wilds.hash(bx,by+bz)%7==0?MOSS_BLOCK:OAK_WOOD):Math.abs(t)%4==1&&v==-1&&u==0?SHROOMLIGHT:AIR);
             }
+            for(int t=-6;t<=6;t++)for(int u=-1;u<=1;u++)ground(p,x+t,z+u,y+1,ROOTED_DIRT);
             for(int t=-6;t<=6;t+=3){p.set(x+t,y+1,z+1,BROWN_MUSHROOM);p.set(x+t,y+5,z,MOSS_CARPET);}
         }
         case 1 -> {  // a beehive tower dripping honey
             for(int k=1;k<=9;k++)for(int u=-1;u<=1;u++)for(int v=-1;v<=1;v++)p.set(x+u,y+k,z+v,k%3==0?HONEYCOMB_BLOCK:(u==0&&v==0?BEE_NEST:k%3==1?HONEY_BLOCK:BEEHIVE));
             p.set(x,y+10,z,OCHRE_FROGLIGHT);
-            for(int u=-3;u<=3;u++)for(int v=-3;v<=3;v++)if(u*u+v*v<=9&&u*u+v*v>2)p.set(x+u,y,z+v,(u+v)%2==0?SLIME_BLOCK:HONEY_BLOCK);
+            for(int u=-1;u<=1;u++)for(int v=-1;v<=1;v++)ground(p,x+u,z+v,y+1,HONEYCOMB_BLOCK);
+            for(int u=-3;u<=3;u++)for(int v=-3;v<=3;v++)if(u*u+v*v<=9&&u*u+v*v>2){int gy=Wilds.height(x+u,z+v);p.set(x+u,gy,z+v,(u+v)%2==0?SLIME_BLOCK:HONEY_BLOCK);}
         }
         case 2 -> {  // a giant bouncy mushroom with a launch pad at its foot
             int hgt=8+w.seed%4;
-            for(int k=1;k<=hgt;k++)p.set(x,y+k,z,MUSHROOM_STEM);
+            for(int k=1;k<=hgt;k++)p.set(x,y+k,z,MUSHROOM_STEM);ground(p,x,z,y+1,MUSHROOM_STEM);
             for(int u=-4;u<=4;u++)for(int v=-4;v<=4;v++){double d=Math.hypot(u,v);if(d>4.3)continue;
                 p.set(x+u,y+hgt+1,z+v,d>3.4?RED_MUSHROOM_BLOCK:SLIME_BLOCK);if(d>3.4)p.set(x+u,y+hgt,z+v,RED_MUSHROOM_BLOCK);}
             p.set(x,y+hgt,z+1,SHROOMLIGHT);p.set(x+1,y+hgt,z,SHROOMLIGHT);
@@ -115,7 +119,8 @@ final class Wonders {
         }
         case 4 -> {  // a glittering ice arch
             for(int k=0;k<=24;k++){double a=Math.PI*k/24;int u=x+(int)Math.round(Math.cos(a)*7),hy=y+(int)Math.round(Math.sin(a)*7);
-                p.set(u,hy,z,k%6==0?SEA_LANTERN:PACKED_ICE);p.set(u,hy,z+1,BLUE_ICE);}
+                p.set(u,hy,z,k%6==0?SEA_LANTERN:PACKED_ICE);p.set(u,hy,z+1,BLUE_ICE);
+                if(k==0||k==24){ground(p,u,z,hy,PACKED_ICE);ground(p,u,z+1,hy,BLUE_ICE);}}
         }
         case 5 -> {  // a moon ring floating above a launch pad
             for(int k=0;k<40;k++){double a=k*Math.PI/20;int u=x+(int)Math.round(Math.cos(a)*5),hy=y+12+(int)Math.round(Math.sin(a)*5);
@@ -124,8 +129,8 @@ final class Wonders {
         }
         default -> { // a giant lotus with a bouncy heart
             for(int k=0;k<8;k++){double a=k*Math.PI/4;
-                for(int t=2;t<=5;t++){int u=x+(int)Math.round(Math.cos(a)*t),v=z+(int)Math.round(Math.sin(a)*t);p.set(u,y+1+(t>3?1:0),v,t==5?PINK_CONCRETE:PINK_TERRACOTTA);}}
-            for(int u=-1;u<=1;u++)for(int v=-1;v<=1;v++)p.set(x+u,y+1,z+v,u==0&&v==0?SLIME_BLOCK:YELLOW_CONCRETE);
+                for(int t=2;t<=5;t++){int u=x+(int)Math.round(Math.cos(a)*t),v=z+(int)Math.round(Math.sin(a)*t);int gy=Wilds.height(u,v);p.set(u,gy+1+(t>3?1:0),v,t==5?PINK_CONCRETE:PINK_TERRACOTTA);if(t>3)p.set(u,gy+1,v,PINK_TERRACOTTA);}}
+            for(int u=-1;u<=1;u++)for(int v=-1;v<=1;v++){int gy=Wilds.height(x+u,z+v);p.set(x+u,gy,z+v,u==0&&v==0?SLIME_BLOCK:YELLOW_CONCRETE);}
         }
     }
  }

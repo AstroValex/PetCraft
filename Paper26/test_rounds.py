@@ -49,6 +49,7 @@ class Scenario {
     void survey(Player p,Run r,String[] a){}
     void restoreSpecies(Player p,Run r){r.kind="RABBIT";}
     void toggleView(Player p){}
+    void builderMode(Player p){}
     boolean chosen(Player p){return profile.containsKey("species");}
     java.math.BigInteger worn(Player p){return java.math.BigInteger.ZERO;}
     void bar(Player p){}

@@ -157,6 +157,14 @@ final class Makeover {
     // Entrance hall: aquarium and piano by the walls
     prop(-9,0,9,90,"furn_7","on",1);prop(9,0,8,-90,"furn_9","on",1);
  }
+ /** Soft steam curling up from the tea table's two mugs and the teapot. */
+ void steam(Player p,Location base,float yaw){
+    double a=Math.toRadians(yaw);
+    for(double[] o:new double[][]{{-.2,.12},{.2,-.1},{.13,.22}}){
+        double x=o[0]*Math.cos(a)-o[1]*Math.sin(a),z=o[0]*Math.sin(a)+o[1]*Math.cos(a);
+        p.spawnParticle(Particle.WHITE_SMOKE,base.clone().add(x,.78,z),1,.01,.02,.01,.004);
+    }
+ }
  // ------------------------------------------------------------------ the park around the Great Tree
  static final Set<Material> NATURAL=EnumSet.of(AIR,SHORT_GRASS,TALL_GRASS,FERN,LARGE_FERN,DANDELION,POPPY,OXEYE_DAISY,CORNFLOWER,AZURE_BLUET,
     ALLIUM,PINK_TULIP,ORANGE_TULIP,WHITE_TULIP,BLUE_ORCHID,LILY_OF_THE_VALLEY,PINK_PETALS,MOSS_CARPET,GRASS_BLOCK,DIRT,COARSE_DIRT,ROOTED_DIRT,MOSS_BLOCK,
@@ -308,6 +316,7 @@ final class Makeover {
     Location l=p.getLocation();
     int x=l.getBlockX(),z=l.getBlockZ();
     if(Wilds.shore(x,z)<0)return;
+    if(h.t%8==0&&Math.abs(x-6)<12&&Math.abs(z-4)<12&&l.getY()<106)steam(p,h.at(6.5,0,4.5),0);
     if(Math.abs(x+6)<8&&Math.abs(z+5)<8&&l.getY()<105)p.spawnParticle(Particle.ENCHANT,h.at(-6,2.5,-4.4),6,.3,.3,.1,.4);   // the secret book shimmers
     if(l.getY()<92){                                                       // the Undercroft: drifting dust and glow
         p.spawnParticle(Particle.WHITE_ASH,l.clone().add(0,1.5,0),4,5,2,5,0);
