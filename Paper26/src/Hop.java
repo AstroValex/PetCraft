@@ -62,6 +62,7 @@ public class Hop extends JavaPlugin implements Listener {
  Wheel wheel=new Wheel(this);
  Closet closet=new Closet(this);
  Caves caves=new Caves(this);
+ Wonders wonders=new Wonders(this);
  Makeover makeover=new Makeover(this);
  Creator creator=new Creator(this);
  class Run {
@@ -87,7 +88,7 @@ public class Hop extends JavaPlugin implements Listener {
     Map<Integer,Runnable> buttons=new HashMap<>();
     Arcade.Match match;
     Rabbit kit;int race,gaze;ArmorStand seat;FishHook hook;int[] goal;int area=-1,trip;
-    Wheel.State wheel;Closet.State closet;boolean creator;int trap;Adventure.Relic relic;org.bukkit.boss.BossBar quest;
+    Wheel.State wheel;Closet.State closet;boolean creator;int trap,bounce;Adventure.Relic relic;org.bukkit.boss.BossBar quest;
  }
  String k(Player p){return "heartwoodPlayers."+p.getUniqueId()+".";}
  int stat(Player p,String name){return getConfig().getInt(k(p)+name);}
@@ -399,7 +400,7 @@ public class Hop extends JavaPlugin implements Listener {
  }
  long flipUntil;
  boolean flipped(){return flipUntil>System.currentTimeMillis();}
- static final String PACK="86dd89d8e4f69264f9c146f0ae60946e7ae47bb8";
+ static final String PACK="55e5e56a95e28764552a2c709e5e39a14c0ef1ff";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
  final Set<UUID> dressed=new HashSet<>();
  void welcomePack(Player p){
@@ -1625,7 +1626,7 @@ public class Hop extends JavaPlugin implements Listener {
                 return;
             }
             if(b!=null&&b.getX()>=5&&b.getX()<=8&&b.getY()>=100&&b.getY()<=105&&b.getZ()>=-6&&b.getZ()<=-3){shop(p);return;}
-            if(b!=null&&(adventure.click(p,b)||caves.click(p,b)))return;
+            if(b!=null&&(adventure.click(p,b)||caves.click(p,b)||wonders.click(p,b)))return;
             if(b!=null&&(b.getType()==CHERRY_STAIRS||b.getType()==CHERRY_SLAB&&!(b.getZ()==-3&&Math.abs(b.getX()-84)<4))){sit(p,r,b);return;}
             if(p.getInventory().getItemInMainHand().getType()==FISHING_ROD){
                 e.setUseInteractedBlock(Event.Result.DENY);e.setUseItemInHand(Event.Result.ALLOW);return;
@@ -1890,7 +1891,7 @@ public class Hop extends JavaPlugin implements Listener {
         if(r.flat&&builder(p)&&r.seat==null&&r.edit>=0&&p.getInventory().getHeldItemSlot()==0&&t%4==0)aimDecor(p,false,true);
         if(t%5==0)life.tick(p,r);
         if(r.flat&&t%8==0)nest.swim(r);
-        plaza.tick(p,r);if(r.wheel!=null)wheel.tick(p,r);if(r.closet!=null)closet.tick(p,r);makeover.ambience(p,r);if(t%10==0)caves.footing(p);if(t%20==0)caves.wake(p);
+        plaza.tick(p,r);if(r.wheel!=null)wheel.tick(p,r);if(r.closet!=null)closet.tick(p,r);makeover.ambience(p,r);wonders.tick(p,r);if(t%10==0)caves.footing(p);if(t%20==0)caves.wake(p);
         if(t%10==0&&r.ride<0&&r.match==null&&r.home==null&&!r.mirror&&chosen(p)&&!festival.active.containsKey(p)&&!festival.vault.contains(p))explore(p,r,l);
         if(t%3==0&&r.hunt!=null||t%20==0)archive.tick(p,r);
         festival.tick(p,r,l);
@@ -1958,7 +1959,7 @@ public class Hop extends JavaPlugin implements Listener {
     if(!getConfig().contains("player-limit")){getConfig().set("player-limit",0);saveConfig();}
     watch.until=getConfig().getLong("sillyUntil",0);flipUntil=getConfig().getLong("flipUntil",0);
     Wilds wild=new Wilds();land.prepare(wild);
-    w=new WorldCreator("heartwood_sky15").generator(wild).biomeProvider(new SkyColors()).generateStructures(false).createWorld();
+    w=new WorldCreator("heartwood_sky16").generator(wild).biomeProvider(new SkyColors()).generateStructures(false).createWorld();
     getCommand("room").setExecutor(commons);chart=new IslandChart(this);w.setSpawnLocation(0,100,6);
     w.setGameRule(GameRule.DO_FIRE_TICK,false);
     w.setGameRule(GameRule.DO_MOB_LOOT,false);

@@ -21,5 +21,6 @@ src/QuaternionCompat.java
 src/Wheel.java
 src/Closet.java
 src/Caves.java
+src/Wonders.java
 src/Creator.java
 src/Makeover.java

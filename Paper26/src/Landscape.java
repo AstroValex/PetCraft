@@ -502,10 +502,12 @@ final class Landscape {
                 b(x+dx,peak+2,z+j,(j+dx)%3==0?PINK_TULIP:FLOWERING_AZALEA);
             }
             if(Math.abs(dx)<=r){
-                box(x+dx,0,z-1,x+dx,top+2,z-1,AIR);
-                box(x+dx,-2,z-1,x+dx,top,z-1,WATER);
-                b(x+dx,top,z,SEA_LANTERN);
-                b(x+dx,-2,z-3,SEA_LANTERN);
+                // the water runs in a slot cut into the cliff: rock behind, rock on both sides
+                box(x+dx,0,z-1,x+dx,top+3,z-1,AIR);
+                box(x+dx,-2,z,x+dx,top,z,WATER);
+                box(x+dx,top+1,z,x+dx,top+3,z,AIR);
+                for(int yy=-3;yy<=top;yy++)b(x+dx,yy,z+1,yy%4==0?SEA_LANTERN:MOSSY_STONE_BRICKS);
+                b(x+dx,-3,z,SEA_LANTERN);
             }else{
                 int depth=1+Wilds.hash(x+dx,z)%3;
                 if(y<7)continue;
@@ -515,8 +517,15 @@ final class Landscape {
                 if(dx%2==0)b(x+dx,y-7,z-depth-1,VERDANT_FROGLIGHT);
             }
         }
-        for(int dx=-r-1;dx<=r+1;dx++)for(int j=2;j<=5;j++)
-            box(x+dx,-1,z-j,x+dx,0,z-j,WATER);
+        // side walls that frame the chute down to the pool
+        for(int dx:new int[]{-r-1,r+1})for(int yy=-2;yy<=top;yy++)b(x+dx,yy,z,yy%5==2?VERDANT_FROGLIGHT:MOSSY_COBBLESTONE);
+        // a round plunge pool right under the falls, with a stone rim and a lit floor
+        for(int dx=-r-3;dx<=r+3;dx++)for(int j=0;j<=6;j++){
+            double e=Math.hypot(dx/(r+2.6),(j-2.5)/3.6);if(e>1.15)continue;
+            int u=x+dx,v=z-1-j;
+            if(e>.92){b(u,-1,v,MOSSY_STONE_BRICKS);b(u,0,v,(dx+j)%3==0?MOSS_CARPET:AIR);continue;}
+            b(u,-3,v,(dx+j)%3==0?SEA_LANTERN:PRISMARINE);box(u,-2,v,u,-1,v,WATER);b(u,0,v,(dx*7+j)%9==0?LILY_PAD:AIR);
+        }
     }
  }
  void grove(int i,int x,int z){

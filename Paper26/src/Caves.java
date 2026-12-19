@@ -29,7 +29,7 @@ final class Caves {
     void add(double x,double y,double z,double r){pts.add(new double[]{x,y,z,r});
         minX=Math.min(minX,(int)Math.floor(x-r-1));maxX=Math.max(maxX,(int)Math.ceil(x+r+1));minZ=Math.min(minZ,(int)Math.floor(z-r-1));maxZ=Math.max(maxZ,(int)Math.ceil(z+r+1));}
  }
- static final class Net {final List<Room> rooms=new ArrayList<>();final List<Worm> worms=new ArrayList<>();final List<int[]> mouths=new ArrayList<>();}
+ static final class Net {final List<Room> rooms=new ArrayList<>();final List<Worm> worms=new ArrayList<>();final List<int[]> mouths=new ArrayList<>(),stashes=new ArrayList<>(),links=new ArrayList<>();}
  private static Net net;
  static synchronized Net net(){if(net==null)net=build();return net;}
 
@@ -89,6 +89,21 @@ final class Caves {
         for(double[] p:rest.pts)w.add(p[0],p[1],p[2],p[3]);
         n.worms.add(w);n.mouths.add(m);
     }
+    // secret stashes: little side pockets off the passages, each with a chest
+    for(Worm w:new ArrayList<>(n.worms)){
+        if(w.mouth)continue;
+        for(int i=30;i+30<w.pts.size();i+=45){
+            if(rnd.nextDouble()>.55)continue;
+            double[] q=w.pts.get(i),nx=w.pts.get(i+1);
+            double hx=nx[0]-q[0],hz=nx[2]-q[2],len=Math.max(.01,Math.hypot(hx,hz)),side=rnd.nextBoolean()?1:-1;
+            double px=-hz/len*side,pz=hx/len*side;
+            int fy=(int)Math.floor(q[1]-q[3]*.85)+1;
+            int sx=(int)Math.floor(q[0]+px*4.5),sz=(int)Math.floor(q[2]+pz*4.5);
+            Worm link=new Worm();
+            for(int k=0;k<=6;k++)link.add(q[0]+px*k*.75,fy+.9,q[2]+pz*k*.75,.85);
+            n.worms.add(link);n.stashes.add(new int[]{sx,fy,sz,n.stashes.size()});
+        }
+    }
     return n;
  }
  /** A passage that wanders towards its target: it drifts, dips, widens and pinches into squeezes. */
@@ -140,6 +155,18 @@ final class Caves {
     for(Room r:n.rooms)if(r.x+r.rx+3>=x0&&r.x-r.rx-3<=x0+15&&r.z+r.rz+3>=z0&&r.z-r.rz-3<=z0+15)room(p,r);
     dress(p,x0,z0);
     for(Room r:n.rooms)if(r.x+r.rx+3>=x0&&r.x-r.rx-3<=x0+15&&r.z+r.rz+3>=z0&&r.z-r.rz-3<=z0+15)feature(p,r);
+    for(int[] st:n.stashes){
+        if(Math.abs(st[0]-x0-8)>12||Math.abs(st[2]-z0-8)>12)continue;
+        for(int u=-2;u<=2;u++)for(int v=-2;v<=2;v++){
+            if(u*u+v*v>5)continue;int x=st[0]+u,z=st[2]+v;if(!inside(p,x,z)||!shell(x,z,st[1]+2,false))continue;
+            for(int y=st[1];y<=st[1]+2;y++)p.set(x,y,z,AIR);
+            p.set(x,st[1]-1,z,(u+v)%2==0?MOSSY_COBBLESTONE:COARSE_DIRT);
+        }
+        if(inside(p,st[0],st[2])){p.put(st[0],st[1],st[2],CHEST_S);}
+        if(inside(p,st[0]+1,st[2]+1))p.put(st[0]+1,st[1],st[2]+1,CANDLE_LIT);
+        if(inside(p,st[0]-1,st[2]))p.set(st[0]-1,st[1],st[2],GOLD_BLOCK);
+        if(inside(p,st[0],st[2])&&p.at(st[0],st[1]+3,st[2])!=AIR)p.put(st[0],st[1]+2,st[2],LANTERN_HANG);
+    }
  }
  static void room(Wilds.Paint p,Room r){
     for(int dx=-r.rx-2;dx<=r.rx+2;dx++)for(int dz=-r.rz-2;dz<=r.rz+2;dz++){
@@ -166,9 +193,14 @@ final class Caves {
                 else if(n%29==1)p.put(x,y,z,MITE);
                 else if(n%17==2)p.set(x,y,z,switch(k){case 0->MOSS_CARPET;case 2->n%2==0?RED_MUSHROOM:BROWN_MUSHROOM;case 3->AMETHYST_CLUSTER;case 4->SNOW;case 5->SMALL_AMETHYST_BUD;case 6->MOSS_CARPET;default->n%2==0?BROWN_MUSHROOM:MOSS_CARPET;});
                 else if(n%61==3)p.put(x,y,z,LIGHT9);
+                else if(n%97==5)p.put(x,y,z,CANDLE_LIT);
+                else if(n%131==7)p.set(x,y,z,BONE_BLOCK);
+                else if(n%151==9)p.set(x,y,z,SKELETON_SKULL);
+                else if(n%173==11)p.set(x,y,z,SHROOMLIGHT);
             }else if(above!=AIR&&above.isSolid()){
                 if(n%8==0)p.set(x,y+1,z,ROCK[k]);
                 if(n%9==0)p.put(x,y,z,LICHEN_ROOF);
+                else if(n%71==6)p.set(x,y,z,COBWEB);
                 else if(n%13==1&&p.at(x,y-1,z)==AIR)p.put(x,y,z,DRIP);
                 else if((k==0||k==6||k==2)&&n%10==2){
                     int len=1+n%4;for(int t=0;t<len&&p.at(x,y-t,z)==AIR&&p.at(x,y-t-1,z)==AIR;t++)p.put(x,y-t,z,t==len-1?VINE_TIP:t%2==0?VINE_LIT:VINE);
@@ -228,6 +260,8 @@ final class Caves {
             for(int i=0;i<10;i++){int u=x+Wilds.hash(i,r.seed)%7-3,v=z+Wilds.hash(r.seed,i)%7-3;if(p.at(u,f+1,v)==AIR)p.set(u,f+1,v,i%3==0?SHROOMLIGHT:i%2==0?RED_MUSHROOM:BROWN_MUSHROOM);}
         }
     }
+    // tall caverns get a springy slime patch to bounce up to the high ledges
+    if(r.high>=7)for(int u=-1;u<=1;u++)for(int v=-1;v<=1;v++){int sx=x-r.rx/2+u,sz=z+r.rz/2+v;if(inside(p,sx,sz)&&p.at(sx,f+1,sz)==AIR)p.set(sx,f,sz,u==0&&v==0?SLIME_BLOCK:(u+v)%2==0?HONEY_BLOCK:SLIME_BLOCK);}
     // a little warm light in every cavern so it reads as a place, not a hole
     if(p.at(x,f+r.high-1,z)==AIR&&p.at(x,f+r.high,z)!=AIR)p.put(x,f+r.high-1,z,LANTERN_HANG);
  }
@@ -279,6 +313,7 @@ final class Caves {
  }
  boolean click(Player p,Block b){
     if(b.getType()!=CHEST)return false;
+    if(stash(p,b))return true;
     for(Room r:net().rooms)if((r.feature==0||r.feature==4)&&r.x==b.getX()&&r.z==b.getZ()&&chestY(r)==b.getY()){
         String key="vault."+r.id;int today=h.adventure.day();
         if(h.stat(p,key)==today){p.sendTitle("§7"+FEATURES[r.feature],"§fAlready looted today • fresh treasure at midnight UTC",4,50,10);return true;}
@@ -290,6 +325,20 @@ final class Caves {
         p.spawnParticle(Particle.WAX_OFF,b.getLocation().add(.5,1,.5),40,.4,.4,.4,.4);
         p.sendTitle("§6"+FEATURES[r.feature],(first?"§eNew find! ":"§f")+"+"+prize+" Acorns • "+h.stat(p,"vaultsFound")+"/"+total+" treasures",5,60,10);
         h.life.react(p,"§6★ Treasure!");
+        return true;
+    }
+    return false;
+ }
+ boolean stash(Player p,Block b){
+    if(b.getType()!=CHEST)return false;
+    for(int[] st:net().stashes)if(st[0]==b.getX()&&st[1]==b.getY()&&st[2]==b.getZ()){
+        String key="stash."+st[3];int today=h.adventure.day();
+        if(h.stat(p,key)==today){p.sendTitle("§7Secret stash","§fEmpty for now • check back tomorrow",4,40,8);return true;}
+        boolean first=h.stat(p,key)==0;h.put(p,key,today);if(first)h.put(p,"stashFound",h.stat(p,"stashFound")+1);
+        int prize=first?15:6;h.earn(p,prize);h.saveConfig();
+        p.playSound(b.getLocation(),Sound.BLOCK_CHEST_OPEN,1,1.2f);
+        p.sendTitle("§eSecret stash!","§6+"+prize+" Acorns §f• "+h.stat(p,"stashFound")+"/"+net().stashes.size()+" stashes found",5,60,10);
+        h.life.react(p,"§e✦ Sneaky!");
         return true;
     }
     return false;
