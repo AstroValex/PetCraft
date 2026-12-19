@@ -1,11 +1,18 @@
-# PetCraft 4.4.0 for Paper 26.3
+# PetCraft 4.5.0 for Paper 26.3
 
-## What's new in 4.4.0
+## What's new in 4.5.0
+- **Spring falls by the tree**: the three waterfalls now run in slots cut into the cliff with lit back walls and framed sides, landing in round, stone-rimmed plunge pools. The island-edge waterfalls are back to how they were.
+- **The underside glows**: hanging rock spires tipped with froglights, glow-berry curtains and lanterns on long chains under the whole island, themed per biome.
+- **Wonders in every biome** (about 100): sky islets with a daily chest, reached by launch pads (slime on emerald); bounce gardens; giant bouncy mushrooms; hovering crystals; moon rings; giant lotus pads; hollow giant logs; beehive towers; ice arches; rainbow arches. Every slime block is a trampoline.
+- **Caves**: secret stash pockets with chests off the passages, slime pads in tall caverns, bones, skulls, candles, cobwebs and glowing mushrooms.
+- Fresh world `heartwood_sky16`.
+
+## 4.4.0
 - **Wardrobe card**: every tile shows its name and status underneath (Wearing, Owned, Quest, level, or price in gold/red). Trails swirl around your animal while you browse or wear them. Click the animal or use ⟲ ⟳ to spin it. Clearer text with shadows.
 - **Map**: the plaza meadow fades into the biomes on the chart the same way it does on the ground. The map cabinet lends you the chart instead of teleporting; the star chart no longer teleports either.
 - **Waterfalls**: each hangs in front of a rock spine and ends on a mossy lip with an even bottom.
 - **Your animal** re-checks itself every 10 seconds (mounted, nearby, visible) so it can't vanish.
-- Fresh world `heartwood_sky15`.
+- Fresh world `heartwood_sky16`.
 
 ## 4.3.0
 - **Real caves**: 30 hidden cave mouths on hilltops and quiet slopes across the island lead into a natural cave network of 37 caverns of every size, with winding, branching passages and sneak-only squeezes. Caverns hold treasure hollows, ruins, crystal grottos, glowing pools, mushroom gardens and critter camps with a tent, a fire and a friendly animal who tells a story and gives a daily gift. Animals hop up one-block ledges underground.
@@ -37,7 +44,7 @@
 - **Heartwood Hall**: the lobby inside the Great Tree is rebuilt (heart fountain, lantern chandelier, Maple's Wardrobe with mannequins, Daily Bunny, reading nook, café).
 - **Fairground**: plush carousel, striped hot-air balloons, clear paths.
 - **Biomes**: every grove has its own trees (ancient azaleas, giant sunflowers, glowing mushrooms, snowy spruces and ice spikes, pale moon trees, cherry blossoms) plus ambient particles.
-- The island generates in a fresh world folder, `heartwood_sky15`.
+- The island generates in a fresh world folder, `heartwood_sky16`.
 
 Art lives in `art/` (Python). `python3 art/build_pack.py OUT.zip` regenerates the pack; `python3 build_release.py --server-root <Local-26.3> --publish-files` builds and verifies a release.
 

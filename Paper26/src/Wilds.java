@@ -176,18 +176,9 @@ final class Wilds extends ChunkGenerator {
         double gap=shore(x,z);
         if(gap<0){
             if(gap>=-8&&falls(x,z)){
-                // A rock spine carries the waterfall: the sheet of water hangs in front of it and
-                // ends on a mossy lip, with an even, gently curving bottom (no ragged gaps).
-                int foot=72+(int)Math.round(noise(x,z,9)*4+gap*.5);
-                if(gap>-3.5){
-                    data.setRegion(i,foot-3,j,i+1,104,j+1,n%3==0?DARK_PRISMARINE:n%3==1?MOSSY_COBBLESTONE:PRISMARINE);
-                    if(n%11==0)data.setBlock(i,foot+n%50,j,SEA_LANTERN);
-                    data.setBlock(i,foot-4,j,n%2==0?MOSSY_COBBLESTONE:TUFF);
-                }else{
-                    data.setRegion(i,foot,j,i+1,104,j+1,WATER);
-                    data.setBlock(i,foot-1,j,n%3==0?SEA_LANTERN:n%2==0?MOSSY_COBBLESTONE:DARK_PRISMARINE);
-                    data.setBlock(i,foot-2,j,TUFF);
-                }
+                int foot=10+n%12;
+                data.setRegion(i,foot,j,i+1,104,j+1,WATER);
+                if(n%9==0)data.setBlock(i,foot-1,j,SEA_LANTERN);
             }
             continue;
         }
@@ -306,6 +297,8 @@ final class Wilds extends ChunkGenerator {
     for(int a=cell(x0-18);a<=cell(x0+33);a++)for(int b=cell(z0-18);b<=cell(z0+33);b++)
         if(exists(a,b))p.relic(pointX(a,b),pointZ(a,b),hash(a,b)%5);
     Caves.carve(p,x0,z0);
+    underside(p,x0,z0);
+    Wonders.build(p,x0,z0);
     // Four river crossings with paired lookout arches and hanging lamps.
     for(int side=0;side<4;side++){
         int a=side%2==0?1:0,b=1-a,sign=side<2?1:-1;
@@ -332,6 +325,40 @@ final class Wilds extends ChunkGenerator {
     if(detail!=null)for(Tile q:detail)data.setBlock(q.x,q.y,q.z,q.m);
  }
 
+ // ------------------------------------------------------------------ the glowing underside
+ static final org.bukkit.block.data.BlockData CHAIN_V=org.bukkit.Bukkit.createBlockData("minecraft:iron_chain[axis=y]"),
+    LANTERN_H=org.bukkit.Bukkit.createBlockData("minecraft:lantern[hanging=true]"),SOUL_H=org.bukkit.Bukkit.createBlockData("minecraft:soul_lantern[hanging=true]");
+ static final Material[] SPIKE={MOSSY_COBBLESTONE,SANDSTONE,TUFF,AMETHYST_BLOCK,PACKED_ICE,CRYING_OBSIDIAN,PRISMARINE};
+ static final Material[] TIP={VERDANT_FROGLIGHT,OCHRE_FROGLIGHT,SHROOMLIGHT,PEARLESCENT_FROGLIGHT,BLUE_ICE,PEARLESCENT_FROGLIGHT,SEA_LANTERN};
+ /** Under the island: hanging rock spires tipped with light, glowing root curtains and lanterns on long chains. */
+ static void underside(Paint p,int x0,int z0){
+    for(int a=Math.floorDiv(x0-8,12);a<=Math.floorDiv(x0+23,12);a++)for(int b=Math.floorDiv(z0-8,12);b<=Math.floorDiv(z0+23,12);b++){
+        int n=hash(a*5+3,b*7-11),x=a*12+n%9,z=b*12+(n/9)%9;
+        double gap=shore(x,z);if(gap<6||falls(x,z))continue;
+        int top=height(x,z),base=keel(x,z,gap,top),k=area(x,z);
+        if(hub(x,z)<-20)k=0;
+        int kind=n%5;
+        if(kind<=1){   // a hanging spire, wide at the root, tipped with a glowing crystal
+            int len=6+n%12;double r0=2.2+(n%3)*.6;
+            for(int d=0;d<len;d++){
+                double r=r0*(1-d/(double)len);int y=base-d;
+                for(int u=-3;u<=3;u++)for(int v=-3;v<=3;v++)if(u*u+v*v<=r*r+.3)p.set(x+u,y,z+v,d>len-3?TIP[k]:(d+u+v)%4==0?TIP[k]:SPIKE[k]);
+            }
+            p.set(x,base-len,z,TIP[k]);
+        }else if(kind==2){ // a lantern on a long chain
+            int len=3+n%9;
+            for(int d=1;d<len;d++)p.put(x,base-d,z,CHAIN_V);
+            p.put(x,base-len,z,k==4||k==5?SOUL_H:LANTERN_H);
+        }else{          // curtains of glow berries
+            for(int u=-2;u<=2;u++)for(int v=-2;v<=2;v++){
+                int q=hash(x+u,z+v);if(q%3!=0)continue;
+                int bx=x+u,bz=z+v,bb=keel(bx,bz,shore(bx,bz),height(bx,bz));
+                int len=2+q%7;
+                for(int d=1;d<=len;d++)p.put(bx,bb-d,bz,d==len?VINE_TIP:(d%2==0?VINE_GLOW:VINE_PLAIN));
+            }
+        }
+    }
+ }
  // ------------------------------------------------------------------ biome trees (radius <= 6 for seams)
  /** Whispering Woods: a thick, ancient tree with limbs, a layered azalea canopy and glow-berry vines. */
  static void ancient(Paint p,int x,int y,int z,int n){
