@@ -205,6 +205,63 @@ def scene(kind, W, H, t=0.0):
         if ph < .5:
             fx = W * (.62 + .2 * ph); fy = H * (.62 - .35 * math.sin(ph * 2 * math.pi))
             d.ellipse((fx, fy, fx + W * .07, fy + H * .06), fill=(*rgb('#ff9b42'), 255))
+
+    elif kind == 'tv_aquarium':
+        grad('#14476b','#0c2445',0,H)
+        for j in range(9):
+            x=W*j/8
+            d.line([(x+W*.025*math.sin(t*math.tau+y*.07+j),y) for y in range(int(H*.65),H)],fill=rgb('#357e7c'),width=max(2,W//55))
+        for j,c in enumerate(('#ffca73','#65e0d2','#d2b4ff','#ff9aad')):
+            x=W*((j*.28+t*(.32+.07*j))%1.25-.12);y=H*(.24+j*.14+.035*math.sin(t*math.tau+j))
+            r=W*.055
+            d.ellipse((x-r,y-r*.55,x+r,y+r*.55),fill=c)
+            d.polygon([(x-r,y),(x-r*1.8,y-r*.5),(x-r*1.8,y+r*.5)],fill=c)
+            d.ellipse((x+r*.42,y-r*.13,x+r*.60,y+r*.05),fill='#182d45')
+        for j in range(8):
+            y=H*((j*.17-t)%1);x=W*(.08+j*.12)
+            d.ellipse((x,y,x+W*.019,y+W*.019),outline='#9df2ff')
+    elif kind == 'tv_cosmos':
+        grad('#18132f','#47376c',0,H)
+        for j in range(36):
+            x=(j*37%101)*W/100;y=(j*53%97)*H/97
+            r=W*(.003+.006*(.5+.5*math.sin(t*math.tau+j)))
+            d.ellipse((x-r,y-r,x+r,y+r),fill='#eaf1ff')
+        cx=W*.57;cy=H*.48;r=H*.27
+        d.ellipse((cx-r,cy-r,cx+r,cy+r),fill='#b889e4')
+        d.ellipse((cx-r*.75,cy-r*.75,cx+r,cy+r),fill='#c8a9f2')
+        d.ellipse((cx-r*1.65,cy-r*.28,cx+r*1.65,cy+r*.28),outline='#f9d48c',width=max(2,W//48))
+        a=t*math.tau;xx=cx+r*1.5*math.cos(a);yy=cy+r*.52*math.sin(a)
+        d.ellipse((xx-r*.13,yy-r*.13,xx+r*.13,yy+r*.13),fill='#ecffd6')
+    elif kind == 'tv_dream':
+        grad('#b799e8','#ffd4b5',0,H)
+        for j in range(3):
+            y=H*(.66+j*.12);d.ellipse((-W*.25+j*W*.31,y,W*.74+j*W*.31,H*1.5),fill=['#82b5bf','#6d99ab','#4b728d'][j])
+        for j in range(5):
+            x=W*(.1+j*.205);y=H*(.53+.06*math.sin(t*math.tau+j));r=W*(.065+(j%2)*.025)
+            d.rectangle((x-r*.20,y,x+r*.20,y+r*.8),fill='#f7e5cf')
+            d.pieslice((x-r,y-r*.65,x+r,y+r*.65),180,360,fill=['#e98aa3','#aa7dd7','#ffc36e'][j%3])
+            for k in (-1,0,1):d.ellipse((x+k*r*.45-r*.08,y-r*.3,x+k*r*.45+r*.08,y-r*.12),fill='#fff3d8')
+        for j in range(3):
+            x=W*(.18+j*.32);y=H*(.16+.04*math.sin(t*math.tau+j));r=W*.043
+            d.ellipse((x-r,y-r,x,y+r),fill='#fef4c7');d.ellipse((x,y-r,x+r,y+r),fill='#f8a5cd')
+    elif kind == 'tv_fire':
+        grad('#321b32','#754134',0,H)
+        d.rectangle((W*.24,H*.12,W*.76,H*.91),fill='#a96452')
+        d.rectangle((W*.32,H*.28,W*.68,H*.87),fill='#201b29')
+        for j in range(6):
+            x=W*(.38+j*.046);y=H*(.74-.2*(.5+.5*math.sin(t*math.tau*2+j*1.6)))
+            d.polygon([(x-W*.045,H*.84),(x,y),(x+W*.045,H*.84)],fill=['#f6743b','#ffbd55','#ffe9a2'][j%3])
+        d.line((W*.35,H*.85,W*.65,H*.85),fill='#5d3827',width=max(3,W//22))
+        for j in range(8):
+            y=H*(.75-((j*.13+t)%1)*.42);x=W*(.35+(j*29%30)/100)
+            d.ellipse((x,y,x+W*.009,y+W*.009),fill='#ffd47a')
+    elif kind == 'tv_rain':
+        grad('#536088','#b1a6d1',0,H)
+        for j in range(8):
+            x=W*j*.15;d.ellipse((x-W*.2,H*.50,x+W*.4,H*1.7),fill=['#5d8791','#497878'][j%2])
+        for j in range(22):
+            x=(j*39%101)*W/100;y=H*((j*.13+t*2)%1)
+            d.line((x,y,x-W*.014,y+H*.075),fill='#cce6fa',width=max(1,W//140))
     return im
 def picture(kind):
     def p(f: Face):
@@ -324,9 +381,9 @@ def tea_table(name):
     fb.add('foot_x', 0, 0, 0, .7, .05, .1, wood(WAL)); fb.add('foot_z', 0, 0, 0, .1, .05, .7, wood(WAL))
     fb.add('stem', 0, .05, 0, .1, h - .11, .1, wood('#5a3d25'))
     fb.add('collar', 0, h - .14, 0, .22, .06, .22, wood(WAL))
-    for nm, w, d in (('top_a', .9, .62), ('top_b', .62, .9), ('top_c', .8, .8)):
+    for nm, w, d in (('top_a', .64, .62), ('top_b', .52, .84), ('top_c', .58, .74)):
         fb.add(nm, 0, h - .06, 0, w, .06, d, plank(WAL))
-    for nm, w, d in (('lace_a', .7, .48), ('lace_b', .48, .7), ('lace_c', .62, .62)):
+    for nm, w, d in (('lace_a', .55, .48), ('lace_b', .42, .7), ('lace_c', .49, .62)):
         fb.add(nm, 0, h, 0, w, .01, d, fabric(LACE, stripe=('#e8dcc8', 4)))
     for i, (x, z, c) in enumerate(((-.2, .12, WHITE), (.2, -.1, '#9fd3c7'))):
         fb.add(f'saucer{i}', x, h + .01, z, .16, .015, .16, ceramic(WHITE))
@@ -339,6 +396,12 @@ def tea_table(name):
     fb.add('plate', -.05, h + .01, -.22, .2, .015, .2, ceramic(WHITE))
     for i, (x, z) in enumerate(((-.09, -.24), (-.01, -.19), (-.03, -.27))):
         fb.add(f'cookie{i}', x, h + .025, z, .07, .02, .07, solid('#c98b4a'))
+    for sx in (-1,1):
+        x=sx*.375
+        fb.add(f'teastem{sx}',x,.02,0,.07,.21,.07,wood(WAL))
+        fb.add(f'teafoot{sx}',x,0,0,.23,.04,.36,plank(WAL))
+        fb.add(f'teaseat{sx}',x,.22,0,.25,.08,.35,cushion('#d699a9' if sx<0 else '#8bbca5',piping=CREAM))
+        fb.add(f'teaback{sx}',x+sx*.09,.28,0,.07,.30,.34,cushion('#d699a9' if sx<0 else '#8bbca5'))
     return fb
 
 # small table-top props
@@ -800,7 +863,7 @@ def piano(name):
     fb.add('keybed', 0, .5, .12, .92, .08, .22, wood('#8a1f3a'))
     fb.add('keys', 0, .58, .14, .86, .02, .16, {'up': sprite(lambda d, W, H, ff: (d.rectangle((0, 0, W, H), fill=(255, 255, 255, 255)), [d.line((W * i / 14, 0, W * i / 14, H), fill=(*rgb('#888'), 255)) for i in range(14)], [d.rectangle((W * (i + .65) / 14, 0, W * (i + 1.25) / 14, H * .6), fill=(*rgb(BLACK), 255)) for i in range(14) if i % 7 not in (2, 6)])), '*': solid(WHITE)})
     fb.add('sheet', 0, .96, -.02, .4, .24, .02, {'south': sprite(lambda d, W, H, ff: (d.rectangle((0, 0, W, H), fill=(*rgb(CREAM), 255)), [d.line((2, H * (.2 + i * .15), W - 2, H * (.2 + i * .15)), fill=(*rgb('#888'), 255)) for i in range(5)])), '*': solid(CREAM)}, rot=('x', -12))
-    fb.add('bench', 0, 0, .4, .5, .3, .22, cushion('#2b2d42', tuft=False))
+    fb.add('bench', 0, 0, .36, .62, .22, .26, plank(WALNUT)); fb.add('bench_pad', 0,.22,.36,.60,.09,.25,cushion('#7666a1'))
     fb.add('candle', .36, .96, -.24, .06, .14, .06, ceramic(CREAM)); fb.add('cflame', .36, 1.1, -.24, .03, .05, .03, glow('#ffd27a'), light=12, shade=False)
     return fb
 def pavilion(name):
@@ -982,18 +1045,17 @@ RUGS = {2, 60, 61, 62, 63, 64, 65, 66, 67, 85, 86, 111, 112, 113, 128, 129, 130,
 SWITCHABLE = {5, 8, 89, 90, 91, 118, 119, 120, 121, 125, 126, 127} | set(range(44, 52))
 PLANTS = {3} | set(range(52, 60))
 
-def tv_texture(out: Path, frames=24, w=64, h=27):
-    strip = Image.new('RGBA', (w, h * frames))
-    for i in range(frames):
-        strip.paste(scene('tv', w * 3, h * 3, i / frames).resize((w, h), Image.BOX), (0, i * h))
-    # square frames are required for animation: pad each frame to w x w with the bottom row repeated
-    sq = Image.new('RGBA', (w, w * frames))
-    for i in range(frames):
-        fr = strip.crop((0, i * h, w, (i + 1) * h)).resize((w, w), Image.NEAREST)
-        sq.paste(fr, (0, i * w))
-    d = out / 'assets/petcraft/textures/item'; d.mkdir(parents=True, exist_ok=True)
-    sq.save(d / 'tv_show.png')
-    (d / 'tv_show.png.mcmeta').write_text(json.dumps({'animation': {'frametime': 4, 'interpolate': False}}))
+TV_CHANNELS={0:'tv',2:'tv_aquarium',3:'tv_cosmos',4:'tv_dream',5:'tv_fire',6:'tv_rain'}
+def tv_texture(out: Path, frames=32, w=64, h=27):
+    folder=out/'assets/petcraft/textures/item';folder.mkdir(parents=True,exist_ok=True)
+    for channel,kind in TV_CHANNELS.items():
+        sq=Image.new('RGBA',(w,w*frames))
+        for i in range(frames):
+            fr=scene(kind,w*3,h*3,i/frames).resize((w,h),Image.BOX).resize((w,w),Image.NEAREST)
+            sq.paste(fr,(0,i*w))
+        name='tv_show' if channel==0 else f'tv_show_{channel}'
+        sq.save(folder/f'{name}.png')
+        (folder/f'{name}.png.mcmeta').write_text(json.dumps({'animation':{'frametime':4,'interpolate':False}}))
 
 def build(out: Path):
     tv_texture(out)
@@ -1003,6 +1065,8 @@ def build(out: Path):
             if state in ('off',) and i not in SWITCHABLE: continue
             if state in ('0', '1') and i not in PLANTS: continue
             defs.setdefault(i, {})[state] = fb
+    for channel in TV_CHANNELS:
+        if channel: defs[89][str(channel)]=television(f'furn_89_{channel}',True)
     for i, states in sorted(defs.items()):
         ms = []
         for st, fb in states.items():
@@ -1015,7 +1079,7 @@ def build(out: Path):
         for (m, b) in tv_boxes:
             mp = out / 'assets/petcraft/models/item' / f'{m.name}.json'
             j = json.loads(mp.read_text())
-            j['textures']['tv'] = 'petcraft:item/tv_show'
+            j['textures']['tv'] = 'petcraft:item/tv_show'+('_'+m.name.rsplit('_',1)[1] if m.name not in ('furn_89','furn_89_off') else '')
             for el in j['elements']:
                 if el['from'][2] == el['to'][2] and 'south' in el['faces'] and el.get('light_emission') == 15:
                     el['faces']['south'] = {'uv': [0, 0, 16, 16], 'texture': '#tv'}
@@ -1055,5 +1119,6 @@ def build(out: Path):
         m = fish_model(f'furn_fish_{k}', c, st_).model(); m.name = f'furn_fish_{k}'; ms.append(m)
     export(ms, 'furn_fish', out)
     write_item(out, 'furn_fish', select(0, [(str(k), m_ref(f'furn_fish_{k}')) for k in range(8)], m_ref('furn_fish_0')))
+
 
 

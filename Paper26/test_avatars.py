@@ -7,7 +7,7 @@ z = zipfile.ZipFile('Grove-26-402.zip')
 names = set(z.namelist())
 assert 'displayAnchor' not in h and 'p.addPassenger(d)' in h
 assert 'meta.setCustomModelDataComponent(data)' in h
-POSES = set('stand sit stepL stepR runL runR jump idle blink'.split())
+POSES = set('stand sit stepL stepR runL runR jump idle blink sleep'.split())
 
 def resolve(m):
     t = m['type']
@@ -75,12 +75,21 @@ for i in range(furniture):
         assert abs((lo+hi)/2 - 8)<.001 and hi-lo<=12.801
     assert pm['textures'] == check_model(f'petcraft:item/furn_{i}')['textures']
 check_model('petcraft:item/wheel_focus')
-for ref in resolve(json.loads(z.read('assets/petcraft/items/balcony_drape.json'))['model']): check_model(ref)
+drapes=json.loads(z.read('assets/petcraft/items/balcony_drape.json'))['model']
+assert {c['when'] for c in drapes['cases']}=={'0','1','2','4','5','6'} # preserve existing clear-view ID 3
+for ref in resolve(drapes): check_model(ref)
+for channel in (0,2,3,4,5,6):
+    name='tv_show' if channel==0 else f'tv_show_{channel}'
+    assert f'assets/petcraft/textures/item/{name}.png.mcmeta' in names
+    model=check_model('petcraft:item/furn_89'+('' if channel==0 else f'_{channel}'))
+    assert model['textures']['tv']=='petcraft:item/'+name
+
 assert z.read('pack.png')[:8] == bytes.fromhex('89504e470d0a1a0a')
 assert furniture==136
 
 assert 'assets/petcraft/textures/item/tv_show.png.mcmeta' in names
 print(f'Seven animals, 31 colours, 7 poses, {total} fitted wardrobe models, {len(icons)} icons and {furniture} furniture pieces passed')
+
 
 
 

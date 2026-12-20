@@ -102,6 +102,7 @@ public class Hop extends JavaPlugin implements Listener {
     ItemDisplay avatar;
     final Map<String,ItemStack> frames=new HashMap<>();
     String frame; int stride; double seatHeight;
+    int seatSource=-1,furnitureSeat,seatKind,seatStart;
     boolean surveying;float oldSpeed;boolean allowed,airborne;boolean grid,ownedOnly;Material hand; Inventory panel;
     UUID home,invite,partyInvite,leader;
     int inviteUntil,partyUntil;
@@ -162,7 +163,7 @@ public class Hop extends JavaPlugin implements Listener {
     final List<Display> parts=new ArrayList<>();
     Player only;
     Location last;
-    boolean walking,privateRig,legacyMat;
+    boolean walking,privateRig,legacyMat,rocking;
     final Map<Integer,Rig> cells=new HashMap<>();
     int swim=-1;float shift,bob;
     Material tile; int turn,stage=-1; double elevation;
@@ -189,7 +190,7 @@ public class Hop extends JavaPlugin implements Listener {
         tr.getRightRotation().rotationY((float)Math.PI);d.setTransformation(tr);
         d.setViewRange(.9f);parts.add(d);return d;
     }
-    void clear(){swim=-1;shift=bob=0;for(var cell:cells.values())cell.clear();cells.clear();for(var d:parts)d.remove();parts.clear();last=null;}
+    void clear(){swim=-1;shift=bob=0;rocking=false;for(var cell:cells.values())cell.clear();cells.clear();for(var d:parts)d.remove();parts.clear();last=null;}
     void follow(Location l,boolean ground,int tick){
         l=l.clone();l.setPitch(0);
         boolean moving=last!=null&&last.distanceSquared(l)>.0001;
@@ -216,7 +217,13 @@ public class Hop extends JavaPlugin implements Listener {
     }
     if(r.ride>=0)return village.rider(r).subtract(0,.39,0);
     if(r.seat!=null&&r.seat.isValid()){
-        return r.seatPose.clone();
+        Location rootSeat=r.seatPose.clone();
+        if(r.seatKind==Nest.ROCK){
+            float a=Nest.rockAngle(t-r.seatStart);
+            double delta=.58*Math.sin(a);
+            rootSeat.add(rootSeat.getDirection().multiply(delta)).add(0,.58*(Math.cos(a)-1),0);
+        }
+        return rootSeat;
     }
     return root;
  }
@@ -274,7 +281,7 @@ public class Hop extends JavaPlugin implements Listener {
         if(category[n]==5)r.trail=n;
         else slots[2+category[n]]=String.valueOf(n);
     }
-    for(String pose:List.of("stand","stepL","stepR","runL","runR","jump","sit","idle","blink")){
+    for(String pose:List.of("stand","stepL","stepR","runL","runR","jump","sit","idle","blink","sleep")){
         slots[1]=pose;
         ItemStack stack=new ItemStack(PAPER);
         var meta=stack.getItemMeta();
@@ -367,7 +374,11 @@ public class Hop extends JavaPlugin implements Listener {
     boolean hopper=r.kind.equals("RABBIT")||r.kind.equals("FROG");
     String next="stand";
     float bob=0f,squash=1f;
-    if(r.resting||r.ride>=0){next="sit";squash=hopper?.88f:1f;}
+    if(r.resting||r.ride>=0){
+        next="sit";squash=hopper?.88f:1f;
+        if(r.seatKind==Nest.SLEEP){next="sleep";squash=.76f+(float)(.025*Math.sin(t*.10));}
+        else if(r.seatKind==Nest.PIANO)squash=.96f+(float)(.045*Math.sin(t*.52));
+    }
     else if(!r.mirror){
         if(p.isSneaking()){next="sit";squash=hopper?.78f:.89f;}
         else if(!p.isOnGround()){next="jump";squash=hopper?1.04f:1f;}
@@ -396,9 +407,17 @@ public class Hop extends JavaPlugin implements Listener {
     float size=(float)zoom(p,r);
     float yaw=(float)Math.toRadians(-pose.getYaw());
     var rotation=new org.joml.Quaternionf().rotationY(yaw);
+    if(r.seatKind==Nest.ROCK)rotation.rotateX(Nest.rockAngle(t-r.seatStart));
+    if(r.seatKind==Nest.SLEEP){
+        // Soft curled side-rest; frogs/chickens stay low rather than tipping over.
+        boolean low=r.kind.equals("FROG")||r.kind.equals("CHICKEN");
+        float tilt=low?.16f:1.22f;
+        rotation.rotateZ(tilt);size*=low?.86f:.73f;
+        bob+=low?.06f:.20f;
+    }
     if(QuaternionCompat.dot(rotation,tr.getLeftRotation())<0)QuaternionCompat.scale(rotation,-1f);
     float height=-(float)lift+bob;
-    boolean flip=flipped()&&!r.mirror;
+    boolean flip=flipped()&&!r.mirror&&r.seatKind!=Nest.SLEEP;
     if(flip)height+=(float)(size*.82);
     // Sit the model a little behind the camera so first person looks over your own snout, not into the back of your head.
     float back=d.isInsideVehicle()&&!r.mirror?(float)(size*faceDepth(r.kind)):0f;
@@ -414,7 +433,11 @@ public class Hop extends JavaPlugin implements Listener {
         tr.getScale().set(sx,sy,sx);
         d.setInterpolationDelay(0);d.setTransformation(tr);
     }
-    if(r.mob!=null){r.mob.teleport(pose);face(r.mob,pose.getYaw());}
+    if(r.mob!=null){r.mob.teleport(pose);face(r.mob,pose.getYaw());
+        if(r.mob instanceof Sittable sit)sit.setSitting(r.seat!=null);
+        if(r.mob instanceof Cat cat)cat.setLyingDown(r.seatKind==Nest.SLEEP);
+        if(r.mob instanceof Fox fox)fox.setSleeping(r.seatKind==Nest.SLEEP);
+    }
  }
  static double faceDepth(String kind){
     return switch(kind){case "RABBIT"->.27;case "FOX","WOLF"->.30;case "FROG"->.24;case "CHICKEN"->.20;default->.29;};
@@ -443,6 +466,7 @@ public class Hop extends JavaPlugin implements Listener {
     if(ok)dressed.add(p.getUniqueId());else dressed.remove(p.getUniqueId());
 
     Run current=users.get(p);
+    if(current.flat)nest.drape(p);
     if(current!=null){
         bar(p);
         if(ok)pet(p,current);
@@ -611,7 +635,8 @@ public class Hop extends JavaPlugin implements Listener {
     if(i<0){a.add(l,m,0,.012,0,1,1,1);return;}
     String state="on";
     if(a.stage>=0){
-        if(Nest.switchable(m))state=a.stage==1?"off":"on";
+        if(i==89)state=Nest.tvState(a.stage);
+        else if(Nest.switchable(m))state=a.stage==1?"off":"on";
         else if(Nest.plant(m))state=a.stage>=2?"on":String.valueOf(a.stage);
     }
     a.item(l,"furn_"+i,state,Nest.rug(i)?4:1,0);
@@ -799,7 +824,7 @@ public class Hop extends JavaPlugin implements Listener {
     int i=Nest.index(cell.tile);if(i<0)return false;
     if(carrying(r,id)){toast(p,"Move the piece on top first");return true;}
     for(Run other:users.values())if(other.seat!=null&&other.seatPose!=null&&r.home.equals(other.home)
-        &&other.seatPose.distanceSquared(cell.parts.get(0).getLocation())<1.2){toast(p,"Wait for the seat to be empty");return true;}
+        &&(other.seatSource==id||other.seatPose.distanceSquared(cell.parts.get(0).getLocation())<1.2)){toast(p,"Wait for the seat to be empty");return true;}
     Player host=Bukkit.getPlayer(r.home);if(host==null)return false;
     int turn=stat(host,"turn."+id);
     nest.remember(host,r,id);
@@ -845,7 +870,7 @@ public class Hop extends JavaPlugin implements Listener {
         if(host==null||hitId<0||!r.decor.cells.containsKey(hitId)){toast(p,"Aim at a piece or its wall panel");return;}
         if(carrying(r,hitId)){toast(p,"Remove the item on top first");return;}
         if(selected!=null)for(Run other:users.values())if(other.seat!=null&&other.seatPose!=null&&r.home.equals(other.home)
-            &&other.seatPose.distanceSquared(selected.parts.get(0).getLocation())<1.2){toast(p,"Wait for the seat to be empty");return;}
+            &&(other.seatSource==hitId||other.seatPose.distanceSquared(selected.parts.get(0).getLocation())<1.2)){toast(p,"Wait for the seat to be empty");return;}
         nest.remember(host,r,hitId);
         for(String key:List.of("decor.","turn.","water.","off."))put(host,key+hitId,null);
         nest.stopSource(host,hitId);r.sample.clear();r.delay=t+6;refreshFlat(r);
@@ -1268,6 +1293,7 @@ public class Hop extends JavaPlugin implements Listener {
     if(r==null)return;
     if(r.seat!=null){
         r.seat.remove();r.seat=null;r.seatPose=null;r.last=null;
+        r.seatSource=-1;r.furnitureSeat=0;r.seatKind=Nest.NORMAL;r.seatStart=0;
         if(r.mob instanceof Sittable sitter)sitter.setSitting(false);
     }
     if(r.hook!=null){r.hook.remove();r.hook=null;}
@@ -1978,6 +2004,7 @@ public class Hop extends JavaPlugin implements Listener {
         }
         boolean clip=!r.mirror&&stat(p,"showAnimal")==0;
         if(clip!=r.clipped){r.clipped=clip;visibility(p,p);}
+        if(r.flat){nest.seatedTick(p,r);if(t%3==0)nest.roomMotion(r);if(t%5==0)nest.drapeMotion(p,r);}
         Location pose=body(p);
         r.walking=r.last!=null&&l.distanceSquared(r.last)>.0025;trail(p,r,l);r.last=l;
         animate(p,r,pose);
@@ -2086,6 +2113,7 @@ public class Hop extends JavaPlugin implements Listener {
     new Giants(this).start();
  }
 }
+
 
 
 

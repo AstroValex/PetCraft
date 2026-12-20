@@ -186,7 +186,7 @@ final class Nest {
     }
     all.add(new Wheel.Option("Floor finishes","Change your floor • free",null,OAK_PLANKS,()->finishes(p,false,pg),null,true,-1));
     all.add(new Wheel.Option("Wall finishes","Change your walls • free",null,SMOOTH_SANDSTONE,()->finishes(p,true,pg),null,true,-1));
-    all.add(new Wheel.Option("Balcony drape","Enchanted hanging vines",null,FLOWERING_AZALEA_LEAVES,()->drapes(p,pg),null,true,-1));
+    all.add(new Wheel.Option("Hanging garden","Walk-through indoor curtains",null,FLOWERING_AZALEA_LEAVES,()->drapes(p,pg),null,true,-1));
     if(p.getUniqueId().equals(r.home))
         all.add(new Wheel.Option("Saved layouts","Switch your saved rooms",null,CHERRY_DOOR,()->layouts(p,pg),null,true,-1));
     int pages=(all.size()+WHEEL_PAGE-1)/WHEEL_PAGE,shown=Math.floorMod(page,pages);
@@ -233,28 +233,51 @@ final class Nest {
         o.add(new Wheel.Option("Original layout","Swap with saved 3.5 layout",null,CHEST,()->switchRoom(p,"before36")));
     h.wheel.open(p,o,"§6§lSaved layouts",true,()->menuPage(p,rootPage));
  }
+ static final int DRAPE_BEAM=34;
+ static final int DRAPE_HEIGHT=71;
+ static int drapeStyle(int saved){return saved>=0&&saved<=6?saved:0;}
+ static double drapeDrop(int u){return Math.abs(u)<=1?2.35:Math.abs(u)<=3?3.25:4.25;}
  void drapes(Player p,int rootPage){
     if(!h.builder(p)){h.wheel.close(p);return;}
-    String[] names={"Green firefly vines","Moonlit wisteria","Blossom curtain","Clear view"};
-    Material[] icons={FLOWERING_AZALEA_LEAVES,PURPLE_DYE,PINK_DYE,BARRIER};
+    String[] names={"Green firefly vines","Moonlit wisteria","Blossom curtain","Clear view","Stardust veil","Aurora garden","Candy bloom"};
+    Material[] icons={FLOWERING_AZALEA_LEAVES,PURPLE_DYE,PINK_DYE,BARRIER,GLOW_BERRIES,CYAN_DYE,MAGENTA_DYE};
     List<Wheel.Option> options=new ArrayList<>();
     for(int i=0;i<names.length;i++){
-        int look=i;options.add(new Wheel.Option(names[i],"§aFree • exterior balcony",null,icons[i],()->{
+        int look=i;options.add(new Wheel.Option(names[i],"§aFree • walk-through indoor curtains",i==3?null:"drape_preview_"+i,icons[i],()->{
             if(!h.builder(p))return;var r=h.users.get(p);Player host=Bukkit.getPlayer(r.home);if(host==null)return;
             h.put(host,"balconyDrape",look);
             for(Player g:h.users.keySet())if(r.home.equals(h.users.get(g).home))drape(g);
         }));
     }
-    h.wheel.open(p,options,"§6§lBalcony drape",true,()->menuPage(p,rootPage));
+    h.wheel.open(p,options,"§6§lHanging garden",true,()->menuPage(p,rootPage));
  }
  void drape(Player p){
-    var r=h.users.get(p);if(r==null)return;r.drape.clear();if(!r.flat)return;
-    Player host=Bukkit.getPlayer(r.home);if(host==null)return;int design=Math.max(0,Math.min(3,h.stat(host,"balconyDrape")));
+    var r=h.users.get(p);if(r==null)return;r.drape.clear();if(!r.flat||!h.dressed.contains(p.getUniqueId()))return;
+    Player host=Bukkit.getPlayer(r.home);if(host==null)return;int design=drapeStyle(h.stat(host,"balconyDrape"));
     if(design==3)return;r.drape.only=p;
-    for(int u:new int[]{-7,-5,5,7}){
-        Location out=h.at(Wilds.rx(r.side,u,40),66+(Math.abs(u)==7?0:.7),Wilds.rz(r.side,u,40));
-        out.setYaw(r.side*90);out.add(out.getDirection().multiply(.56));
-        ItemDisplay d=r.drape.item(out,"balcony_drape",String.valueOf(design),2.8,0);d.setBrightness(new Display.Brightness(15,15));
+    // The existing oak beam is at local v=34, y=171. The display origin is
+    // exactly at its underside, not at the glass railing (v=40).
+    for(int u:new int[]{-7,-5,-3,-1,1,3,5,7}){
+        Location anchor=h.at(Wilds.rx(r.side,u,DRAPE_BEAM),DRAPE_HEIGHT,Wilds.rz(r.side,u,DRAPE_BEAM));
+        anchor.setYaw(r.side*90);double drop=drapeDrop(u);
+        ItemDisplay d=r.drape.item(anchor,"balcony_drape",String.valueOf(design),1,0);
+        var tr=d.getTransformation();tr.getScale().set(2.13f,(float)drop,.85f);tr.getTranslation().set(0,(float)(-drop/2),0);d.setTransformation(tr);
+        d.setBrightness(new Display.Brightness(15,15));d.setInterpolationDuration(5);
+    }
+ }
+ void drapeMotion(Player p,Hop.Run r){
+    if(r.drape.parts.isEmpty())return;
+    int j=0;
+    for(Display d:r.drape.parts){
+        var tr=d.getTransformation();float a=(float)(.037*Math.sin(h.t*.055+j++*.86)),half=tr.getScale().y/2;
+        // Rotate around the ceiling anchor: the visible bottom sways, top stays attached.
+        tr.getLeftRotation().rotationZ(a);tr.getTranslation().set((float)(half*Math.sin(a)),(float)(-half*Math.cos(a)),0);
+        d.setInterpolationDelay(0);d.setTransformation(tr);
+    }
+    if(h.t%20==0){
+        Display d=r.drape.parts.get(Math.floorMod(h.t/20+p.getEntityId(),r.drape.parts.size()));
+        Location l=d.getLocation().add(0,-2,0);
+        if(p.getLocation().distanceSquared(l)<100)p.spawnParticle(Particle.END_ROD,l,2,.5,.65,.25,.012);
     }
  }
  void finish(Player p,boolean reset){
@@ -927,6 +950,107 @@ final class Nest {
  void note(Player g,Sound s,int key,float volume){
     g.playSound(g.getLocation(),s,SoundCategory.RECORDS,volume,pitch(key));
  }
+ static final int NORMAL=0,SLEEP=1,ROCK=2,PIANO=3,TEA=4;
+ static boolean bedSeat(int i){return i==6||i>=20&&i<=27;}
+ static double cushionHeight(int i){
+    if(i==0||i==84)return .44;
+    if(i==20)return .46;
+    if(i==24)return .34;
+    if(bedSeat(i))return .38;
+    if(i==12||i==16)return .47;
+    if(i==14)return .46;
+    if(i==9)return .31;
+    if(i==4)return .30;
+    if(i==1)return .44;
+    return .58;
+ }
+ static float rockAngle(int elapsed){return (float)(.15*Math.sin(elapsed*.105));}
+ boolean occupied(Player p,UUID room,int id,int slot){
+    for(var e:h.users.entrySet()){Hop.Run r=e.getValue();if(e.getKey()!=p&&r.seat!=null&&room.equals(r.home)&&r.seatSource==id&&r.furnitureSeat==slot)return true;}
+    return false;
+ }
+ // Local coordinates are relative to the furniture model, which faces outward.
+ Location localSeat(Location origin,double x,double z){
+    double a=Math.toRadians(origin.getYaw());
+    return origin.clone().add(x*Math.cos(a)-z*Math.sin(a),0,x*Math.sin(a)+z*Math.cos(a));
+ }
+ void sitFurniture(Player p,Player host,int i,int id,Location l){
+    Hop.Run r=h.users.get(p);if(r==null)return;
+    if(r.seat!=null){
+        if(r.seatSource==id&&i==9)piano(p,host,l);
+        else h.toast(p,"Sneak to stand up first");
+        return;
+    }
+    int mode=bedSeat(i)?SLEEP:i==17?ROCK:i==9?PIANO:i==4?TEA:NORMAL;
+    int slot=0;Location place=l.clone();
+    if(i==84||i==4){
+        double yaw=Math.toRadians(l.getYaw());
+        double delta=(p.getLocation().getX()-l.getX())*Math.cos(yaw)+(p.getLocation().getZ()-l.getZ())*Math.sin(yaw);
+        slot=i==4?(delta<0?-1:1):(int)Math.max(-1,Math.min(1,Math.round(delta/.82)));
+        if(occupied(p,r.home,id,slot)&&i==4)slot=-slot;
+        place=localSeat(l,slot*(i==4?.375:.82),0);
+        if(i==4)place.setYaw(l.getYaw()+(slot<0?-90:90));
+    }else if(i==9){
+        place=localSeat(l,0,.36);place.setYaw(l.getYaw()+180);
+    }else if(i==1)place=localSeat(l,0,.08);
+    else if(i>=12&&i<=19)place=localSeat(l,0,.04);
+    if(occupied(p,r.home,id,slot)){h.toast(p,"This seat is taken");return;}
+    // The physical passenger is attached to a fixed marker; only visible models
+    // rock or breathe, so dismounting and player movement do not fight teleports.
+    h.mountSeat(p,r,place.add(0,.39+cushionHeight(i),0));
+    if(r.seat==null)return;
+    r.seatSource=id;r.furnitureSeat=slot;r.seatKind=mode;r.seatStart=h.t;
+    if(mode==SLEEP)h.toast(p,"Sweet dreams • sneak to wake up");
+    else if(mode==PIANO){h.toast(p,"Playing piano • sneak to finish");piano(p,host,l);}
+    else if(mode==TEA)h.toast(p,"Tea time • sneak to stand up");
+ }
+ void seatedTick(Player p,Hop.Run r){
+    if(r.seat==null||r.seatSource<0||r.home==null||r.seatPose==null)return;
+    Hop.Rig cell=r.decor.cells.get(r.seatSource);
+    if(cell==null||cell.parts.isEmpty()){h.stand(r);return;}
+    int elapsed=h.t-r.seatStart;
+    if(r.seatKind==PIANO&&elapsed>0&&elapsed%12==0){
+        Player host=Bukkit.getPlayer(r.home);if(host==null)return;
+        piano(p,host,cell.parts.get(0).getLocation());
+        for(Player g:h.users.keySet())if(r.home.equals(h.users.get(g).home))
+            g.spawnParticle(Particle.NOTE,cell.parts.get(0).getLocation().add(0,1.15,0),1,.2,.1,.2,0);
+    }
+    if(r.seatKind==SLEEP&&elapsed%35==0){
+        for(Player g:h.users.keySet())if(r.home.equals(h.users.get(g).home)&&g.getLocation().distanceSquared(r.seatPose)<100)
+            g.spawnParticle(Particle.END_ROD,r.seatPose.clone().add(0,.55,0),2,.15,.06,.15,.012);
+    }
+ }
+ void roomMotion(Hop.Run viewer){
+    if(viewer.home==null)return;
+    for(var entry:viewer.decor.cells.entrySet()){
+        Hop.Rig cell=entry.getValue();if(index(cell.tile)!=17||cell.parts.isEmpty())continue;
+        Hop.Run rider=null;
+        for(Hop.Run other:h.users.values())if(other.seat!=null&&other.seatKind==ROCK&&other.seatSource==entry.getKey()&&viewer.home.equals(other.home)){rider=other;break;}
+        if(rider==null&&!cell.rocking)continue;
+        float a=rider==null?0:rockAngle(h.t-rider.seatStart);
+        Display d=cell.parts.get(0);var tr=d.getTransformation();
+        tr.getLeftRotation().rotationX(a);tr.getTranslation().set(0,(float)(.5*Math.cos(a)),(float)(.5*Math.sin(a)));
+        d.setInterpolationDuration(3);d.setInterpolationDelay(0);d.setTransformation(tr);
+        cell.rocking=rider!=null;
+    }
+ }
+ static final String[] TV_NAMES={"Seaside stories","Power off","Moon aquarium","Cosmic drift","Wondergrove dreams","Fireplace","Rainy afternoon"};
+ static String tvState(int stage){return stage==1?"off":stage>=2&&stage<TV_NAMES.length?String.valueOf(stage):"on";}
+ void television(Player p,Player host,int id){
+    Hop.Run r=h.users.get(p);
+    if(!h.builder(p)){h.toast(p,"Only a builder can change TV channels");return;}
+    Material[] icons={OAK_BOAT,GRAY_DYE,TROPICAL_FISH,AMETHYST_SHARD,RED_MUSHROOM,CAMPFIRE,WATER_BUCKET};
+    List<Wheel.Option> options=new ArrayList<>();
+    int active=h.stat(host,"off."+id);
+    for(int n=0;n<TV_NAMES.length;n++){
+        int pick=n;options.add(new Wheel.Option(TV_NAMES[n],active==n?"§aPlaying":"Select channel",null,icons[n],()->{
+            Hop.Run current=h.users.get(p);if(current==null||!h.builder(p)||!host.getUniqueId().equals(current.home))return;
+            Hop.Rig cell=current.decor.cells.get(id);if(cell==null||index(cell.tile)!=89)return;
+            remember(host,current,id);h.put(host,"off."+id,pick);h.refreshFlat(current);h.toast(p,pick==1?"TV off":"Watching "+TV_NAMES[pick]);
+        }));
+    }
+    h.wheel.open(p,options,"§6§lTelevision",false);
+ }
  void piano(Player p,Player host,Location l){
     int n=roots[h.users.get(p).song++%16];
     for(Player g:h.users.keySet())if(host.getUniqueId().equals(h.users.get(g).home))
@@ -975,16 +1099,10 @@ final class Nest {
         if(i==116)h.toast(p,"A collection of bedtime stories");else if(i==117)h.toast(p,"Your little sakura tree");else playToy(p,host,i,l);
         return true;
     }
-    if(i==84||i>=12&&i<28||i==0||i==6){
-        Location seat=l.clone();
-        if(i==84){
-            double yaw=Math.toRadians(l.getYaw());
-            double delta=(p.getLocation().getX()-l.getX())*Math.cos(yaw)+(p.getLocation().getZ()-l.getZ())*Math.sin(yaw);
-            double shift=Math.max(-1,Math.min(1,Math.round(delta)))*.82;
-            seat.add(shift*Math.cos(yaw),0,shift*Math.sin(yaw));
-        }
-        h.mountSeat(p,h.users.get(p),seat.add(0,.39+(i==84?.50:i>=20&&i<28?.47:.45),0));return true;
+    if(i==84||i>=12&&i<28||i==0||i==6||i==4||i==9||i==1){
+        sitFurniture(p,host,i,id,l);return true;
     }
+    if(i==89){television(p,host,id);return true;}
     if(i==7||i==80){
         // Feed the fish: flakes drift down and bubbles rise, without click sounds.
         Location top=l.clone().add(0,1.45,0);
@@ -1003,7 +1121,7 @@ final class Nest {
     if(i==87||rug(i))return true;
     if(i==35){h.studio(p,true);return true;}
     if(i>=28&&i<35)return true;
-    if(i==1||i==40){h.toast(p,i==1?"A cozy little reading nook":"A shelf full of adventures");return true;}
+    if(i==40){h.toast(p,"A shelf full of adventures");return true;}
     if(i==41){h.studio(p,true);return true;}
     if(i==42){   // the map cabinet lends you the island chart to read; it never teleports
         var bag=p.getInventory();boolean has=bag.getItemInOffHand().getType()==FILLED_MAP;
@@ -1027,6 +1145,7 @@ final class Nest {
     return false;
  }
 }
+
 
 
 

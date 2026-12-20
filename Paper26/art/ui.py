@@ -109,27 +109,57 @@ def build(out: Path):
 
 
 
-    # Transparent, flowing vine silhouettes: no vanilla leaf cubes.
-    models=[]
-    for look,(stem,leaf,light,bloom) in enumerate((('#397b57','#70bc79','#bce7a3','#ffdf8a'),('#67509a','#a29ada','#d6d2fa','#dcd4ff'),('#466e5e','#74aa8a','#cce5c3','#ffb8db'))):
-        def vines(d,W,H,ff):
-            for n in range(5):
-                origin=(n+.5)*W/5
-                length=(.64+.31*math.sin(n*2+1)**2)*H
-                pts=[(origin+W*.035*math.sin(n+j*.55),j*length/40) for j in range(41)]
-                d.line(pts,fill=stem,width=max(1,int(W*.014)))
-                for j,(x,y) in enumerate(pts[2::5]):
-                    side=1 if (n+j)%2 else -1
-                    a=W*.044; b=H*.037
-                    d.polygon([(x,y),(x+side*a,y-b*.6),(x+side*a*1.5,y+b*.15),(x+side*a*.5,y+b*.75)],fill=leaf)
-                    d.line((x,y,x+side*a,y),fill=light,width=max(1,int(W*.006)))
-                    if (n+j)%3==0:
-                        rr=W*.016
-                        for dx,dy in ((-rr,0),(rr,0),(0,-rr),(0,rr)):
-                            d.ellipse((x+dx-rr,y+dy-rr,x+dx+rr,y+dy+rr),fill=bloom)
-                        d.ellipse((x-rr*.5,y-rr*.5,x+rr*.5,y+rr*.5),fill='#fff2bb')
-        m=Model(f'drape_{look}')
-        m.add(box('vines',(8,0,8),(15,16,0),{'south':sprite(vines),'north':sprite(vines)},shade=False,light=7))
-        models.append(m)
-    export(models,'balcony_drape',out)
-    write_item(out,'balcony_drape',select(0,[(str(i),m_ref(m.name)) for i,m in enumerate(models)],m_ref(models[0].name)))
+
+    # High-resolution, double-sided hanging gardens. Sparse gaps between weighted
+    # vines keep the view and the doorway open; each style uses its own foliage art.
+    themes={
+        0:('#365c40','#66b56c','#b8f5a4','#ffcd66'),
+        1:('#54407f','#a88be4','#ded0ff','#baf4ff'),
+        2:('#416d64','#79bd9e','#e0ffd9','#ffa4d5'),
+        4:('#3c426e','#7394d3','#b3d8ff','#ffdb85'),
+        5:('#276d78','#41c5bb','#b0ffe6','#ff92d0'),
+        6:('#71456e','#e78aaf','#ffddcc','#fbd86a'),
+    }
+    for look,(stem,leaf,light,bloom) in themes.items():
+        name=f'drape_{look}'
+        img=Image.new('RGBA',(128,160),(0,0,0,0));d=ImageDraw.Draw(img)
+        for n in range(7):
+            x0=8+n*19; length=104+((n*37+look*13)%51)
+            points=[(x0+5*math.sin(y*.058+n*1.7)+2*math.sin(y*.12+n),y) for y in range(length)]
+            d.line(points,fill=stem,width=3)
+            d.line([(x-1,y) for x,y in points],fill=leaf,width=1)
+            for j in range(7,length-5,10):
+                x,y=points[j];sgn=1 if (j//10+n)%2==0 else -1
+                a=7+(n+j)%5;b=5+(j+n)%3
+                tip=(x+sgn*a,y+b)
+                d.polygon([(x,y),(x+sgn*a*.86,y-3),(x+sgn*a*1.18,y+1),tip,(x+sgn*2,y+b+2)],fill=leaf)
+                d.line((x,y,tip[0],tip[1]),fill=light,width=1)
+                if (j//10+n+look)%3==0:
+                    cx=x+sgn*5;cy=y+7
+                    for k in range(5):
+                        angle=k*math.tau/5
+                        px=cx+3.2*math.cos(angle);py=cy+3.2*math.sin(angle)
+                        d.ellipse((px-2.5,py-2.5,px+2.5,py+2.5),fill=bloom)
+                    d.ellipse((cx-1.5,cy-1.5,cx+1.5,cy+1.5),fill='#fff8ce')
+                if (j+n*3)%17==0:
+                    cx=x-sgn*5;cy=y
+                    d.polygon([(cx,cy-3),(cx+2,cy),(cx,cy+3),(cx-2,cy)],fill=light)
+            x,y=points[-1]
+            d.polygon([(x,y-3),(x+3,y+2),(x,y+7),(x-3,y+2)],fill=bloom)
+        # A living garland conceals the top joins, rather than a solid leaf block.
+        for j in range(0,128,7):
+            y=3+int(3*math.sin(j*.13+look))
+            d.ellipse((j-5,y-3,j+7,y+5),fill=leaf)
+            d.line((j,y,j+4,y+2),fill=light,width=1)
+        img.save(tex/f'{name}.png')
+        # Two lightly staggered planes avoid a paper-flat look at shallow angles.
+        els=[]
+        for z,offset in ((7.7,0),(8.3,.25)):
+            els.append({'from':[offset,0,z],'to':[16-offset,16,z],'shade':False,'light_emission':9,
+                'faces':{'south':{'uv':[0,0,16,16],'texture':'#t'},'north':{'uv':[16,0,0,16],'texture':'#t'}}})
+        model={'textures':{'t':f'petcraft:item/{name}','particle':f'petcraft:item/{name}'},'elements':els,
+               'ambientocclusion':False,'gui_light':'front',
+               'display':{'gui':{'rotation':[0,0,0],'scale':[.85,.85,.85]}}}
+        (mdl/f'{name}.json').write_text(json.dumps(model,separators=(',',':')))
+        write_item(out,'drape_preview_'+str(look),m_ref(name))
+    write_item(out,'balcony_drape',select(0,[(str(i),m_ref(f'drape_{i}')) for i in themes],m_ref('drape_0')))

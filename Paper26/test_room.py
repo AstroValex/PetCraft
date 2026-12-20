@@ -6,7 +6,7 @@ h=Path('src/Hop.java').read_text()
 def part(a,b):return n[n.index(a):n.index(b,n.index(a))]
 source = """
 class RoomCheck {
-""" + part(' static int steps(', ' void tools(') + part(' static boolean painting(', ' static boolean small(') + part(' static double halfWidth(', ' int covering(') + part(' static boolean solidPiece(', ' boolean enters(') + """
+""" + part(' static int steps(', ' void tools(') + part(' static boolean painting(', ' static boolean small(') + part(' static double halfWidth(', ' int covering(') + part(' static boolean solidPiece(', ' boolean enters(') + part(' static final int DRAPE_BEAM=', ' void drapes(') + part(' static final int NORMAL=', ' boolean occupied(') +  """
  static int oldSpan(int i,int turn,boolean x){
     boolean longAxis=x==((turn&1)==0);
     if(rug(i))return longAxis?2:i==86||i==61?0:1;
@@ -34,6 +34,12 @@ class RoomCheck {
    assert !solidPiece(97)&&!solidPiece(132)&&!solidPiece(135);
    assert verticalContact(100,100,1.0)&&!verticalContact(101.1,100,1.0);
    assert span(130,0,false)==0&&span(128,0,false)==1;
+   assert DRAPE_BEAM==34&&DRAPE_HEIGHT==71;
+   assert drapeStyle(3)==3&&drapeStyle(6)==6&&drapeStyle(7)==0;
+   assert drapeDrop(7)>drapeDrop(1)&&DRAPE_HEIGHT-drapeDrop(7)>66;
+   assert bedSeat(6)&&bedSeat(20)&&bedSeat(27)&&!bedSeat(17);
+   assert Math.abs(cushionHeight(17)-.58)<.001&&Math.abs(cushionHeight(9)-.31)<.001;
+   for(int t=0;t<2000;t++)assert Math.abs(rockAngle(t))<=.151;
    int diag=nextTurn(0);
    assert Math.abs(reach(84,diag,true)-1.98/Math.sqrt(2))<.00001;
    assert valid(84,diag,0,33);
@@ -74,8 +80,15 @@ assert 'if(users.get(p).wheel!=null){wheel.click(p);return;}' in h
 toy=part(' void playToy(', ' /** Home spot')
 assert toy.count('playSound(')==1 and 'if(i==108)g.playSound' in toy
 use=n[n.index(' boolean use(Player p,Player host'):];assert 'playSound(' not in use and 'playTune(' not in use
-assert 'if(i==1||i==40)' in use and 'life.menu(p)' not in use
+assert 'i==9||i==1' in use and 'if(i==40)' in use and 'life.menu(p)' not in use
 assert 'piano(Player p' in n and 'void music()' in n
+assert 'if(i==89){television(p,host,id);return true;}' in use
+assert 'r.seatKind=Nest.NORMAL' in h and 'r.seatSource=-1' in h
+assert 'seat.addPassenger(p)' in h and 'nest.roomMotion(r)' in h
+assert 'r.drape.parts' in n and 'DRAPE_BEAM' in n and 'drape_preview_' in n
+assert 'r.seatKind==PIANO&&elapsed>0' in n
+
 assert 'wheel_focus' in w and 'wheel_slice_' not in w and 'Billboard.FIXED' in w
 print('Silent passive decorations, musical interactions, wheel pagination, back routing, and height-aware solid furniture and walk-through decor passed')
+
 

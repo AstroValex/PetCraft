@@ -5,7 +5,7 @@ Model space: feet on y=8, centred on x=z=8, facing north (-z).
 from __future__ import annotations
 from .core import *
 
-POSES = ('stand', 'stepL', 'stepR', 'runL', 'runR', 'jump', 'sit', 'idle', 'blink')
+POSES = ('stand', 'stepL', 'stepR', 'runL', 'runR', 'jump', 'sit', 'idle', 'blink', 'sleep')
 BLINK = False   # set while building the blink frame; painters capture it when created
 X0, Z0, FOOT = 8.0, 8.0, 8.0
 
@@ -196,10 +196,11 @@ HEAD_PARTS = ('head', 'snout', 'beak', 'wattle', 'comb', 'ear_l', 'ear_r', 'eye_
 def build(kind, color, pose='stand') -> Rig:
     global BLINK
     fn = {'rabbit': rabbit, 'cat': cat, 'fox': fox, 'wolf': wolf, 'frog': frog, 'pig': pig, 'chicken': chicken}[kind]
-    BLINK = pose == 'blink'
-    try: rig = fn(color, 'stand' if pose in ('idle', 'blink') else pose)
+    BLINK = pose in ('blink','sleep')
+    try: rig = fn(color, 'stand' if pose in ('idle', 'blink') else 'sit' if pose=='sleep' else pose)
     finally: BLINK = False
     if pose == 'idle': _idle(rig)
+    if pose == 'sleep': _idle(rig, -.35)
     return rig
 
 def _idle(rig, dy=-.45):
@@ -569,4 +570,5 @@ def chicken(ci, pose):
 
 SPECIES = ('rabbit', 'cat', 'fox', 'wolf', 'frog', 'pig', 'chicken')
 def colors(kind): return len(PALETTES[kind])
+
 
