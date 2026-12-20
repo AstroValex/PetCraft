@@ -178,8 +178,8 @@ final class Arcade {
             p.removePotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING);
             h.travel(p,spawn(p));h.bar(p);p.getInventory().setHeldItemSlot(0);h.pet(p,r);r.recharge=80;r.ready=begin;
             if(type==1){
-                p.sendTitle("§d§lCookie Chaos: Big Room","§fMap by Lentou • climb, find, deliver",3,65,8);
-                p.sendMessage("§dBig Room by Lentou. §fFind a cookie on the furniture, then climb the basket rim and land inside.");
+                p.sendTitle("§d§lCookie Chaos: Big Room","§fShared by Lentou • climb, find, deliver",3,65,8);
+                p.sendMessage("§dBig Room • PocketPinas Staff Team, shared by Lentou. §fFind a cookie on the furniture, then climb the basket rim and land inside.");
             }else p.sendTitle("§6"+names[i],type==0?(n%2==0?"Red • score in blue":"Blue • score in red"):type==1?"One cookie at a time • 4 deliveries":"You are "+(p==hunter?"the freezer":"a runner"),3,55,5);
         }
     }

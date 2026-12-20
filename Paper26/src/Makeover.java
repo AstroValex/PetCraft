@@ -160,6 +160,13 @@ final class Makeover {
     for(int s2:new int[]{-1,1})for(int j=0;j<5;j++)for(int y=4;y<=7;y++)b(s2*(j+3),y,3,AIR);
     // 10. South-east café and the entrance: open parquet, props only.
     for(int x=3;x<=10;x++)for(int z=1;z<=8;z++)for(int y=0;y<=3;y++)if(Math.hypot(x,z)<trunk(y)-2.5&&Math.hypot(x,z)>3.4)b(x,y,z,AIR);
+    // The fixtures are collectibles, not light-emitting blocks. Give each
+    // seating nook soft warm visibility without putting glowing blocks in the walking lanes.
+    for(int[] pool:new int[][]{{-7,2,-4},{6,2,-4},{-6,2,4},{6,2,4},{0,2,-8},{-8,2,8},{9,2,8},{0,3,9}}){
+        int x=pool[0],y=pool[1],z=pool[2];
+        if(h.w.getBlockAt(x,100+y,z).isEmpty())data(x,y,z,"minecraft:light[level=13]");
+    }
+
  }
 
  // ------------------------------------------------------------------ furniture props
@@ -173,6 +180,7 @@ final class Makeover {
     d.setItemStack(it);d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
     var tr=d.getTransformation();tr.getTranslation().set(0f,model.startsWith("furn_")?.5f*scale:0f,0f);tr.getScale().set(scale);
     tr.getRightRotation().rotationY((float)Math.PI);d.setTransformation(tr);d.setViewRange(.8f);
+    if(Math.hypot(x,z)<13&&y<4&&y>=0)d.setBrightness(new Display.Brightness(11,11));
     props.add(d);h.props.add(d);return d;
  }
  /** yaw 0 faces +z (south). */
@@ -185,7 +193,7 @@ final class Makeover {
     }
     // Fireside lounge
     prop(0,0,-9,0,"furn_63","on",4);
-    prop(-2,0,-8,150,"furn_13","on",1);prop(2,0,-8,-150,"furn_13","on",1);prop(0,0,-9,0,"furn_30","on",1);
+    prop(-1.7,0,-8.6,-90,"furn_13","on",1);prop(1.7,0,-8.6,90,"furn_13","on",1);prop(0,0,-9,0,"furn_30","on",1);
     // Reading nook: a rug, an armchair pair, a lamp and a story corner
     prop(-6.5,0,-4.5,0,"furn_66","on",4);
     prop(-7.5,0,-3.9,35,"furn_15","on",1);prop(-5.2,0,-3.9,-35,"furn_18","on",1);
@@ -197,7 +205,7 @@ final class Makeover {
     mannequin(8.5,.06,-5.5,"fox","0,stand,85,,101,,108");
     // Daily Bunny: medallion rug and two bonsai
     prop(-6,0,4,0,"furn_62","on",4);
-    prop(-8,0,6,45,"furn_117","on",1);prop(-4,0,6,-45,"furn_117","on",1);
+    prop(-8,0,4,90,"furn_117","on",.85f);prop(-4,0,4,-90,"furn_117","on",.85f);
     // Café corner: rug, table for two, cake on the counter
     prop(6.5,0,4.5,0,"furn_60","on",4);
     prop(6,0,4,0,"furn_4","on",1);prop(5,0,5,135,"furn_12","on",1);prop(7,0,5,-135,"furn_16","on",1);

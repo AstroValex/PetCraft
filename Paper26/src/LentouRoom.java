@@ -7,7 +7,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.generator.ChunkGenerator;
 
-/** Big Room by Lentou (user-supplied Java conversion, used with permission).
+/** Big Room by PocketPinas Staff Team, shared by Lentou (user-supplied Java conversion, used with permission).
  * Original blocks and orientation are preserved; PetCraft adds climb routes and a basket.
  * A compact palette + gzip block volume keeps the map's eight match instances lightweight. */
 final class LentouRoom {
