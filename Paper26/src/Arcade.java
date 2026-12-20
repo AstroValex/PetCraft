@@ -155,10 +155,10 @@ final class Arcade {
     boolean done;final boolean training;
     Match(int i,List<Player> members,int pos,boolean practice){
         training=practice;
-        slot=pos;type=i;team=members;cx=type==0&&!occupied()&&(!training||queues.get(0).isEmpty())?-64:-14000-192*(slot*3+type);
+        slot=pos;type=i;team=members;cx=type==1?LentouRoom.center(slot):type==0&&!occupied()&&(!training||queues.get(0).isEmpty())?-64:-14000-192*(slot*3+type);
         Collections.shuffle(team);hunter=team.get(0);
         for(int side=0;side<2;side++){
-            int z=(type==1?37:20)*(side==0?-1:1);
+            int z=(type==1?44:20)*(side==0?-1:1);
             TextDisplay board=clocks[side]=h.w.spawn(h.at(cx, 6,z),TextDisplay.class);
             board.setPersistent(false);board.setBillboard(Display.Billboard.CENTER);board.setLineWidth(250);
             var tr=board.getTransformation();if(type==0){
@@ -168,9 +168,9 @@ final class Arcade {
             tr.getScale().set(type==0?7f:5f);board.setTransformation(tr);parts.add(board);
         }
         if(type==0)ball=show(0,.6,0,SLIME_BALL,1.6f,"football");
-        if(type==1){wave();dreamDecor();}
+        if(type==1)wave();
         if(training)addBots();
-        begin=h.t+80;end=begin+new int[]{3600,7200,2400}[i];
+        begin=h.t+80;end=begin+new int[]{3600,9600,2400}[i];
         for(int n=0;n<team.size();n++){
             Player p=team.get(n);side.put(p,n%2);Hop.Run r=h.users.get(p);
             p.closeInventory();r.queued=-1;r.match=this;r.decor.clear();r.sample.clear();r.home=null;r.flat=false;h.plaza.close(r);r.grid=false;r.mirror=false;r.tryOn=-1;
@@ -178,14 +178,14 @@ final class Arcade {
             p.removePotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING);
             h.travel(p,spawn(p));h.bar(p);p.getInventory().setHeldItemSlot(0);h.pet(p,r);r.recharge=80;r.ready=begin;
             if(type==1){
-                p.sendTitle("§d§lCookie Chaos: Dream Kitchen","§fOriginal PetCraft arena • Inspiration: Kweebax",3,65,8);
-                p.sendMessage("§dVisual inspiration: Kweebax’s oversized kitchen. §7Original PetCraft arena; no imported map.");
+                p.sendTitle("§d§lCookie Chaos: Big Room","§fMap by Lentou • climb, find, deliver",3,65,8);
+                p.sendMessage("§dBig Room by Lentou. §fFind a cookie on the furniture, then climb the basket rim and land inside.");
             }else p.sendTitle("§6"+names[i],type==0?(n%2==0?"Red • score in blue":"Blue • score in red"):type==1?"One cookie at a time • 4 deliveries":"You are "+(p==hunter?"the freezer":"a runner"),3,55,5);
         }
     }
     Location spawn(Player p){
         int n=team.indexOf(p);
-        return type==0?h.at(cx+(side.get(p)==0?-12:12),0,-9+(n/2)*6):type==1?h.at(cx-2+n,0,-32):h.at(cx+(p==hunter?-20:17),0,p==hunter?5:-9+n*5);
+        return type==0?h.at(cx+(side.get(p)==0?-12:12),0,-9+(n/2)*6):type==1?h.at(cx+2+n,0,33):h.at(cx+(p==hunter?-20:17),0,p==hunter?5:-9+n*5);
     }
     ItemDisplay show(double x,double y,double z,Material material,float size,String model){
         var d=h.w.spawn(h.at(cx+x,y,z),ItemDisplay.class);d.setPersistent(false);
@@ -193,15 +193,6 @@ final class Arcade {
         if(model!=null){var meta=it.getItemMeta();meta.setItemModel(new NamespacedKey("petcraft",model));it.setItemMeta(meta);}
         d.setItemStack(it);d.setTeleportDuration(2);d.setBillboard(model==null||"cookie".equals(model)?Display.Billboard.VERTICAL:Display.Billboard.FIXED);
         var tr=d.getTransformation();tr.getScale().set(size);d.setTransformation(tr);parts.add(d);return d;
-    }
-    void dreamDecor(){
-        // Floating scenery above the movement lanes; no collision or hiding-point changes.
-        String[] models={"furn_132","furn_135","furn_133","furn_134"};
-        for(int i=0;i<4;i++){
-            int x=(i%2==0?-1:1)*47,z=(i<2?-1:1)*35;
-            ItemDisplay d=show(x,5.8,z,PAPER,3.6f,models[i]);
-            d.setBrightness(new Display.Brightness(15,15));
-        }
     }
     void hit(Player p){
         if(feast>0||h.t<begin||until.getOrDefault(p,0)>h.t)return;
@@ -253,11 +244,11 @@ final class Arcade {
     final Map<ItemDisplay,Integer> stunned=new HashMap<>();
     void wave(){
         int[] spot=route.next();
-        food.add(show(spot[0],Arenas.rooms[1].perch(spot)+.6,spot[1],COOKIE,2.25f,"cookie"));
+        food.add(show(spot[0],spot[2]+.6,spot[1],COOKIE,2.25f,"cookie"));
         for(ItemDisplay b:bots)b.remove();
         bots.clear();stunned.clear();
         for(int j=0;j<=score;j++){
-            ItemDisplay b=show(new int[]{-6,-36,36,6}[j],.37,0,BLACK_CONCRETE,1.75f,"vacuum");
+            ItemDisplay b=show(new int[]{2,15,5,-6}[j],.55,new int[]{-21,2,39,23}[j],BLACK_CONCRETE,3.4f,"vacuum");
             bots.add(b);stunned.put(b,h.t+36);
         }
         for(Player p:team){
@@ -267,7 +258,7 @@ final class Arcade {
     }
     void dropCookie(Player p){
         ItemDisplay f=cargo.remove(p);if(f==null)return;
-        int[] s=route.current();f.teleport(h.at(cx+s[0],Arenas.rooms[1].perch(s)+.6,s[1]));food.add(f);
+        int[] s=route.current();f.teleport(h.at(cx+s[0],s[2]+.6,s[1]));food.add(f);
     }
     void cookies(){
         if(!food.isEmpty()){
@@ -283,7 +274,7 @@ final class Arcade {
         if(!cargo.isEmpty()){
             Player carrier=cargo.keySet().iterator().next();Location l=carrier.getLocation();
             ItemDisplay f=cargo.get(carrier);f.teleport(l.clone().add(0,1.85,0));
-            if(Math.abs(l.getX()-cx-.5)<3.6&&l.getZ()<=-30&&l.getZ()>=-36){
+            if(LentouRoom.inBasket(l.getX()-cx-.5,l.getY()-100,l.getZ()-.5)&&carrier.isOnGround()){
                 score++;f.remove();cargo.clear();
                 h.w.spawnParticle(Particle.HAPPY_VILLAGER,l,38,1,1,1,.05);
                 if(score<goal())wave();else celebrate();
@@ -302,13 +293,14 @@ final class Arcade {
             Player victim=team.stream().filter(p->safe.getOrDefault(p,0)<=h.t)
                 .min(Comparator.comparingDouble(p->l.distanceSquared(p.getLocation())-(cargo.containsKey(p)?80:0))).orElse(null);
             if(victim==null)continue;
-            Vector delta=victim.getLocation().clone().add(0,.37,0).toVector().subtract(l.toVector());
-            if(delta.lengthSquared()<2.1&&l.getBlock().isPassable()&&l.clone().add(delta.clone().multiply(.5)).getBlock().isPassable()){
+            Vector delta=victim.getLocation().clone().add(0,.55,0).toVector().subtract(l.toVector());
+            if(delta.lengthSquared()<5.4&&Math.abs(delta.getY())<1.05&&l.getBlock().isPassable()&&l.clone().add(delta.clone().multiply(.5)).getBlock().isPassable()&&
+                (delta.lengthSquared()<.001||h.w.rayTraceBlocks(l,delta.clone().normalize(),delta.length(),FluidCollisionMode.NEVER,true)==null)){
                 boolean lost=cargo.containsKey(victim);dropCookie(victim);
                 h.travel(victim,spawn(victim));safe.put(victim,h.t+55);
                 victim.sendTitle("§cCaught",lost?"Cookie back at its hiding place":"Back in the kitchen!",1,20,3);
             }else{
-                chase(bot,l,victim.getLocation(),.38+score*.045);
+                chase(bot,l,victim.getLocation(),.43+score*.055);
             }
         }
     }
@@ -316,23 +308,17 @@ final class Arcade {
     void chase(Entity bot,Location l,Location goal,double speed){
         if(h.t%80==0&&paths.size()>12)paths.clear();
         int x=l.getBlockX()-cx,z=l.getBlockZ();
-        int here=Arenas.cell(x,z),to=Arenas.cell(goal.getBlockX()-cx,goal.getBlockZ());
+        int here=LentouRoom.nearest(x,z),to=LentouRoom.nearest(goal.getBlockX()-cx,goal.getBlockZ());
         if(paths.size()>36)paths.clear();
-        var costs=paths.computeIfAbsent(to,Arenas.rooms[1]::distances);
+        var costs=paths.computeIfAbsent(to,LentouRoom::distances);
         int best=here;
-        for(int n:new int[]{here-1,here+1,here-Arenas.D,here+Arenas.D})
-            if(n>=0&&n<costs.length&&costs[n]>=0&&(costs[best]<0||costs[n]<costs[best]))best=n;
+        for(int n:LentouRoom.neighbors(here))
+            if(n>=0&&costs[n]>=0&&(costs[best]<0||costs[n]<costs[best]))best=n;
         if(costs[best]<0)return;
         boolean machine=bot instanceof ItemDisplay;
-        double pad=machine?.37:0;
-        double floor=100+pad+Arenas.rooms[1].tops[here],dest=100+pad+Arenas.rooms[1].tops[best];
-        // Rise before crossing the lip. Descend only after entering the lower column.
-        double climb=Math.max(floor,dest);
-        Location target=h.at(cx+best/Arenas.D-54,climb-100,best%Arenas.D-40);
-        if(best==here)target.setX(goal.getX());
-        if(best==here)target.setZ(goal.getZ());
-        if(l.getY()<climb-.04||l.getY()>climb+.09){
-            target.setX(l.getX());target.setZ(l.getZ());
+        Location target=h.at(cx+LentouRoom.x(best),machine?.55:0,LentouRoom.z(best));
+        if(best==here&&here==to&&goal.getBlockX()-cx==LentouRoom.x(here)&&goal.getBlockZ()==LentouRoom.z(here)){
+            target.setX(goal.getX());target.setZ(goal.getZ());
         }
         Vector step=target.toVector().subtract(l.toVector());
         if(step.lengthSquared()<.0001)return;
@@ -351,11 +337,11 @@ final class Arcade {
         for(var b:bots)b.remove();bots.clear();
         int i=0;
         for(Player p:team){
-            Location l=h.at(cx-2+i*1.3,0,-33);h.travel(p,l);i++;
+            Location l=h.at(cx+3+(i%3)*1.0,0,20+(i/3)*1.0);h.travel(p,l);i++;
             p.playSound(l,Sound.ENTITY_PLAYER_LEVELUP,1,1.35f);p.sendTitle("§6Cookie feast!","§fFour cookies saved",4,55,8);
         }
-        for(var bot:helpers)bot.teleport(h.at(cx-2+i++*1.3,0,-33));
-        for(int j=0;j<i;j++)food.add(show(-2+j*1.3,.5,-32.32,COOKIE,.9f,"cookie"));
+        for(var bot:helpers)bot.teleport(h.at(cx+3+(i%3)*1.0,0,20+(i++/3)*1.0));
+        for(int j=0;j<i;j++)food.add(show(3+(j%3)*1.0,.5,20+(j/3)*1.0,COOKIE,.9f,"cookie"));
     }
     void feastTick(){
         if(h.t>=feast){finish(true);return;}
@@ -364,17 +350,17 @@ final class Arcade {
             if(h.t%6==0)h.w.spawnParticle(Particle.ITEM,l,6,.16,.13,.15,.035,new ItemStack(COOKIE));
         }
         if(h.t%10==0){
-            h.w.playSound(h.at(cx,1,-33),Sound.ENTITY_GENERIC_EAT,.75f,1.35f);
-            h.w.spawnParticle(Particle.FIREWORK,h.at(cx,2,-33),42,2,.8,.7,.06);
+            h.w.playSound(h.at(cx+4,1,21),Sound.ENTITY_GENERIC_EAT,.75f,1.35f);
+            h.w.spawnParticle(Particle.FIREWORK,h.at(cx+4,2,21),42,2,.8,.7,.06);
         }
     }
     String cookieHint(Player p){
         String msg=score+"/4 • "+bots.size()+" vac • ";
-        if(cargo.containsKey(p))return msg+"Back to the basket";
+        if(cargo.containsKey(p))return msg+"Climb the basket steps and land inside";
         if(!cargo.isEmpty())return msg+"Protect "+cargo.keySet().iterator().next().getName();
         if(food.isEmpty())return msg+"Delivered!";
         int[] spot=route.current();
-        return msg+(spot[1]>2?(spot[0]<0?"Kitchen":"Toy room"):(spot[0]<0?"Lounge":"Bedroom"))+" • hit to stun";
+        return msg+(spot[1]>2?(spot[0]<0?"West high shelf":"South worktop"):(spot[0]<0?"West tabletop":"North worktop"))+" • climb the wooden ladder";
     }
     final List<LivingEntity> helpers=new ArrayList<>();
     int kick;
@@ -392,7 +378,7 @@ final class Arcade {
     }
     Location botHome(int i){
         int d=i%2==0?1:-1;
-        return type==0?h.at(cx+d*(i==6?24:11),0,-10+(i/2)*7):type==1?h.at(cx+3-i*3,0,-26):h.at(cx+16,0,-8+i*8);
+        return type==0?h.at(cx+d*(i==6?24:11),0,-10+(i/2)*7):type==1?h.at(cx+2+i,0,35):h.at(cx+16,0,-8+i*8);
     }
     void walk(LivingEntity bot,Location dest,double speed){
         Location loc=bot.getLocation();Vector dir=dest.toVector().subtract(loc.toVector()).setY(0);
@@ -487,7 +473,7 @@ final class Arcade {
         if(type==2&&h.t%6==0)for(int s:new int[]{-1,1})h.w.spawnParticle(Particle.SNOWFLAKE,h.at(cx,6,12*s),40,11,2,3,.017);
         for(Player p:team){
             Location l=p.getLocation();
-            if(Math.abs(l.getX()-cx-.5)>(type==1?54:32)||Math.abs(l.getZ()-.5)>(type==1?40:22)||l.getY()<99||l.getY()>(type==1?116:109))h.travel(p,spawn(p));
+            if(Math.abs(l.getX()-cx-.5)>(type==1?70:32)||Math.abs(l.getZ()-.5)>(type==1?70:22)||l.getY()<99||l.getY()>(type==1?186:109))h.travel(p,spawn(p));
         }
         if(training){
             practiceTick();
@@ -510,4 +496,5 @@ final class Arcade {
     }
  }
 }
+
 

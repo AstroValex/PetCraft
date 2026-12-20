@@ -165,11 +165,11 @@ class Scenario {
         Set<String> discovered=new HashSet<>();
         for(int wave=1;wave<=4;wave++){
             int[] p=route.next();assert discovered.add(Arrays.toString(p));
-            assert Math.abs(p[0])<54&&Math.abs(p[1])<40;
-            assert Math.hypot(p[0],p[1]+33)>24;
+            assert Math.abs(p[0])<=70&&Math.abs(p[1])<=70&&p[2]>=20;
+            assert Math.hypot(p[0]-4,p[1]-21)>17;
             ItemDisplay cookie=new ItemDisplay();cargo.put(owner,cookie);
             dropCookie(guest);assert food.isEmpty()&&cargo.size()==1;
-            dropCookie(owner);dropCookie(owner);assert food.size()==1&&cargo.isEmpty()&&Arrays.equals(cookie.pos,p);
+            dropCookie(owner);dropCookie(owner);assert food.size()==1&&cargo.isEmpty()&&Arrays.equals(cookie.pos,Arrays.copyOf(p,2));
             cargo.put(guest,food.remove(0));assert cargo.remove(guest)==cookie&&food.isEmpty();
         }
         try{route.next();throw new AssertionError("fifth round");}catch(IllegalStateException ok){}
@@ -190,3 +190,4 @@ with tempfile.TemporaryDirectory() as folder:
     code=Path(folder)/'Scenario.java'
     code.write_text(source)
     subprocess.run(['java','-ea',str(code)],check=True)
+
