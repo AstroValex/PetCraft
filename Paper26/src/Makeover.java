@@ -207,7 +207,7 @@ final class Makeover {
     // Keep the east/west passages clear; decorative trees belong in the corner alcoves.
     prop(-6,0,10,45,"furn_57","on",1);prop(6,0,10,-45,"furn_57","on",1);
     // Entrance hall: aquarium and piano by the walls
-    prop(-8,0,8,90,"furn_7","on",1);prop(9,0,8,-90,"furn_9","on",1);
+    prop(-8,0,8,-90,"furn_7","on",1);prop(9,0,8,90,"furn_9","on",1);
  }
  /** Soft steam curling up from the tea table's two mugs and the teapot. */
  void steam(Player p,Location base,float yaw){
