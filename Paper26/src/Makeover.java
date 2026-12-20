@@ -137,7 +137,7 @@ final class Makeover {
     for(int x=5;x<=8;x++)for(int z=-6;z<=-2;z++)for(int y=0;y<=7;y++)b(x,y,z,AIR);   // the old boutique footprint
     // Maple's counter at the back, two display plinths in the corners, an open aisle in front.
     for(int x=5;x<=7;x++)b(x,0,-5,x==6?STRIPPED_CHERRY_WOOD:CHISELED_QUARTZ_BLOCK);
-    for(int x:new int[]{4,8})if(Math.hypot(x,-6)<trunk(0)-2.5){b(x,0,-6,QUARTZ_PILLAR);}
+    for(int x:new int[]{4,8})if(Math.hypot(x,-6)<trunk(0)-2.5){b(x,0,-6,AIR);}
     // 8. North-west: a fitted reading nook, with no freestanding book wall.
     for(int x=-8;x<=-4;x++)for(int z=-7;z<=-1;z++)for(int y=0;y<=4;y++)
         if(Math.hypot(x,z)<trunk(y)-2.45)b(x,y,z,AIR);
@@ -205,7 +205,7 @@ final class Makeover {
     // Around the fountain: two plush friends and planters
     prop(-3,0,-4,30,"furn_97","on",1);prop(3,0,-4,-30,"furn_99","on",1);
     // Keep the east/west passages clear; decorative trees belong in the corner alcoves.
-    prop(-6,0,10,45,"furn_57","on",1);prop(6,0,10,-45,"furn_57","on",1);
+    prop(-4,0,10,45,"furn_57","on",1);prop(4,0,10,-45,"furn_57","on",1);
     // Entrance hall: aquarium and piano by the walls
     prop(-8,0,8,-90,"furn_7","on",1);prop(9,0,8,90,"furn_9","on",1);
  }
