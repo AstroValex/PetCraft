@@ -77,7 +77,11 @@ for i in range(furniture):
 check_model('petcraft:item/wheel_focus')
 drapes=json.loads(z.read('assets/petcraft/items/balcony_drape.json'))['model']
 assert {c['when'] for c in drapes['cases']}=={'0','1','2','4','5','6'} # preserve existing clear-view ID 3
-for ref in resolve(drapes): check_model(ref)
+for ref in resolve(drapes):
+    model=check_model(ref)
+    assert len(model['elements'])>=70 and model['ambientocclusion'] is False
+    assert all(all(a<b for a,b in zip(e['from'],e['to'])) for e in model['elements']),ref
+    assert any(e['to'][1]>=16 for e in model['elements']),ref
 for channel in (0,2,3,4,5,6):
     name='tv_show' if channel==0 else f'tv_show_{channel}'
     assert f'assets/petcraft/textures/item/{name}.png.mcmeta' in names
@@ -89,6 +93,7 @@ assert furniture==136
 
 assert 'assets/petcraft/textures/item/tv_show.png.mcmeta' in names
 print(f'Seven animals, 31 colours, 7 poses, {total} fitted wardrobe models, {len(icons)} icons and {furniture} furniture pieces passed')
+
 
 
 

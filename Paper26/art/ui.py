@@ -110,56 +110,48 @@ def build(out: Path):
 
 
 
-    # High-resolution, double-sided hanging gardens. Sparse gaps between weighted
-    # vines keep the view and the doorway open; each style uses its own foliage art.
+    # Sculpted, opaque vines: connected stems, overlapping leaves and tiny flower lights.
+    # No alpha-masked picture planes, so the drapes read as plants from either side.
     themes={
-        0:('#365c40','#66b56c','#b8f5a4','#ffcd66'),
-        1:('#54407f','#a88be4','#ded0ff','#baf4ff'),
-        2:('#416d64','#79bd9e','#e0ffd9','#ffa4d5'),
-        4:('#3c426e','#7394d3','#b3d8ff','#ffdb85'),
-        5:('#276d78','#41c5bb','#b0ffe6','#ff92d0'),
-        6:('#71456e','#e78aaf','#ffddcc','#fbd86a'),
+        0:('#315b37','#579d59','#92cb78','#ffd065'),
+        1:('#4b356e','#9571ce','#bca1ef','#e4c7ff'),
+        2:('#386653','#65af89','#a0d8a4','#f49bbc'),
+        4:('#394662','#638ac0','#97c4ed','#ffd589'),
+        5:('#29645c','#3aab99','#8adfbd','#ff9ec8'),
+        6:('#70405e','#b96391','#e6a0be','#ffe0a5'),
     }
-    for look,(stem,leaf,light,bloom) in themes.items():
-        name=f'drape_{look}'
-        img=Image.new('RGBA',(128,160),(0,0,0,0));d=ImageDraw.Draw(img)
-        for n in range(7):
-            x0=8+n*19; length=104+((n*37+look*13)%51)
-            points=[(x0+5*math.sin(y*.058+n*1.7)+2*math.sin(y*.12+n),y) for y in range(length)]
-            d.line(points,fill=stem,width=3)
-            d.line([(x-1,y) for x,y in points],fill=leaf,width=1)
-            for j in range(7,length-5,10):
-                x,y=points[j];sgn=1 if (j//10+n)%2==0 else -1
-                a=7+(n+j)%5;b=5+(j+n)%3
-                tip=(x+sgn*a,y+b)
-                d.polygon([(x,y),(x+sgn*a*.86,y-3),(x+sgn*a*1.18,y+1),tip,(x+sgn*2,y+b+2)],fill=leaf)
-                d.line((x,y,tip[0],tip[1]),fill=light,width=1)
-                if (j//10+n+look)%3==0:
-                    cx=x+sgn*5;cy=y+7
-                    for k in range(5):
-                        angle=k*math.tau/5
-                        px=cx+3.2*math.cos(angle);py=cy+3.2*math.sin(angle)
-                        d.ellipse((px-2.5,py-2.5,px+2.5,py+2.5),fill=bloom)
-                    d.ellipse((cx-1.5,cy-1.5,cx+1.5,cy+1.5),fill='#fff8ce')
-                if (j+n*3)%17==0:
-                    cx=x-sgn*5;cy=y
-                    d.polygon([(cx,cy-3),(cx+2,cy),(cx,cy+3),(cx-2,cy)],fill=light)
-            x,y=points[-1]
-            d.polygon([(x,y-3),(x+3,y+2),(x,y+7),(x-3,y+2)],fill=bloom)
-        # A living garland conceals the top joins, rather than a solid leaf block.
-        for j in range(0,128,7):
-            y=3+int(3*math.sin(j*.13+look))
-            d.ellipse((j-5,y-3,j+7,y+5),fill=leaf)
-            d.line((j,y,j+4,y+2),fill=light,width=1)
-        img.save(tex/f'{name}.png')
-        # Two lightly staggered planes avoid a paper-flat look at shallow angles.
-        els=[]
-        for z,offset in ((7.7,0),(8.3,.25)):
-            els.append({'from':[offset,0,z],'to':[16-offset,16,z],'shade':False,'light_emission':9,
-                'faces':{'south':{'uv':[0,0,16,16],'texture':'#t'},'north':{'uv':[16,0,0,16],'texture':'#t'}}})
-        model={'textures':{'t':f'petcraft:item/{name}','particle':f'petcraft:item/{name}'},'elements':els,
-               'ambientocclusion':False,'gui_light':'front',
-               'display':{'gui':{'rotation':[0,0,0],'scale':[.85,.85,.85]}}}
+    for look,(stem,leaf,highlight,bloom) in themes.items():
+        name=f'drape_{look}';m=Model(name)
+        def leaf_at(x,y,z,side,j):
+            # A tapered silhouette made from two overlapping, opaque 3-D shapes.
+            a=side*(35 if j%2==0 else 46)
+            m.add(box('leaf',(x,y,z),(.91,1.52,.43),solid(shade(leaf,(j%3-1)*.09)),rot=('z',a),shade=False))
+            m.add(box('tip',(x-side*.53,y+.93,z),(.54,.86,.32),solid(highlight),rot=('z',a),shade=False))
+        def blossom(x,y,z,j):
+            for dx,dy in ((-.34,.12),(.34,.12),(0,-.28),(0,.48)):
+                m.add(box('petal',(x+dx,y+dy,z),(.62,.56,.5),solid(shade(bloom,.06*(j%3))),shade=False))
+            m.add(box('heart',(x,y+.12,z+.08),(.33,.36,.62),glow('#ffdc91'),shade=False,light=8))
+        # Top vine connects all hanging strands and tucks into the wooden beam.
+        m.add(box('garland',(8,15.48,8),(15.85,.52,.65),solid(stem),shade=False))
+        for n in range(5):
+            x0=1.65+n*3.16
+            length=12.8+(n*7+look*3)%4*.64
+            z=7.5+(n%2)*.9
+            points=[(x0+.59*math.sin(k*.94+n*.8),16-length*k/6) for k in range(7)]
+            for j,((tx,ty),(bx,by)) in enumerate(zip(points,points[1:])):
+                dy=ty-by;dx=tx-bx;a=-math.degrees(math.atan2(dx,dy))
+                m.add(box('connected_stem',(bx,by-.04,z),(.34,math.hypot(dx,dy)+.1,.36),solid(stem),rot=('z',a,(bx,by,z)),shade=False))
+                m.add(box('joint',(bx,by-.13,z),(.38,.29,.4),solid(stem),shade=False))
+                side=1 if (j+n)%2==0 else -1
+                leaf_at(bx,by+.06,z,side,j+n)
+                if (j+n+look)%3==0:blossom(bx-side*.42,by-.07,z+.14,j+n)
+            # Drooping tips have a last small leaf, not detached pixel debris.
+            x,y=points[-1];leaf_at(x,y-.45,z,-1,n)
+            leaf_at(x0,14.62,z,1,n)
+        m.display={'gui':{'rotation':[6,0,0],'scale':[.83,.83,.83]}}
+        export([m],name,out)
+        model=json.loads((mdl/f'{name}.json').read_text())
+        model.update(ambientocclusion=False,gui_light='front')
         (mdl/f'{name}.json').write_text(json.dumps(model,separators=(',',':')))
         write_item(out,'drape_preview_'+str(look),m_ref(name))
     write_item(out,'balcony_drape',select(0,[(str(i),m_ref(f'drape_{i}')) for i in themes],m_ref('drape_0')))

@@ -593,13 +593,23 @@ def planter(name, pot_c, plant_c, flower=None, kind='bush', stage=2, h=1.12):
     else:
         fb.add('pot', 0, 0, 0, .44, .36, .44, ceramic(pot_c, band=shade(pot_c, -.2))); fb.add('soil', 0, .34, 0, .38, .02, .38, soil)
         if kind == 'tree':
-            th = .4 * grow + .2
-            fb.add('trunk', 0, .36, 0, .1, th, .1, wood('#6b4a2a'))
-            fb.add('branch', .1, .36 + th * .6, 0, .22, .06, .06, wood('#6b4a2a'), rot=('z', 30))
-            cr = .22 + .18 * grow; cy = .36 + th
-            for j, (bx, by, bz, k) in enumerate(((0, 0, 0, 1.0), (-.8, -.25, .3, .7), (.8, -.2, -.3, .75), (.2, .35, .1, .7), (-.3, .1, -.7, .65), (.4, -.1, .75, .6))):
-                rr = cr * k
-                fb.add(f'crown{j}', bx * cr, cy + by * cr, bz * cr, rr * 2, rr * 1.5, rr * 2, leaves(shade(plant_c, .05 * (j % 3) - .03), flower if stage == 2 else None, .8), rot=('y', (j * 31) % 60 - 30))
+            th = .42 * grow + .24
+            fb.add('trunk', 0, .36, 0, .105, th, .105, wood('#68482d'))
+            cr = .18 + .22 * grow; cy = .36 + th
+            for j in range(4):
+                a=j*math.pi/2 + .41;dx,dz=math.cos(a),math.sin(a)
+                fb.add(f'branch{j}',.07*dx,.36+th*.53,.07*dz,.075,th*.51,.075,wood('#795638'),rot=('z',-28 if dx>0 else 28))
+                fb.add(f'twig{j}',.18*dx,cy-.19,.18*dz,.075,.22,.075,wood('#795638'))
+            clusters=[(0,0,0,.84),(0,.65,0,.57)]
+            for j in range(9):
+                a=j*math.tau/9;clusters.append((math.cos(a)*.79,.12+(j%3)*.24,math.sin(a)*.79,.47+(j%3)*.045))
+            for j,(bx,by,bz,k) in enumerate(clusters):
+                rr=cr*k;px,pz=bx*cr,bz*cr
+                fb.add(f'crown{j}',px,cy+by*cr,pz,rr*1.75,rr*1.2,rr*1.75,leaves(shade(plant_c,.08*(j%4)-.11),flower if stage==2 else None,.88),rot=('y',(j*27)%60-30))
+                if stage==2 and j%2==0:
+                    # Warm fairy buds, hanging from the lower greenery.
+                    fb.add(f'budstem{j}',px,cy+by*cr-.085,pz,.025,.092,.025,solid('#846847'))
+                    fb.add(f'bud{j}',px,cy+by*cr-.13,pz,.07,.075,.07,glow('#ffe0a0' if not flower else flower),shade=False,light=10)
         elif kind == 'fern':
             def frond(f):
                 for y in range(f.h):
@@ -1119,6 +1129,7 @@ def build(out: Path):
         m = fish_model(f'furn_fish_{k}', c, st_).model(); m.name = f'furn_fish_{k}'; ms.append(m)
     export(ms, 'furn_fish', out)
     write_item(out, 'furn_fish', select(0, [(str(k), m_ref(f'furn_fish_{k}')) for k in range(8)], m_ref('furn_fish_0')))
+
 
 
 

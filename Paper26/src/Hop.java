@@ -21,7 +21,7 @@ public class Hop extends JavaPlugin implements Listener {
     if(brandIcon!=null)e.setServerIcon(brandIcon);
  }
  @EventHandler public void dreamLoaded(org.bukkit.event.world.ChunkLoadEvent e){
-    if(e.getWorld()==w)dreamChunk(e.getChunk());
+    if(e.getWorld()==w){dreamChunk(e.getChunk());land.illuminateChunk(e.getChunk());}
  }
  void dreamChunk(org.bukkit.Chunk ch){
     int x0=ch.getX()*16,z0=ch.getZ()*16;
@@ -2113,6 +2113,7 @@ public class Hop extends JavaPlugin implements Listener {
     new Giants(this).start();
  }
 }
+
 
 
 

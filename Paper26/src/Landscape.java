@@ -17,6 +17,9 @@ final class Landscape {
  final Hop h;
  Landscape(Hop plugin){h=plugin;}
  Wilds plan;
+ record TreeSite(int x,int z,int height){}
+ final Set<TreeSite> treeSites=new HashSet<>();
+
  void b(int x,int y,int z,Material m){if(plan!=null)plan.draw(x,y,z,m);else h.block(x,y,z,m);}
  void box(int x,int y,int z,int a,int c,int d,Material m){for(int i=x;i<=a;i++)for(int j=y;j<=c;j++)for(int k=z;k<=d;k++)b(i,j,k,m);}
  void disc(int x,int y,int z,int r,Material m){for(int a=-r;a<=r;a++)for(int c=-r;c<=r;c++)if(a*a+c*c<=r*r+1)b(x+a,y,z+c,m);}
@@ -317,6 +320,7 @@ final class Landscape {
  /** Hub tree: a characterful oak with two limbs and a soft layered crown. Cherry or blossom variants by seed. */
  void tree(int x,int z){
     int seed=Wilds.hash(x,z),height=7+seed%5,kind=seed%3;
+    if(plan!=null)treeSites.add(new TreeSite(x,z,height));
     Material log=kind==1?CHERRY_LOG:OAK_LOG,leaf=kind==1?CHERRY_LEAVES:OAK_LEAVES,alt=kind==0?FLOWERING_AZALEA_LEAVES:kind==2?AZALEA_LEAVES:null;
     box(x,-1,z,x,height,z,log);
     for(int i=0;i<2;i++){
@@ -326,11 +330,39 @@ final class Landscape {
         blob(ex,ey+1,ez,2.4,1.5,2.4,leaf,alt,seed+i);
     }
     blob(x,height+1,z,3.4,2.1,3.4,leaf,alt,seed);
+    blob(x-1,height+3,z+1,2.25,1.25,2.15,leaf,alt,seed+19);
     if(seed%4==0){b(x+2,height-2,z,IRON_CHAIN);b(x+2,height-3,z,LANTERN);}
     for(int i=0;i<6;i++){
         double ang=i*1.05+seed;
         int fx=x+(int)Math.round(Math.cos(ang)*2.5),fz=z+(int)Math.round(Math.sin(ang)*2.5);
         if((seed+i)%2==0)b(fx,0,fz,kind==1?PINK_PETALS:i%3==0?FERN:SHORT_GRASS);
+    }
+ }
+ /** In already-created hub chunks, add lights only under a real tree canopy.
+  * Chunk-local and idempotent: do not load neighbouring chunks or replace map blocks. */
+ void illuminateChunk(org.bukkit.Chunk ch){
+    for(TreeSite site:treeSites){
+        for(int[] d:new int[][]{{2,0},{0,-2},{-2,1},{1,2}}){
+            int x=site.x()+d[0],z=site.z()+d[1];
+            if(Math.floorDiv(x,16)!=ch.getX()||Math.floorDiv(z,16)!=ch.getZ())continue;
+            int u=Math.floorMod(x,16),v=Math.floorMod(z,16),low=100+site.height()-4,high=100+site.height()+3;
+            boolean lit=false;
+            for(int y=low;y<=high;y++){
+                Material m=ch.getBlock(u,y,v).getType();
+                if(m==CAVE_VINES||m==CAVE_VINES_PLANT||m==LANTERN){lit=true;break;}
+            }
+            if(lit)continue;
+            for(int y=Math.max(low+2,105);y<=high;y++){
+                var canopy=ch.getBlock(u,y,v);var below=ch.getBlock(u,y-1,v);
+                if(!canopy.getType().name().endsWith("_LEAVES")||!below.isEmpty())continue;
+                var tip=ch.getBlock(u,y-2,v);
+                if(tip.isEmpty()&&y>=106){
+                    below.setBlockData(Bukkit.createBlockData("minecraft:cave_vines_plant[berries=true]"),false);
+                    tip.setBlockData(Bukkit.createBlockData("minecraft:cave_vines[berries=true]"),false);
+                }else below.setBlockData(Bukkit.createBlockData("minecraft:cave_vines[berries=true]"),false);
+                break;
+            }
+        }
     }
  }
  void bench(int x,int z){
@@ -792,13 +824,7 @@ final class Landscape {
     for(int dx=-28;dx<=28;dx+=7)for(int z=-18;z<=18;z+=6)b(cx+dx,3,z,LIGHT);
  }
  void boutique(){
-    // Retire the western counter and open a reading nook beside the lift.
-    box(-8,0,-5,-5,5,-3,AIR);
-    box(-8,0,-5,-5,3,-5,BOOKSHELF);
-    box(-8,4,-5,-5,4,-5,FLOWERING_AZALEA_LEAVES);
-    box(-7,0,-4,-6,0,-4,CHERRY_STAIRS);
-    for(int x:new int[]{-8,-5}){b(x,0,-4,STRIPPED_OAK_LOG);b(x,1,-4,LANTERN);}
-    box(-9,-1,0,-4,-1,0,OAK_PLANKS);
+    // Makeover.library is the only owner of the fitted western reading nook.
     // Pearl and plum velvet counter under a scalloped canopy.
     box(5,0,-6,8,5,-3,AIR);
     box(5,0,-6,8,5,-6,PURPLE_TERRACOTTA);
@@ -817,8 +843,6 @@ final class Landscape {
     // Woven rugs, a framed mountain mosaic and hanging foliage in the entrance hall.
     for(int z=1;z<=5;z++)for(int x=-2;x<=2;x++)
         b(x,-1,z,Math.abs(x)==2?PINK_WOOL:z%2==0?WHITE_WOOL:CHERRY_PLANKS);
-    for(int x=-8;x<=-5;x++)for(int y=1;y<=3;y++)
-        b(x,y,-5,y==3?(x==-6?OCHRE_FROGLIGHT:LIGHT_BLUE_WOOL):y==1?GREEN_WOOL:x%2==0?WHITE_WOOL:CYAN_WOOL);
     for(int s:new int[]{-1,1})for(int j=0;j<5;j++){
         box(s*(j+3),6-j%3,3,s*(j+3),7,3,FLOWERING_AZALEA_LEAVES);
         if(j==2)b(s*(j+3),3,3,OCHRE_FROGLIGHT);
@@ -1237,6 +1261,7 @@ final class Landscape {
  }
  void build(){
     boutique();h.makeover.lobby();sanctuary();
+    for(org.bukkit.Chunk ch:h.w.getLoadedChunks())illuminateChunk(ch);
     var ladder=(org.bukkit.block.data.Directional)LADDER.createBlockData();
     ladder.setFacing(org.bukkit.block.BlockFace.SOUTH);
     for(int y=100;y<=127;y++)h.w.getBlockAt(-4,y,12).setBlockData(ladder,false);
@@ -1275,4 +1300,5 @@ final class Landscape {
     h.sign(0,3,38,"§bMillpond • fishing\n§fUse your rod • sit on cherry benches");
  }
 }
+
 

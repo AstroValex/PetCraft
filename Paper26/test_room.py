@@ -86,9 +86,16 @@ assert 'if(i==89){television(p,host,id);return true;}' in use
 assert 'r.seatKind=Nest.NORMAL' in h and 'r.seatSource=-1' in h
 assert 'seat.addPassenger(p)' in h and 'nest.roomMotion(r)' in h
 assert 'r.drape.parts' in n and 'DRAPE_BEAM' in n and 'drape_preview_' in n
+assert 'roofHeight(r.side,u,row)' in n and 'if(y<0)continue' in n and 'roofTimber(l.getBlock().getType())' in n
+makeover=Path('src/Makeover.java').read_text()
+life=Path('src/Life.java').read_text()
+assert 'BOOK_X=-6, BOOK_Y=2, BOOK_Z=-8' in makeover and 'setSlotOccupied(4,true)' in makeover
+assert 'b.getX()==Makeover.BOOK_X' in life and 'b.getType()==CHISELED_BOOKSHELF' in life
+assert 'prop(-10,0,0' not in makeover and 'prop(10,0,0' not in makeover
 assert 'r.seatKind==PIANO&&elapsed>0' in n
 
 assert 'wheel_focus' in w and 'wheel_slice_' not in w and 'Billboard.FIXED' in w
 print('Silent passive decorations, musical interactions, wheel pagination, back routing, and height-aware solid furniture and walk-through decor passed')
+
 
 

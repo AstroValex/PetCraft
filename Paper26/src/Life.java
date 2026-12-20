@@ -323,7 +323,7 @@ final class Life {
     h.open(p);
  }
  boolean click(Player p,Block b){
-    if(b.getX()==-6&&b.getZ()==-5&&b.getY()==102){
+    if(b.getType()==CHISELED_BOOKSHELF&&b.getX()==Makeover.BOOK_X&&b.getZ()==Makeover.BOOK_Z&&b.getY()==100+Makeover.BOOK_Y){
         if(fragments(h.owned(p))!=127&&h.users.get(p).dev==0){menu(p);return true;}
         Location landing=h.at(0,-24,10);landing.setYaw(180);landing.setPitch(5);h.travel(p,landing);
         if(fragments(h.owned(p))==127&&h.stat(p,"sanctuary")==0){
@@ -345,4 +345,5 @@ final class Life {
     h.makeover.sanctuarySpirits();
  }
 }
+
 

@@ -15,6 +15,34 @@ final class Makeover {
  void data(int x,int y,int z,String d){h.w.getBlockAt(x,100+y,z).setBlockData(Bukkit.createBlockData(d),false);}
  static int trunk(int y){return 9+(int)(7*Math.exp(-y/7.0))+Math.max(0,y-42)/3;}
 
+ // Shared coordinates for the secret book, its interaction and its subtle shimmer.
+ static final int BOOK_X=-6, BOOK_Y=2, BOOK_Z=-8;
+ void library(){
+    // Retire only old book blocks in the reading alcove; keep the Great Tree's bark.
+    for(int x=-12;x<=-4;x++)for(int z=-11;z<=-3;z++)for(int y=0;y<=11;y++){
+        var p=h.w.getBlockAt(x,100+y,z);
+        if(p.getType()==BOOKSHELF||p.getType()==CHISELED_BOOKSHELF)
+            b(x,y,z,Math.hypot(x,z)>=trunk(y)-2.45?DARK_OAK_WOOD:AIR);
+    }
+    // Flush wall-to-wall L-shaped bookcase, built into the wooden wall.
+    for(int x=-9;x<=-4;x++)for(int y=0;y<=4;y++){
+        b(x,y,-9,DARK_OAK_WOOD);
+        b(x,y,-8,y==0||y==4?STRIPPED_DARK_OAK_WOOD:x==-4?DARK_OAK_LOG:BOOKSHELF);
+    }
+    for(int z=-7;z<=-4;z++)for(int y=0;y<=4;y++){
+        b(-10,y,z,DARK_OAK_WOOD);
+        b(-9,y,z,y==0||y==4?STRIPPED_DARK_OAK_WOOD:z==-4?DARK_OAK_LOG:BOOKSHELF);
+    }
+    // The single special book is visible in an otherwise empty, matching shelf.
+    data(BOOK_X,BOOK_Y,BOOK_Z,"minecraft:chiseled_bookshelf[facing=south]");
+    var shelf=(org.bukkit.block.ChiseledBookshelf)h.w.getBlockAt(BOOK_X,100+BOOK_Y,BOOK_Z).getState();
+    var book=new ItemStack(ENCHANTED_BOOK);var meta=book.getItemMeta();
+    meta.setDisplayName("§6Rootbound Codex");meta.setLore(List.of("§7A secret sleeps beneath the roots."));book.setItemMeta(meta);
+    shelf.getSnapshotInventory().clear();shelf.getSnapshotInventory().setItem(4,book);shelf.update(true,false);
+    var block=h.w.getBlockAt(BOOK_X,100+BOOK_Y,BOOK_Z);
+    var face=(org.bukkit.block.data.type.ChiseledBookshelf)block.getBlockData();
+    face.setSlotOccupied(4,true);block.setBlockData(face,false);
+ }
  // ------------------------------------------------------------------ lobby
  void lobby(){
     // 1. Clear the ground hall and the open well above it (keep the ladder column).
@@ -47,12 +75,29 @@ final class Makeover {
         else if(d<=3.2){b(x,0,z,STRIPPED_DARK_OAK_WOOD);}
     }
     for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++)if(Math.hypot(x,z)<=2.2&&(x!=0||z!=0))b(x,1,z,(x+z)%2==0?MOSS_CARPET:FLOWERING_AZALEA);
-    for(int y=1;y<=4;y++)b(0,y,0,CHERRY_LOG);
-    for(int y=4;y<=7;y++)for(int x=-3;x<=3;x++)for(int z=-3;z<=3;z++){
-        double d=Math.hypot(x,z)+Math.abs(y-5.5)*.9;
-        if(d<3.2&&!(x==0&&z==0&&y<6))b(x,y,z,(x*7+z*3+y)%4==0?FLOWERING_AZALEA_LEAVES:CHERRY_LEAVES);
+    for(int y=1;y<=6;y++)b(0,y,0,CHERRY_LOG);
+    for(int y=4;y<=8;y++)for(int x=-4;x<=4;x++)for(int z=-4;z<=4;z++){
+        double d=Math.hypot(x,z)+Math.abs(y-6.2)*.92;
+        int seed=Wilds.hash(x*13+y,z*7);
+        if(d<3.7&&(d<3.05||seed%4!=0)&&!(x==0&&z==0&&y<=6))
+            b(x,y,z,seed%6==0?FLOWERING_AZALEA_LEAVES:CHERRY_LEAVES);
     }
-    for(int[] o:new int[][]{{2,2},{-2,2},{2,-2},{-2,-2}})data(o[0],3,o[1],"minecraft:lantern[hanging=true]");
+    for(int[] o:new int[][]{{1,0},{-1,0},{0,1},{0,-1}}){
+        b(o[0],4,o[1],CHERRY_LOG);b(o[0]*2,5,o[1]*2,CHERRY_LOG);
+    }
+    for(int[] o:new int[][]{{2,2},{-2,2},{2,-2},{-2,-2},{3,0},{-3,0},{0,3},{0,-3}}){
+        int x=o[0],z=o[1];
+        for(int y=4;y<=7;y++)if(h.w.getBlockAt(x,100+y,z).getType().name().endsWith("_LEAVES")){
+            if(h.w.getBlockAt(x,99+y,z).isEmpty()&&y>=5){
+                data(x,y-1,z,"minecraft:cave_vines[berries=true]");
+                if(y>=6&&h.w.getBlockAt(x,98+y,z).isEmpty()){
+                    data(x,y-1,z,"minecraft:cave_vines_plant[berries=true]");
+                    data(x,y-2,z,"minecraft:cave_vines[berries=true]");
+                }
+            }
+            break;
+        }
+    }
     for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++)for(int y=8;y<=40;y++)if(h.w.getBlockAt(x,100+y,z).getType()==IRON_CHAIN||h.w.getBlockAt(x,100+y,z).getType()==LANTERN)b(x,y,z,AIR);
     // outward-facing benches on the diagonals, gaps on the four walkways
     for(int x=-5;x<=5;x++)for(int z=-5;z<=5;z++){
@@ -93,15 +138,19 @@ final class Makeover {
     // Maple's counter at the back, two display plinths in the corners, an open aisle in front.
     for(int x=5;x<=7;x++)b(x,0,-5,x==6?STRIPPED_CHERRY_WOOD:CHISELED_QUARTZ_BLOCK);
     for(int x:new int[]{4,8})if(Math.hypot(x,-6)<trunk(0)-2.5){b(x,0,-6,QUARTZ_PILLAR);}
-    // 8. North-west: reading nook. The middle shelf (-6,2,-5) is the secret Sanctuary book.
-    for(int x=-9;x<=-4;x++)for(int z=-4;z<=-1;z++)for(int y=0;y<=4;y++)b(x,y,z,AIR);
-    for(int x=-8;x<=-5;x++){for(int y=0;y<=3;y++)b(x,y,-5,y==3?CHERRY_SLAB:BOOKSHELF);}
-    b(-6,2,-5,CHISELED_BOOKSHELF);
+    // 8. North-west: a fitted reading nook, with no freestanding book wall.
+    for(int x=-8;x<=-4;x++)for(int z=-7;z<=-1;z++)for(int y=0;y<=4;y++)
+        if(Math.hypot(x,z)<trunk(y)-2.45)b(x,y,z,AIR);
+    library();
     // 9. South-west: the Daily Bunny on a quartz plinth, no gold floor or arch.
     for(int x=-9;x<=-3;x++)for(int z=1;z<=7;z++)for(int y=0;y<=4;y++)if(Math.hypot(x,z)<trunk(y)-2.5)b(x,y,z,AIR);
     // East passage to the arcade: one wood, warm lamps, planters.
     for(int x=9;x<=17;x++){
         for(int z=-2;z<=2;z++)b(x,-1,z,Math.abs(z)==2?STRIPPED_DARK_OAK_WOOD:BIRCH_PLANKS);
+        for(int z=-1;z<=1;z++)for(int y=0;y<=2;y++){
+            Material m=h.w.getBlockAt(x,100+y,z).getType();
+            if(m.name().startsWith("POTTED_")||m==FLOWER_POT||m==AZALEA||m==FLOWERING_AZALEA)b(x,y,z,AIR);
+        }
         for(int z:new int[]{-3,3}){
             for(int y=0;y<=4;y++)b(x,y,z,x%4==1?STRIPPED_DARK_OAK_LOG:DARK_OAK_PLANKS);
             if(x%4==3){b(x,2,z,OCHRE_FROGLIGHT);b(x,0,z/3*2,POTTED_FERN);b(x,1,z/3*2,AIR);}
@@ -138,9 +187,9 @@ final class Makeover {
     prop(0,0,-9,0,"furn_63","on",4);
     prop(-2,0,-8,150,"furn_13","on",1);prop(2,0,-8,-150,"furn_13","on",1);prop(0,0,-9,0,"furn_30","on",1);
     // Reading nook: a rug, an armchair pair, a lamp and a story corner
-    prop(-6.5,0,-2.5,0,"furn_66","on",4);
-    prop(-8,0,-2,35,"furn_15","on",1);prop(-5,0,-2,-35,"furn_18","on",1);
-    prop(-6.5,0,-1,0,"furn_116","on",1);prop(-9,0,-4,0,"furn_50","on",1);
+    prop(-6.5,0,-4.5,0,"furn_66","on",4);
+    prop(-7.5,0,-3.9,35,"furn_15","on",1);prop(-5.2,0,-3.9,-35,"furn_18","on",1);
+    prop(-6.4,0,-3.4,0,"furn_116","on",1);prop(-4.5,0,-6,0,"furn_50","on",1);
     // Maple's Wardrobe: vanity, drawers and a rug
     prop(6,0,-3.5,0,"furn_65","on",4);
     prop(8,0,-3,-90,"furn_35","on",1);prop(4.6,0,-3,90,"furn_41","on",1);
@@ -155,7 +204,8 @@ final class Makeover {
     prop(8.5,0,2,-90,"furn_10","on",1);prop(8.5,1,2,-90,"furn_115","on",1);
     // Around the fountain: two plush friends and planters
     prop(-3,0,-4,30,"furn_97","on",1);prop(3,0,-4,-30,"furn_99","on",1);
-    prop(-10,0,0,90,"furn_57","on",1);prop(10,0,0,-90,"furn_56","on",1);
+    // Keep the east/west passages clear; decorative trees belong in the corner alcoves.
+    prop(-6,0,10,45,"furn_57","on",1);prop(6,0,10,-45,"furn_57","on",1);
     // Entrance hall: aquarium and piano by the walls
     prop(-8,0,8,90,"furn_7","on",1);prop(9,0,8,-90,"furn_9","on",1);
  }
@@ -217,6 +267,14 @@ final class Makeover {
         int q=Wilds.hash(x+dx*13,z+dz*7+dy);
         if(d<=r&&!(dx==0&&dz==0&&dy<1)&&(d<r-.6||q%4!=0)&&h.w.getBlockAt(x+dx,cy+dy,z+dz).getType()==AIR)
             put(x+dx,cy+dy,z+dz,q%5==0?accent:leaves);
+    }
+    for(int[] o:new int[][]{{2,0},{-2,0},{0,2},{0,-2}}){
+        int xx=x+o[0],zz=z+o[1];
+        for(int yy=cy-1;yy<=cy+2;yy++)if(h.w.getBlockAt(xx,yy,zz).getType().name().endsWith("_LEAVES")){
+            var below=h.w.getBlockAt(xx,yy-1,zz);
+            if(below.isEmpty()&&yy-1>=y+3)below.setBlockData(Bukkit.createBlockData("minecraft:cave_vines[berries=true]"),false);
+            break;
+        }
     }
     for(int dx=-2;dx<=2;dx++)for(int dz=-2;dz<=2;dz++)if((dx!=0||dz!=0)&&Wilds.hash(x+dx,z+dz)%3==0&&h.w.getBlockAt(x+dx,y+1,z+dz).getType()==AIR)
         put(x+dx,y+1,z+dz,leaves==CHERRY_LEAVES?PINK_PETALS:SHORT_GRASS);
@@ -319,7 +377,7 @@ final class Makeover {
     int x=l.getBlockX(),z=l.getBlockZ();
     if(Wilds.shore(x,z)<0)return;
     if(h.t%8==0&&Math.abs(x-6)<12&&Math.abs(z-4)<12&&l.getY()<106)steam(p,h.at(6.5,0,4.5),0);
-    if(Math.abs(x+6)<8&&Math.abs(z+5)<8&&l.getY()<105)p.spawnParticle(Particle.ENCHANT,h.at(-6,2.5,-4.4),6,.3,.3,.1,.4);   // the secret book shimmers
+    if(Math.abs(x+6)<8&&Math.abs(z+5)<8&&l.getY()<105)p.spawnParticle(Particle.ENCHANT,h.at(BOOK_X,BOOK_Y+.5,BOOK_Z+.6),6,.3,.3,.1,.4);   // the secret book shimmers
     if(l.getY()<92){                                                       // the Undercroft: drifting dust and glow
         p.spawnParticle(Particle.WHITE_ASH,l.clone().add(0,1.5,0),4,5,2,5,0);
         if(h.t%12==0)p.spawnParticle(Particle.GLOW,l.clone().add(0,1,0),2,4,1.5,4,0);
@@ -343,3 +401,4 @@ final class Makeover {
     }
  }
 }
+

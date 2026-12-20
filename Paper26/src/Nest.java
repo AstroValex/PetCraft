@@ -255,15 +255,38 @@ final class Nest {
     var r=h.users.get(p);if(r==null)return;r.drape.clear();if(!r.flat||!h.dressed.contains(p.getUniqueId()))return;
     Player host=Bukkit.getPlayer(r.home);if(host==null)return;int design=drapeStyle(h.stat(host,"balconyDrape"));
     if(design==3)return;r.drape.only=p;
-    // The existing oak beam is at local v=34, y=171. The display origin is
-    // exactly at its underside, not at the glass railing (v=40).
+    // Read the real roof of this saved suite, never the exterior balcony/glass.
+    // Prefer one row inward from the wooden front beam, beneath the ceiling.
+    int front=-1;
+    for(int v=DRAPE_BEAM;v>=26;v--){
+        int count=0;for(int u:new int[]{-5,-3,0,3,5})if(roofHeight(r.side,u,v)>=0)count++;
+        if(count>=4){front=v;break;}
+    }
+    if(front<0)return;
+    int row=front;
+    if(front>26){
+        int count=0;for(int u:new int[]{-5,-3,-1,1,3,5})if(roofHeight(r.side,u,front-1)>=0)count++;
+        if(count==6)row=front-1;
+    }
     for(int u:new int[]{-7,-5,-3,-1,1,3,5,7}){
-        Location anchor=h.at(Wilds.rx(r.side,u,DRAPE_BEAM),DRAPE_HEIGHT,Wilds.rz(r.side,u,DRAPE_BEAM));
+        int y=roofHeight(r.side,u,row);
+        if(y<0)continue; // A missing roof section must not generate floating curtains.
+        Location anchor=h.at(Wilds.rx(r.side,u,row),y-.035,Wilds.rz(r.side,u,row));
         anchor.setYaw(r.side*90);double drop=drapeDrop(u);
         ItemDisplay d=r.drape.item(anchor,"balcony_drape",String.valueOf(design),1,0);
-        var tr=d.getTransformation();tr.getScale().set(2.13f,(float)drop,.85f);tr.getTranslation().set(0,(float)(-drop/2),0);d.setTransformation(tr);
-        d.setBrightness(new Display.Brightness(15,15));d.setInterpolationDuration(5);
+        var tr=d.getTransformation();tr.getScale().set(2.08f,(float)drop,1.25f);tr.getTranslation().set(0,(float)(-drop/2),0);d.setTransformation(tr);
+        d.setBrightness(new Display.Brightness(10,13));d.setInterpolationDuration(5);
     }
+ }
+ static boolean roofTimber(Material m){
+    String n=m.name();return n.endsWith("_LOG")||n.endsWith("_WOOD")||n.endsWith("_PLANKS")||n.endsWith("_STEM")||n.endsWith("_HYPHAE");
+ }
+ int roofHeight(int side,int u,int v){
+    for(int y=DRAPE_HEIGHT-2;y<=DRAPE_HEIGHT+3;y++){
+        Location l=h.at(Wilds.rx(side,u,v),y,Wilds.rz(side,u,v));
+        if(roofTimber(l.getBlock().getType())&&l.clone().add(0,-1,0).getBlock().isEmpty())return y;
+    }
+    return -1;
  }
  void drapeMotion(Player p,Hop.Run r){
     if(r.drape.parts.isEmpty())return;
@@ -1145,6 +1168,7 @@ final class Nest {
     return false;
  }
 }
+
 
 
 
