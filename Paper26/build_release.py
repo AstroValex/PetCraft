@@ -75,6 +75,8 @@ def main():
             assert ('version: ' + VERSION).encode() in z.read('plugin.yml')
         # 5. tests run against the staged sources and pack
         # the staged pack already sits at stage/PACK for the tests
+        (stage / 'art').mkdir(exist_ok=True)
+        shutil.copy(ROOT / 'art' / 'furniture.py', stage / 'art' / 'furniture.py')
         for test in ('test_avatars.py', 'test_picker.py', 'test_rounds.py', 'test_room.py', 'test_giants.py', 'test_lentou.py', 'test_brawl.py', 'test_cozy.py'):
             shutil.copy(ROOT / test, stage / test)
             checked([sys.executable, stage / test], cwd=stage)
