@@ -91,6 +91,7 @@ makeover=Path('src/Makeover.java').read_text()
 life=Path('src/Life.java').read_text()
 assert 'BOOK_X=-6, BOOK_Y=2, BOOK_Z=-8' in makeover and 'setSlotOccupied(4,true)' in makeover
 assert 'b.getX()==Makeover.BOOK_X' in life and 'b.getType()==CHISELED_BOOKSHELF' in life
+assert 'menu(p)' not in life[life.index(' boolean click(Player p,Block b)'):life.index(' void build()',life.index(' boolean click(Player p,Block b)'))]
 assert 'prop(-10,0,0' not in makeover and 'prop(10,0,0' not in makeover
 assert 'r.seatKind==PIANO&&elapsed>0' in n
 

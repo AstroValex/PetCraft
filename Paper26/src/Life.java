@@ -324,7 +324,11 @@ final class Life {
  }
  boolean click(Player p,Block b){
     if(b.getType()==CHISELED_BOOKSHELF&&b.getX()==Makeover.BOOK_X&&b.getZ()==Makeover.BOOK_Z&&b.getY()==100+Makeover.BOOK_Y){
-        if(fragments(h.owned(p))!=127&&h.users.get(p).dev==0){menu(p);return true;}
+        if(fragments(h.owned(p))!=127&&h.users.get(p).dev==0){
+            int count=Integer.bitCount(fragments(h.owned(p)));
+            p.sendTitle("§6Rootbound Codex","§d"+count+"/7 story fragments • the roots are sealed",5,65,10);
+            return true;
+        }
         Location landing=h.at(0,-24,10);landing.setYaw(180);landing.setPitch(5);h.travel(p,landing);
         if(fragments(h.owned(p))==127&&h.stat(p,"sanctuary")==0){
             h.put(p,"sanctuary",1);h.put(p,"owned",h.owned(p)|(3L<<56));h.saveConfig();
