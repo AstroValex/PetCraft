@@ -7,8 +7,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 import static org.bukkit.Material.*;
 
-/** Wonders scattered through every biome: floating sky islets reached by launch pads, bounce
- *  gardens, bouncy giant mushrooms, hovering crystals, moon rings, lotus pads, hollow logs,
+/** Wonders scattered through every biome: floating sky islets reached by moss steps, flower
+ *  gardens, giant mushrooms, hovering crystals, moon rings, lotus pads, hollow logs,
  *  beehive towers, ice arches and rainbow arches. Generated once from a fixed seed. */
 final class Wonders {
  static final int ISLET=0,BOUNCE=1,SPECIAL=2,RAINBOW=3;
@@ -49,7 +49,11 @@ final class Wonders {
 
  // ------------------------------------------------------------------ sky islets + launch pad
  static void islet(Wilds.Paint p,Wonder w){
-    pad(p,w.x,w.y,w.z);
+    // The islet is reached by a natural ascending path, not a launch pad.
+    for(int step=0;step<14;step++){
+        int sx=w.x-8+step,sy=w.y+step+1;
+        p.set(sx,sy,w.z,MOSS_BLOCK);p.set(sx,sy,w.z+1,ROOTED_DIRT);
+    }
     int cx=w.x+6,cz=w.z,top=w.y+14;
     for(int d=0;d<7;d++){
         double r=4.2-d*.65;if(r<.5)break;
@@ -65,21 +69,14 @@ final class Wonders {
     p.set(cx-3,top+1,cz,LANTERN);p.set(cx+3,top+1,cz,LANTERN);
     for(int k=0;k<6;k++){int u=cx+Wilds.hash(k,w.seed)%7-3,v=cz+Wilds.hash(w.seed,k)%7-3;for(int d=1;d<=3+k%3;d++)if(p.at(u,top-6+3-d,v)==AIR)p.put(u,top-3-d,v,d==3+k%3?Wilds.VINE_TIP:Wilds.VINE_GLOW);}
  }
- /** A launch pad: a slime block over emerald, ringed by glowing stones. */
- static void pad(Wilds.Paint p,int x,int y,int z){
-    p.set(x,y-1,z,EMERALD_BLOCK);p.set(x,y,z,SLIME_BLOCK);
-    for(int[] o:new int[][]{{1,0},{-1,0},{0,1},{0,-1}})p.set(x+o[0],y,z+o[1],SEA_LANTERN);
-    for(int[] o:new int[][]{{1,1},{-1,1},{1,-1},{-1,-1}})p.set(x+o[0],y,z+o[1],POLISHED_DIORITE);
-    for(int d=1;d<=3;d++)for(int u=-1;u<=1;u++)for(int v=-1;v<=1;v++)if(p.at(x+u,y+d,z+v)!=AIR&&d<3)p.set(x+u,y+d,z+v,AIR);
- }
  // ------------------------------------------------------------------ bounce garden
  static void bounce(Wilds.Paint p,Wonder w){
     for(int u=-5;u<=5;u++)for(int v=-5;v<=5;v++){
         double d=Math.hypot(u,v);if(d>5.3)continue;
         int x=w.x+u,z=w.z+v,y=Wilds.height(x,z);if(Math.abs(y-w.y)>2)continue;
         for(int k=1;k<=4;k++)p.set(x,y+k,z,AIR);
-        p.set(x,y,z,d<3.6?((u+v)%3==0?HONEY_BLOCK:SLIME_BLOCK):d<4.4?MOSS_BLOCK:TOP[w.biome]);
-        if(d>=3.6&&d<4.4&&Wilds.hash(x,z)%2==0)p.set(x,y+1,z,new Material[]{PINK_TULIP,ALLIUM,DANDELION,CORNFLOWER}[Wilds.hash(z,x)%4]);
+        p.set(x,y,z,d<3.6?MOSS_BLOCK:TOP[w.biome]);
+        if(d<4.4&&Wilds.hash(x,z)%3==0)p.set(x,y+1,z,new Material[]{PINK_TULIP,ALLIUM,DANDELION,CORNFLOWER}[Wilds.hash(z,x)%4]);
     }
     for(int k=0;k<4;k++){double a=k*Math.PI/2+.7;int x=w.x+(int)Math.round(Math.cos(a)*5.6),z=w.z+(int)Math.round(Math.sin(a)*5.6),y=Wilds.height(x,z);
         p.set(x,y+1,z,OAK_FENCE);p.set(x,y+2,z,OAK_FENCE);p.set(x,y+3,z,LANTERN);}
@@ -103,15 +100,14 @@ final class Wonders {
             for(int k=1;k<=9;k++)for(int u=-1;u<=1;u++)for(int v=-1;v<=1;v++)p.set(x+u,y+k,z+v,k%3==0?HONEYCOMB_BLOCK:(u==0&&v==0?BEE_NEST:k%3==1?HONEY_BLOCK:BEEHIVE));
             p.set(x,y+10,z,OCHRE_FROGLIGHT);
             for(int u=-1;u<=1;u++)for(int v=-1;v<=1;v++)ground(p,x+u,z+v,y+1,HONEYCOMB_BLOCK);
-            for(int u=-3;u<=3;u++)for(int v=-3;v<=3;v++)if(u*u+v*v<=9&&u*u+v*v>2){int gy=Wilds.height(x+u,z+v);p.set(x+u,gy,z+v,(u+v)%2==0?SLIME_BLOCK:HONEY_BLOCK);}
+            for(int u=-3;u<=3;u++)for(int v=-3;v<=3;v++)if(u*u+v*v<=9&&u*u+v*v>2){int gy=Wilds.height(x+u,z+v);p.set(x+u,gy,z+v,HONEYCOMB_BLOCK);}
         }
-        case 2 -> {  // a giant bouncy mushroom with a launch pad at its foot
+        case 2 -> {  // a giant mushroom with a solid cap
             int hgt=8+w.seed%4;
             for(int k=1;k<=hgt;k++)p.set(x,y+k,z,MUSHROOM_STEM);ground(p,x,z,y+1,MUSHROOM_STEM);
             for(int u=-4;u<=4;u++)for(int v=-4;v<=4;v++){double d=Math.hypot(u,v);if(d>4.3)continue;
-                p.set(x+u,y+hgt+1,z+v,d>3.4?RED_MUSHROOM_BLOCK:SLIME_BLOCK);if(d>3.4)p.set(x+u,y+hgt,z+v,RED_MUSHROOM_BLOCK);}
+                p.set(x+u,y+hgt+1,z+v,RED_MUSHROOM_BLOCK);if(d>3.4)p.set(x+u,y+hgt,z+v,RED_MUSHROOM_BLOCK);}
             p.set(x,y+hgt,z+1,SHROOMLIGHT);p.set(x+1,y+hgt,z,SHROOMLIGHT);
-            pad(p,x+5,Wilds.height(x+5,z),z);
         }
         case 3 -> {  // a crystal hovering over a ring of buds
             for(int k=-5;k<=5;k++){int r=3-Math.abs(k)*3/5;for(int u=-r;u<=r;u++)for(int v=-r;v<=r;v++)if(Math.abs(u)+Math.abs(v)<=r)p.set(x+u,y+9+k,z+v,u==0&&v==0&&Math.abs(k)<2?PEARLESCENT_FROGLIGHT:(k+u)%3==0?PURPLE_STAINED_GLASS:AMETHYST_BLOCK);}
@@ -122,15 +118,14 @@ final class Wonders {
                 p.set(u,hy,z,k%6==0?SEA_LANTERN:PACKED_ICE);p.set(u,hy,z+1,BLUE_ICE);
                 if(k==0||k==24){ground(p,u,z,hy,PACKED_ICE);ground(p,u,z+1,hy,BLUE_ICE);}}
         }
-        case 5 -> {  // a moon ring floating above a launch pad
+        case 5 -> {  // a floating moon ring
             for(int k=0;k<40;k++){double a=k*Math.PI/20;int u=x+(int)Math.round(Math.cos(a)*5),hy=y+12+(int)Math.round(Math.sin(a)*5);
                 p.set(u,hy,z,k%5==0?PEARLESCENT_FROGLIGHT:PURPLE_STAINED_GLASS);}
-            pad(p,x,y,z);
         }
-        default -> { // a giant lotus with a bouncy heart
+        default -> { // a giant lotus
             for(int k=0;k<8;k++){double a=k*Math.PI/4;
                 for(int t=2;t<=5;t++){int u=x+(int)Math.round(Math.cos(a)*t),v=z+(int)Math.round(Math.sin(a)*t);int gy=Wilds.height(u,v);p.set(u,gy+1+(t>3?1:0),v,t==5?PINK_CONCRETE:PINK_TERRACOTTA);if(t>3)p.set(u,gy+1,v,PINK_TERRACOTTA);}}
-            for(int u=-1;u<=1;u++)for(int v=-1;v<=1;v++){int gy=Wilds.height(x+u,z+v);p.set(x+u,gy,z+v,u==0&&v==0?SLIME_BLOCK:YELLOW_CONCRETE);}
+            for(int u=-1;u<=1;u++)for(int v=-1;v<=1;v++){int gy=Wilds.height(x+u,z+v);p.set(x+u,gy,z+v,YELLOW_CONCRETE);}
         }
     }
  }
@@ -154,34 +149,43 @@ final class Wonders {
  // ------------------------------------------------------------------ runtime
  final Hop h;
  Wonders(Hop h){this.h=h;}
- /** Slime blocks are trampolines; a slime block over emerald is a launch pad to the nearest wonder. */
- void tick(Player p,Hop.Run r){
-    if(p.getWorld()!=h.w||p.isSneaking()||r.match!=null||r.mirror||r.ride>=0||r.flat||r.wheel!=null||p.isFlying()||h.t<r.bounce)return;
-    Block under=p.getLocation().subtract(0,.15,0).getBlock();
-    boolean slime=under.getType()==SLIME_BLOCK,canopy=Tag.LEAVES.isTagged(under.getType());
-    double vy=p.getVelocity().getY();
-    if(!slime&&!canopy||slime&&vy>.9||canopy&&vy>.08)return;
-    if(canopy&&!p.isOnGround()&&vy>-.04)return;
-    r.bounce=h.t+15;
-    Location l=p.getLocation();
-    if(slime&&under.getRelative(0,-1,0).getType()==EMERALD_BLOCK){
-        Wonder best=null;double bd=144;
-        for(Wonder w:all()){double d=Math.pow(w.x-l.getX(),2)+Math.pow(w.z-l.getZ(),2);if(d<bd){bd=d;best=w;}}
-        Vector v=new Vector(0,1.9,0);
-        if(best!=null){Location t=best.kind==ISLET?target(h.w,best):new Location(h.w,best.x+.5,best.y,best.z+.5);v.setX((t.getX()-l.getX())*.095).setZ((t.getZ()-l.getZ())*.095);}
-        p.setVelocity(v);
-        p.playSound(l,Sound.ENTITY_FIREWORK_ROCKET_LAUNCH,1,1.2f);
-        p.spawnParticle(Particle.FIREWORK,l,30,.3,.1,.3,.15);
-        h.life.react(p,"§a★ Wheee!");
-    }else{
-        Vector direction=r.runDirection.clone().setY(0);
-        if(direction.lengthSquared()<.0004)direction=p.getVelocity().clone().setY(0);
-        if(direction.lengthSquared()<.0004)direction=l.getDirection().setY(0);
-        if(direction.lengthSquared()>.000001)direction.normalize().multiply(slime?1.23:1.02);
-        p.setFallDistance(0);p.setVelocity(direction.setY(slime?1.48:1.28));
-        p.playSound(l,Sound.BLOCK_SLIME_BLOCK_FALL,1,1.3f);
-        p.spawnParticle(Particle.ITEM_SLIME,l,8,.3,.05,.3,.05);
+ /** Migrate legacy bounce areas only inside the island. Existing quest structures
+  * are left alone; old pad blocks are replaced by matching ground rather than air holes. */
+ void polishChunk(Chunk ch){
+    if(Math.abs(ch.getX())>20||Math.abs(ch.getZ())>20)return;
+    var key=new NamespacedKey(h,"natural_wonders_v1");
+    var tags=ch.getPersistentDataContainer();
+    if(tags.has(key,org.bukkit.persistence.PersistentDataType.BYTE))return;
+    int x0=ch.getX()*16,z0=ch.getZ()*16;
+    List<Wonder> close=all().stream().filter(w->Math.abs(w.x-x0-8)<=17&&Math.abs(w.z-z0-8)<=15).toList();
+    for(int u=0;u<16;u++)for(int v=0;v<16;v++){
+        int x=x0+u,z=z0+v;if(Wilds.shore(x,z)<0)continue;
+        int ground=Wilds.height(x,z);
+        for(int y=Math.max(50,ground-55);y<=Math.min(160,ground+28);y++){
+            Block b=ch.getBlock(u,y,v);
+            if(b.getType()==SLIME_BLOCK){
+                Material replacement=y<ground-2?STONE:y>ground+4?RED_MUSHROOM_BLOCK:TOP[Wilds.area(x,z)];
+                if(y==ground&&b.getRelative(0,-1,0).getType()==EMERALD_BLOCK)b.getRelative(0,-1,0).setType(DIRT,false);
+                b.setType(replacement,false);
+            }
+        }
+        for(Wonder w:close){
+            if(Math.abs(w.x-x)>8||Math.abs(w.z-z)>6)continue;
+            if(w.kind==BOUNCE&&Math.hypot(w.x-x,w.z-z)<3.6){
+                Block b=ch.getBlock(u,ground,v);if(b.getType()==HONEY_BLOCK)b.setType(MOSS_BLOCK,false);
+            }
+            int px=w.kind==SPECIAL&&w.biome==2?w.x+5:w.x,pz=w.z;
+            if((w.kind==ISLET||w.kind==SPECIAL&&(w.biome==2||w.biome==5))&&Math.abs(x-px)<=1&&Math.abs(z-pz)<=1){
+                int py=Wilds.height(px,pz);Block b=ch.getBlock(u,py,v);
+                if(b.getType()==SEA_LANTERN||b.getType()==POLISHED_DIORITE)b.setType(TOP[w.biome],false);
+            }
+            if(w.kind==ISLET&&x>=w.x-8&&x<=w.x+5&&(z==w.z||z==w.z+1)){
+                int sy=w.y+x-w.x+9;Block b=ch.getBlock(u,sy,v);
+                if(b.isEmpty())b.setType(z==w.z?MOSS_BLOCK:ROOTED_DIRT,false);
+            }
+        }
     }
+    tags.set(key,org.bukkit.persistence.PersistentDataType.BYTE,(byte)1);
  }
  boolean click(Player p,Block b){
     if(b.getType()!=CHEST)return false;
@@ -199,4 +203,5 @@ final class Wonders {
     return false;
  }
 }
+
 

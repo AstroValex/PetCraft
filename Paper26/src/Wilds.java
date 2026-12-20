@@ -178,12 +178,6 @@ final class Wilds extends ChunkGenerator {
             if(gap>=-8&&falls(x,z)){
                 int foot=14+(int)Math.round(noise(x,z,10)*3);          // an even, gently rippled bottom edge
                 data.setRegion(i,foot,j,i+1,104,j+1,WATER);
-                if(n%9==0)data.setBlock(i,foot-1,j,SEA_LANTERN);
-            }else if(gap>=-8&&radial(x,z)>=259&&channel(x,z)<8.5&&gap>-5){
-                // mossy rock flanks hug the falls so there is never a slit of sky between water and cliff
-                int top=100,low=60+(int)Math.round(noise(x,z,7)*4-gap*2);
-                data.setRegion(i,low,j,i+1,top+1,j+1,n%3==0?MOSSY_COBBLESTONE:n%3==1?DARK_PRISMARINE:TUFF);
-                if(n%13==0)data.setBlock(i,low+n%20,j,SEA_LANTERN);
             }
             continue;
         }
@@ -593,3 +587,4 @@ final class Wilds extends ChunkGenerator {
     }
  }
 }
+

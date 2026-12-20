@@ -1056,16 +1056,96 @@ SWITCHABLE = {5, 8, 89, 90, 91, 118, 119, 120, 121, 125, 126, 127} | set(range(4
 PLANTS = {3} | set(range(52, 60))
 
 TV_CHANNELS={0:'tv',2:'tv_aquarium',3:'tv_cosmos',4:'tv_dream',5:'tv_fire',6:'tv_rain'}
-def tv_texture(out: Path, frames=32, w=64, h=27):
+def tv_short(kind, W, H, t):
+    """A readable miniature story on every active channel. Each ends with a
+    gentle return to its opening shot, so it loops without a hard cut."""
+    # Use a shared easing curve so little subjects pause at the important beats.
+    u = (1-math.cos(math.tau*t))*.5
+    im = scene(kind, W, H, t)
+    d = ImageDraw.Draw(im)
+    def dot(x,y,r,color):
+        d.ellipse((x-r,y-r,x+r,y+r),fill=color)
+    def bunny(x,y,scale=1,coat='#f5e5bf',flip=False):
+        r=H*.092*scale
+        dot(x,y-r*.2,r,coat)
+        dot(x+r*.72*(1 if not flip else -1),y-r*.9,r*.71,coat)
+        hx=x+r*.72*(1 if not flip else -1)
+        for q in (-.26,.17):
+            d.rounded_rectangle((hx+r*q-r*.16,y-r*2.38,hx+r*q+r*.16,y-r*1.25),radius=max(1,int(r*.15)),fill=coat)
+        dot(hx+r*.25*(1 if not flip else -1),y-r*.98,r*.12,'#30283c')
+        dot(x-r*.84*(1 if not flip else -1),y-r*.13,r*.35,'#fff4da')
+    def sparkle(x,y,r):
+        d.polygon([(x,y-r),(x+r*.23,y-r*.23),(x+r,y),(x+r*.23,y+r*.23),(x,y+r),(x-r*.23,y+r*.23),(x-r,y),(x-r*.23,y-r*.23)],fill='#fff3b8')
+    if kind=='tv':
+        # A tiny lighthouse welcomes the sailboat as it reaches the headland.
+        x=W*.88;y=H*.56
+        d.polygon([(W*.78,y),(W*.91,H*.46),(W,H*.49),(W,H*.67),(W*.82,H*.64)],fill='#557d61')
+        d.rectangle((x-W*.022,H*.28,x+W*.022,y),fill='#fff1ce')
+        d.rectangle((x-W*.022,H*.38,x+W*.022,H*.43),fill='#d75c50')
+        d.polygon([(x-W*.038,H*.28),(x,H*.19),(x+W*.038,H*.28)],fill='#b04c55')
+        if u>.72:
+            light=Image.new('RGBA',im.size);ld=ImageDraw.Draw(light)
+            ld.polygon([(x,H*.31),(W*.27,H*.23),(W*.27,H*.58)],fill=(255,231,157,92))
+            im=Image.alpha_composite(im,light);d=ImageDraw.Draw(im);sparkle(x,H*.31,H*.055)
+    elif kind=='tv_aquarium':
+        # A treasure chest opens, releases a glowing pearl, and the fish circle it.
+        x=W*.53;y=H*.84
+        d.rounded_rectangle((x-W*.10,y-H*.075,x+W*.10,y+H*.075),radius=3,fill='#79554b')
+        d.rectangle((x-W*.01,y-H*.075,x+W*.014,y+H*.075),fill='#ffd78e')
+        lid=y-H*(.07+.12*u)
+        d.rounded_rectangle((x-W*.10,lid-H*.035,x+W*.10,lid+H*.035),radius=3,fill='#dba076')
+        if u>.3:
+            py=y-H*(.12+.45*u);dot(x,py,H*.064,'#b3e4ff');dot(x,py,H*.032,'#fffbdc')
+            for j in range(3):sparkle(x+W*(j-1)*.07,py+H*.12,H*.018)
+    elif kind=='tv_cosmos':
+        # A comet crosses the planet and blossoms into an orbiting constellation.
+        x=W*(.1+.75*u);y=H*(.77-.55*u)
+        for j in range(8,0,-1):
+            dot(x-W*.018*j,y+H*.009*j,H*(.014+.002*(8-j)),'#927ac9')
+        dot(x,y,H*.041,'#fffbd5')
+        if u>.76:
+            for j in range(5):sparkle(W*(.65+j*.055),H*(.18+.035*math.sin(j*2)),H*.027)
+    elif kind=='tv_dream':
+        # A little bunny walks to the enchanted mushroom, then watches the stars.
+        x=W*(.15+.54*u);y=H*.88
+        bunny(x,y,1,'#fff3df',t>.5)
+        if u>.68:
+            for j in range(3):sparkle(W*(.64+j*.07),H*(.35-j*.065),H*.035)
+    elif kind=='tv_fire':
+        # A sleepy cat pads onto the rug and curls up beside the hearth.
+        x=W*(.13+.14*u);y=H*.89;r=H*.105
+        dot(x,y-r*.2,r,'#c58c6e');dot(x+r*.6,y-r*.76,r*.58,'#d9a985')
+        for j in (-1,1):
+            hx=x+r*.6+j*r*.34
+            d.polygon([(hx-r*.19,y-r*1.05),(hx,y-r*1.57),(hx+r*.22,y-r*1.01)],fill='#d9a985')
+        d.arc((x-r*1.5,y-r*.45,x-r*.12,y+r*.53),20,280,fill='#e4b88d',width=max(2,int(r*.22)))
+        if u>.7:
+            d.text((x-r*.1,y-r*2.2),'z',fill='#fff3d7')
+            d.text((x+r*.65,y-r*2.8),'z',fill='#fff3d7')
+    elif kind=='tv_rain':
+        # A bunny opens an umbrella; the rain clears to a tiny rainbow.
+        x=W*(.19+.48*u);y=H*.86
+        bunny(x,y,.96,'#f0d4aa',t>.5)
+        if u<.73:
+            r=H*.19;top=y-H*.31
+            d.pieslice((x-r,top-r,x+r,top+r),180,360,fill='#e797ae')
+            d.line((x,top,x,y-H*.09),fill='#654d79',width=2)
+        else:
+            for j,c in enumerate(('#f0a1a9','#f6d69b','#c3e2ae','#a0d7ed')):
+                r=H*(.42-j*.035)
+                d.arc((W*.75-r,H*.47-r,W*.75+r,H*.47+r),180,360,fill=c,width=max(2,int(H*.027)))
+    return im
+
+def tv_texture(out: Path, frames=96, w=64, h=27):
     folder=out/'assets/petcraft/textures/item';folder.mkdir(parents=True,exist_ok=True)
     for channel,kind in TV_CHANNELS.items():
         sq=Image.new('RGBA',(w,w*frames))
         for i in range(frames):
-            fr=scene(kind,w*3,h*3,i/frames).resize((w,h),Image.BOX).resize((w,w),Image.NEAREST)
+            fr=tv_short(kind,w*3,h*3,i/frames).resize((w,h),Image.BOX).resize((w,w),Image.NEAREST)
             sq.paste(fr,(0,i*w))
         name='tv_show' if channel==0 else f'tv_show_{channel}'
         sq.save(folder/f'{name}.png')
-        (folder/f'{name}.png.mcmeta').write_text(json.dumps({'animation':{'frametime':4,'interpolate':False}}))
+        (folder/f'{name}.png.mcmeta').write_text(json.dumps({'animation':{'frametime':3,'interpolate':False}}))
 
 def build(out: Path):
     tv_texture(out)
@@ -1129,6 +1209,7 @@ def build(out: Path):
         m = fish_model(f'furn_fish_{k}', c, st_).model(); m.name = f'furn_fish_{k}'; ms.append(m)
     export(ms, 'furn_fish', out)
     write_item(out, 'furn_fish', select(0, [(str(k), m_ref(f'furn_fish_{k}')) for k in range(8)], m_ref('furn_fish_0')))
+
 
 
 

@@ -266,8 +266,6 @@ final class Caves {
             for(int i=0;i<10;i++){int u=x+Wilds.hash(i,r.seed)%7-3,v=z+Wilds.hash(r.seed,i)%7-3;if(p.at(u,f+1,v)==AIR)p.set(u,f+1,v,i%3==0?SHROOMLIGHT:i%2==0?RED_MUSHROOM:BROWN_MUSHROOM);}
         }
     }
-    // tall caverns get a springy slime patch to bounce up to the high ledges
-    if(r.high>=7)for(int u=-1;u<=1;u++)for(int v=-1;v<=1;v++){int sx=x-r.rx/2+u,sz=z+r.rz/2+v;if(inside(p,sx,sz)&&p.at(sx,f+1,sz)==AIR)p.set(sx,f,sz,u==0&&v==0?SLIME_BLOCK:(u+v)%2==0?HONEY_BLOCK:SLIME_BLOCK);}
     // a little warm light in every cavern so it reads as a place, not a hole
     if(p.at(x,f+r.high-1,z)==AIR&&p.at(x,f+r.high,z)!=AIR)p.put(x,f+r.high-1,z,LANTERN_HANG);
  }
@@ -359,3 +357,4 @@ final class Caves {
     if(step.getBaseValue()!=want)step.setBaseValue(want);
  }
 }
+

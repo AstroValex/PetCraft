@@ -21,7 +21,29 @@ public class Hop extends JavaPlugin implements Listener {
     if(brandIcon!=null)e.setServerIcon(brandIcon);
  }
  @EventHandler public void dreamLoaded(org.bukkit.event.world.ChunkLoadEvent e){
-    if(e.getWorld()==w){dreamChunk(e.getChunk());land.illuminateChunk(e.getChunk());}
+    if(e.getWorld()==w){dreamChunk(e.getChunk());land.illuminateChunk(e.getChunk());polishIslandChunk(e.getChunk());}
+ }
+ /** Give all four cascades open air around the curtain, including worlds generated in earlier releases. */
+ void polishIslandChunk(Chunk ch){
+    wonders.polishChunk(ch);
+    int x0=ch.getX()*16,z0=ch.getZ()*16;
+    if(Math.max(Math.abs(x0+8),Math.abs(z0+8))<247||Math.max(Math.abs(x0+8),Math.abs(z0+8))>325)return;
+    var key=new NamespacedKey(this,"open_cascades_v1");
+    var tags=ch.getPersistentDataContainer();
+    if(tags.has(key,org.bukkit.persistence.PersistentDataType.BYTE))return;
+    for(int u=0;u<16;u++)for(int v=0;v<16;v++){
+        int x=x0+u,z=z0+v;double gap=Wilds.shore(x,z);
+        if(gap>=0||gap< -8||Wilds.radial(x,z)<259)continue;
+        if(Wilds.falls(x,z)){
+            int foot=14+(int)Math.round(Wilds.noise(x,z,10)*3);
+            for(int y=foot;y<104;y++){var block=ch.getBlock(u,y,v);if(block.getType()!=WATER)block.setType(WATER,false);}
+            var lamp=ch.getBlock(u,foot-1,v);if(lamp.getType()==SEA_LANTERN)lamp.setType(AIR,false);
+        }else if(Wilds.channel(x,z)<8.5&&gap>-5){
+            int low=60+(int)Math.round(Wilds.noise(x,z,7)*4-gap*2);
+            for(int y=low;y<=100;y++){var block=ch.getBlock(u,y,v);if(block.getType()==MOSSY_COBBLESTONE||block.getType()==DARK_PRISMARINE||block.getType()==TUFF||block.getType()==SEA_LANTERN)block.setType(AIR,false);}
+        }
+    }
+    tags.set(key,org.bukkit.persistence.PersistentDataType.BYTE,(byte)1);
  }
  void dreamChunk(org.bukkit.Chunk ch){
     int x0=ch.getX()*16,z0=ch.getZ()*16;
@@ -2014,7 +2036,7 @@ public class Hop extends JavaPlugin implements Listener {
         if(t%5==0)life.tick(p,r);
         if(r.flat&&t%4==0)nest.swim(r);
         if(r.flat&&t%10==0)nest.bubbles(p,r);
-        plaza.tick(p,r);if(r.wheel!=null)wheel.tick(p,r);if(r.closet!=null)closet.tick(p,r);makeover.ambience(p,r);wonders.tick(p,r);guideTick(p,r);if(r.flat&&t%8==0)for(Rig cell:r.decor.cells.values())if(!cell.legacyMat&&!cell.parts.isEmpty()&&Nest.index(cell.tile)==4)makeover.steam(p,cell.parts.get(0).getLocation(),cell.parts.get(0).getLocation().getYaw());if(t%10==0)caves.footing(p);if(t%20==0)caves.wake(p);
+        plaza.tick(p,r);if(r.wheel!=null)wheel.tick(p,r);if(r.closet!=null)closet.tick(p,r);makeover.ambience(p,r);guideTick(p,r);if(r.flat&&t%8==0)for(Rig cell:r.decor.cells.values())if(!cell.legacyMat&&!cell.parts.isEmpty()&&Nest.index(cell.tile)==4)makeover.steam(p,cell.parts.get(0).getLocation(),cell.parts.get(0).getLocation().getYaw());if(t%10==0)caves.footing(p);if(t%20==0)caves.wake(p);
         if(t%10==0&&r.ride<0&&r.match==null&&r.home==null&&!r.mirror&&chosen(p)&&!festival.active.containsKey(p)&&!festival.vault.contains(p))explore(p,r,l);
         if(t%3==0&&r.hunt!=null||t%20==0)archive.tick(p,r);
         festival.tick(p,r,l);
@@ -2105,7 +2127,7 @@ public class Hop extends JavaPlugin implements Listener {
     initCarry();
     w.addPluginChunkTicket(0,2,this);
     for(int i=-2;i<=7;i++)for(int j=0;j<=1;j++)w.addPluginChunkTicket(i,j,this);
-    land.build();adventure.pedestals();festival.start();life.build();arcade.setup();village.start();plaza.start();makeover.decor();makeover.carousel();makeover.park();Bukkit.getPluginManager().registerEvents(plaza,this);
+    land.build();for(Chunk ch:w.getLoadedChunks())polishIslandChunk(ch);adventure.pedestals();festival.start();life.build();arcade.setup();village.start();plaza.start();makeover.decor();makeover.carousel();makeover.park();Bukkit.getPluginManager().registerEvents(plaza,this);
     Bukkit.getPluginManager().registerEvents(village,this);
     Bukkit.getPluginManager().registerEvents(this,this);Bukkit.getScheduler().runTaskTimer(this,this::tick,1,1);
 
@@ -2113,6 +2135,7 @@ public class Hop extends JavaPlugin implements Listener {
     new Giants(this).start();
  }
 }
+
 
 
 
