@@ -11,12 +11,20 @@ import argparse, hashlib, json, os, re, shutil, subprocess, sys, tempfile, urlli
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-VERSION = '4.9.2'
-COUNTER = 492
+VERSION = '4.9.3'
+COUNTER = 493
 PACK = 'Grove-26-402.zip'
 
 def hashfile(path, alg='sha256'): return hashlib.new(alg, Path(path).read_bytes()).hexdigest()
 def checked(args, **kw): subprocess.run([str(x) for x in args], check=True, **kw)
+
+def stamp_pack_hash(source, pack):
+    # The updater checks SHA-256, but Bukkit's resource pack protocol requires SHA-1.
+    digest = hashfile(pack, 'sha1')
+    stamped, count = re.subn(r'(static final String PACK\s*=\s*")[^"]*(")', lambda m: m[1]+digest+m[2], source)
+    if count != 1 or not re.search(r'static final String PACK\s*=\s*"'+digest+r'"', stamped):
+        raise RuntimeError('Exactly one resource pack SHA-1 constant must be stamped')
+    return stamped, digest
 
 def main():
     p = argparse.ArgumentParser()
@@ -35,7 +43,12 @@ def main():
         src = stage / 'src'; shutil.copytree(ROOT / 'src', src)
         shutil.copy(ROOT / 'sources.txt', stage / 'sources.txt')
         h = src / 'Hop.java'
-        h.write_text(re.sub(r'static final String PACK="[a-f0-9]{40}"', f'static final String PACK="{hashfile(pack, "sha1")}"', h.read_text(encoding='utf-8')), encoding='utf-8')
+        regression, expected = stamp_pack_hash('static final String PACK="'+('a'*64)+'";', pack)
+        assert regression == 'static final String PACK="'+expected+'";'
+        source, pack_sha1 = stamp_pack_hash(h.read_text(encoding='utf-8'), pack)
+        h.write_text(source, encoding='utf-8')
+        assert len(pack_sha1)==40 and hashfile(pack, 'sha1')==pack_sha1
+        print('Minecraft resource pack SHA-1:', pack_sha1)
         yml = stage / 'plugin.yml'
         yml.write_text(re.sub(r'(?m)^version: .*$', 'version: ' + VERSION, (ROOT / 'plugin.yml').read_text()), encoding='utf-8')
         # 3. Paper runtime
@@ -73,6 +86,9 @@ def main():
         with zipfile.ZipFile(jar) as z:
             assert z.testzip() is None and 'hop/Hop.class' in z.namelist() and 'hop/Wheel.class' in z.namelist()
             assert ('version: ' + VERSION).encode() in z.read('plugin.yml')
+            if pack_sha1.encode('ascii') not in z.read('hop/Hop.class'):
+                raise RuntimeError('Compiled plugin does not contain the SHA-1 of the generated resource pack')
+            assert hashfile(pack,'sha1') == pack_sha1
         # 5. tests run against the staged sources and pack
         # the staged pack already sits at stage/PACK for the tests
         (stage / 'art').mkdir(exist_ok=True)

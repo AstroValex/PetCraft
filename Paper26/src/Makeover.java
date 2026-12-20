@@ -176,12 +176,12 @@ final class Makeover {
     ItemStack it=new ItemStack(PAPER);var meta=it.getItemMeta();
     meta.setItemModel(new NamespacedKey("petcraft",model));
     var data=meta.getCustomModelDataComponent();data.setStrings(Arrays.asList(state.split(",",-1)));meta.setCustomModelDataComponent(data);it.setItemMeta(meta);
-    ItemDisplay d=h.w.spawn(l,ItemDisplay.class,e->{e.setPersistent(false);});
+    ItemDisplay d=h.w.spawn(l,ItemDisplay.class,e->{e.setPersistent(false);e.setVisibleByDefault(false);});
     d.setItemStack(it);d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
     var tr=d.getTransformation();tr.getTranslation().set(0f,model.startsWith("furn_")?.5f*scale:0f,0f);tr.getScale().set(scale);
     tr.getRightRotation().rotationY((float)Math.PI);d.setTransformation(tr);d.setViewRange(.8f);
     if(Math.hypot(x,z)<13&&y<4&&y>=0)d.setBrightness(new Display.Brightness(11,11));
-    props.add(d);h.props.add(d);return d;
+    props.add(d);h.props.add(d);h.trackPackModel(d,null);return d;
  }
  /** yaw 0 faces +z (south). */
  void decor(){
@@ -333,10 +333,10 @@ final class Makeover {
     ItemStack it=new ItemStack(PAPER);var meta=it.getItemMeta();
     meta.setItemModel(new NamespacedKey("petcraft","pal_"+kind));
     var data=meta.getCustomModelDataComponent();data.setStrings(Arrays.asList(outfit.split(",",-1)));meta.setCustomModelDataComponent(data);it.setItemMeta(meta);
-    ItemDisplay d=h.w.spawn(l,ItemDisplay.class,e->e.setPersistent(false));
+    ItemDisplay d=h.w.spawn(l,ItemDisplay.class,e->{e.setPersistent(false);e.setVisibleByDefault(false);});
     d.setItemStack(it);d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
     var tr=d.getTransformation();tr.getScale().set(.7f);tr.getRightRotation().rotationY((float)Math.PI);d.setTransformation(tr);
-    props.add(d);h.props.add(d);spinning.add(d);
+    props.add(d);h.props.add(d);spinning.add(d);h.trackPackModel(d,null);
  }
  final List<ItemDisplay> spinning=new ArrayList<>();
 

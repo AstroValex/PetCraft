@@ -200,10 +200,10 @@ final class Life {
             d.setBrightness(new Display.Brightness(15,15));d.setTeleportDuration(5);d.setViewRange(.48f);
             var tr=d.getTransformation();tr.getScale().set(.63f);d.setTransformation(tr);
         });
-        for(Player other:h.users.keySet())if(h.canSee(other,p))other.showEntity(h,r.spirit);
+        for(Player other:h.users.keySet())if(h.dressed.contains(other.getUniqueId())&&h.canSee(other,p))other.showEntity(h,r.spirit);
     }
     if(h.t%40==0)for(Player other:h.users.keySet()){
-        if(h.canSee(other,p))other.showEntity(h,r.spirit);else other.hideEntity(h,r.spirit);
+        if(h.dressed.contains(other.getUniqueId())&&h.canSee(other,p))other.showEntity(h,r.spirit);else other.hideEntity(h,r.spirit);
     }
     r.needs.teleport(l.clone().add(0,.38,0));
     emote(p,r,mood,l);

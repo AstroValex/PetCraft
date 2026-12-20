@@ -201,8 +201,7 @@ public class Hop extends JavaPlugin implements Listener {
     }
     /** One textured furniture model from the pack (petcraft:furn_*). Model floor sits on l. */
     ItemDisplay item(Location l,String model,String state,double scale,double lift){
-        ItemDisplay d=l.getWorld().spawn(l,ItemDisplay.class,e->e.setVisibleByDefault(only==null&&!privateRig));
-        if(only!=null)only.showEntity(Hop.this,d);
+        ItemDisplay d=l.getWorld().spawn(l,ItemDisplay.class,e->e.setVisibleByDefault(false));
         d.setPersistent(false);d.setTeleportDuration(2);
         ItemStack it=new ItemStack(PAPER);var meta=it.getItemMeta();
         meta.setItemModel(new NamespacedKey("petcraft",model));
@@ -211,9 +210,11 @@ public class Hop extends JavaPlugin implements Listener {
         var tr=d.getTransformation();
         tr.getTranslation().set(0f,(float)(.5*scale+lift),0f);tr.getScale().set((float)scale);
         tr.getRightRotation().rotationY((float)Math.PI);d.setTransformation(tr);
-        d.setViewRange(.9f);parts.add(d);return d;
+        d.setViewRange(.9f);parts.add(d);
+        if(!privateRig||only!=null)trackPackModel(d,only);
+        return d;
     }
-    void clear(){swim=-1;shift=bob=0;rocking=false;for(var cell:cells.values())cell.clear();cells.clear();for(var d:parts)d.remove();parts.clear();last=null;}
+    void clear(){swim=-1;shift=bob=0;rocking=false;for(var cell:cells.values())cell.clear();cells.clear();for(var d:parts){packModels.remove(d);d.remove();}parts.clear();last=null;}
     void follow(Location l,boolean ground,int tick){
         l=l.clone();l.setPitch(0);
         boolean moving=last!=null&&last.distanceSquared(l)>.0001;
@@ -470,30 +471,59 @@ public class Hop extends JavaPlugin implements Listener {
  static final String PACK="e00ce28e05b8c546a474965cff2d27511301960b77437d46ff5b56aae26ea3fa";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
  final Set<UUID> dressed=new HashSet<>();
+ // Custom models are invisible to clients until the pack resolves successfully.
+ // A null owner means public scenery; private loft pieces stay viewer-specific.
+ final Map<ItemDisplay,UUID> packModels=new HashMap<>();
+ void trackPackModel(ItemDisplay d,Player owner){
+    d.setVisibleByDefault(false);
+    packModels.put(d,owner==null?null:owner.getUniqueId());
+    for(Player viewer:users.keySet())packVisibility(viewer,d,packModels.get(d));
+ }
+ void packVisibility(Player viewer,ItemDisplay d,UUID owner){
+    if(!d.isValid())return;
+    if(dressed.contains(viewer.getUniqueId())&&(owner==null||owner.equals(viewer.getUniqueId())))viewer.showEntity(this,d);
+    else viewer.hideEntity(this,d);
+ }
+ void packVisibility(Player p){
+    for(var e:packModels.entrySet())packVisibility(p,e.getKey(),e.getValue());
+ }
  void welcomePack(Player p){
     if((Boolean.getBoolean("petcraft.manualPack")||getConfig().getBoolean("manual-pack",false))){
         p.sendMessage("§eEnable Grove-26-402.zip in Resource Packs, then use /pet pack.");return;
     }
-    p.setResourcePack(PACK_ID,System.getProperty("petcraft.packUrl","http://127.0.0.1:25568/Grove-26-402.zip"),HexFormat.of().parseHex(PACK),"PetCraft • animal accessories and controls",false);
+    if(!PACK.matches("[a-f0-9]{40}")){
+        getLogger().severe("Invalid resource pack SHA-1. The release must be rebuilt.");
+        p.sendMessage("§cPetCraft artwork is temporarily unavailable. Please update the server.");
+        applyPack(p,false);return;
+    }
+    try{
+        p.setResourcePack(PACK_ID,System.getProperty("petcraft.packUrl","http://127.0.0.1:25568/Grove-26-402.zip"),HexFormat.of().parseHex(PACK),"PetCraft • animal accessories and controls",false);
+    }catch(IllegalArgumentException ex){
+        getLogger().warning("Resource pack request failed for "+p.getName()+": "+ex.getMessage());
+        applyPack(p,false);
+    }
  }
  @EventHandler public void status(PlayerResourcePackStatusEvent e){
     if(!PACK_ID.equals(e.getID()))return;
-    if(e.getStatus().name().equals("ACCEPTED")||e.getStatus().name().equals("DOWNLOADED")||e.getStatus().name().equals("DISCARDED"))return;
+    if(e.getStatus().name().equals("ACCEPTED")||e.getStatus().name().equals("DOWNLOADED"))return;
     Player p=e.getPlayer();
     boolean ok=e.getStatus()==PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED;
+    getLogger().info("PetCraft resource pack: "+p.getName()+" • "+e.getStatus());
     applyPack(p,ok);
  }
  void applyPack(Player p,boolean ok){
     if(!users.containsKey(p))return;
     if(!chosen(p))schedulePicker(p,users.get(p),10);
     if(ok)dressed.add(p.getUniqueId());else dressed.remove(p.getUniqueId());
+    packVisibility(p);
 
     Run current=users.get(p);
+    life.remove(current);
     if(current.flat)nest.drape(p);
     if(current!=null){
         bar(p);
         if(ok)pet(p,current);
-        else p.sendMessage("§eAccept the PetCraft pack to see outfits. Visit Maple to retry.");
+        else p.sendMessage("§ePetCraft artwork is hidden until the pack loads. Use /pet pack to retry.");
     }
     for(ItemDisplay d:caps)if(d!=null&&d.isValid()){if(ok)p.showEntity(this,d);else p.hideEntity(this,d);}
     for(var entry:users.entrySet()){
