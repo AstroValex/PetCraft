@@ -27,3 +27,5 @@ src/Makeover.java
 src/Disco.java
 src/Giants.java
 src/LentouRoom.java
+src/BrawlArena.java
+src/Brawl.java

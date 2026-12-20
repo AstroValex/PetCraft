@@ -41,18 +41,17 @@ final class Wheel {
  }
  List<Option> arcade(Player p){
     List<Option> o=new ArrayList<>();
-    String[] models={"furn_79","furn_115","furn_110"};
-    Material[] icons={SLIME_BALL,COOKIE,PACKED_ICE};
-    for(int i=0;i<3;i++){int n=i;
+    String[] models={"furn_79","furn_115","furn_110",null};
+    Material[] icons={SLIME_BALL,COOKIE,PACKED_ICE,AMETHYST_SHARD};
+    for(int i=0;i<Arcade.names.length;i++){int n=i;
         boolean in=h.users.get(p).queued==i;
-        o.add(new Option(Arcade.names[i],in?"§cClick to leave the queue":"Join the queue • keep exploring",models[i],icons[i],()->h.arcade.queue(p,n)));
+        o.add(new Option(Arcade.names[i],in?"§cClick to leave the queue":"20s matchmaking • AI fills gaps",models[i],icons[i],()->h.arcade.queue(p,n)));
     }
     o.add(new Option("Fairground","Skywheel & stalls","furn_11",FIREWORK_STAR,()->{h.lobby(p);h.travel(p,h.at(84,2,-5));}));
     o.add(new Option("Lantern sprint","Race the glowing rings with Ember","furn_49",LANTERN,()->{
         if(!h.festival.free(p)){h.toast(p,"Leave the queue, seat or flight mode first");return;}
         h.festival.begin(p,null);
     }));
-    o.add(new Option("Coming soon","A new game is on its way","icon_51",GRAY_DYE,()->h.toast(p,"A new game is coming soon!"),null,true,-1));
     return o;
  }
  /** Groves never teleport: picking one sends a trail of sparkles ahead of you for a minute. */

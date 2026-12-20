@@ -78,7 +78,7 @@ final class Festival {
         if(o==null||!free(p))return;
         if(o.match!=null){
             int game=o.match.type;
-            h.travel(p,game==0?h.at(-29,0,2):h.at(h.land.gx(game),0,17));return;
+            h.travel(p,h.arcade.entrance(game));return;
         }
         if(!free(a)||h.stat(a,"friend."+p.getUniqueId())==0||h.stat(p,"friend."+a.getUniqueId())==0){
             p.sendMessage("§eBoth players must be outdoors and favorite each other.");return;
@@ -257,3 +257,4 @@ final class Festival {
     p.spawnParticle(fx,l.clone().add(0,k==4?5:2,0),k==4?46:9,5,k==4?2.5:1.4,5,.012);
  }
 }
+

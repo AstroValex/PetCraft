@@ -1194,12 +1194,11 @@ public class Hop extends JavaPlugin implements Listener {
  }
  void games(Player p){
     begin(p,"Arcade");festival.practiceButton(p);button(p,18,ARROW,"§fTravel",()->destinations(p));
-    for(int i=0;i<3;i++){
+    for(int i=0;i<Arcade.names.length;i++){
         int n=i;
-        button(p,20+2*i,FOX_SPAWN_EGG,"§bPractice • "+Arcade.names[i],()->arcade.practice(p,n),"§fSolo with animal bots • no rewards");
-        button(p,11+2*i,new Material[]{SLIME_BALL,COOKIE,PACKED_ICE}[i],"§6"+arcade.label(i),()->arcade.queue(p,n),
-        new String[]{"§f4v4 • attack the ball to shoot","§f1–4 • save 4 cookies in the basket","§f1 freezer • 3 runners • 2s rescue"}[i],
-        users.get(p).queued==i?"§cLeave queue":"§aJoin and keep exploring");
+        button(p,10+2*i,new Material[]{SLIME_BALL,COOKIE,PACKED_ICE,AMETHYST_SHARD}[i],"§6"+arcade.label(i),()->arcade.queue(p,n),
+        new String[]{"§f4v4 • attack the ball to shoot","§f4 teammates • save cookies","§f1 freezer • 3 runners","§f6 animals • last one standing"}[i],
+        users.get(p).queued==i?"§cLeave queue":"§a20s • AI fills empty places");
     }open(p);
  }
  void map(Player p){
@@ -1607,6 +1606,7 @@ public class Hop extends JavaPlugin implements Listener {
     return m.team.contains(other)&&switch(m.type){
         case 0->Objects.equals(m.side.get(p),m.side.get(other));
         case 1->true;
+        case 3->false;
         default->p!=m.hunter&&other!=m.hunter&&!m.frozen.contains(other);
     };
  }
@@ -1662,6 +1662,7 @@ public class Hop extends JavaPlugin implements Listener {
     if(r.mirror){if(p.isSneaking())style(p,8);return;}
     if(r.match!=null){
         if(slot==8){lobby(p);return;}
+        if(r.match.type==3&&slot==1){r.match.brawl.shoot(p);return;}
         if(slot==0&&t>=r.match.begin&&r.match.feast==0&&r.match.celebrateUntil==0&&!r.match.frozen.contains(p))power(p,r);
         return;
     }
@@ -1682,6 +1683,7 @@ public class Hop extends JavaPlugin implements Listener {
         }
         
         for(int i=1;i<3;i++)if(Math.abs(x-land.gx(i))<=3&&z>=12&&z<=17&&l.getY()<104){arcade.queue(p,i);return;}
+        if(Math.abs(x-84)<=3&&z>=31&&z<=36&&l.getY()<104){arcade.queue(p,3);return;}
     }
     if(r.match!=null&&(r.match.frozen.contains(p)||r.match.feast>0||t<r.match.begin||r.match.type==2))return;
     if(slot==0)power(p,r);
@@ -1701,6 +1703,7 @@ public class Hop extends JavaPlugin implements Listener {
     }
     var b=e.getClickedBlock();
     if(e.getAction().name().startsWith("RIGHT")){
+        if(r.match!=null&&r.match.type==3&&r.match.brawl.loot(p,b))return;
         if(p.getInventory().getHeldItemSlot()==Life.HOTBAR&&p.getInventory().getItemInMainHand().getType()==ALLAY_SPAWN_EGG){life.menu(p);return;}
         if(r.mirror&&chosen(p)){if(p.isSneaking())style(p,8);return;}
         

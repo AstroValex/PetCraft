@@ -87,7 +87,7 @@ final class Life {
     Hop.Run r=h.users.get(p);if(r==null||r.match!=null||r.mirror||r.ride>=0||!h.chosen(p)||r.flat&&r.edit>=0)return;
     int hunger=h.stat(p,"hungry"),quiet=h.stat(p,"quiet");
     List<Wheel.Option> o=new ArrayList<>();
-    o.add(new Wheel.Option(h.stat(p,"bored")>=600?"Play together":"Talk to Lumi","A little idea for our day",null,BOOK,()->talk(p)));
+    o.add(new Wheel.Option(h.stat(p,"bored")>=600?"Play together":"Talk to Lumi","A little idea for our day",null,BOOK,()->{if(h.stat(p,"bored")>=600)playInvite(p);else talk(p);}));
     o.add(new Wheel.Option("Share cookie",hunger<60?"Full tummy":"Give Lumi a free treat","cookie",COOKIE,()->{
         if(h.stat(p,"hungry")<60){say(p,"I'm all full, thank you!");return;}
         h.put(p,"hungry",0);boolean daily=h.stat(p,"snack")!=h.adventure.day();

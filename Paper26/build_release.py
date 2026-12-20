@@ -11,8 +11,8 @@ import argparse, hashlib, json, os, re, shutil, subprocess, sys, tempfile, urlli
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-VERSION = '4.8.9'
-COUNTER = 489
+VERSION = '4.9.0'
+COUNTER = 490
 PACK = 'Grove-26-402.zip'
 
 def hashfile(path, alg='sha256'): return hashlib.new(alg, Path(path).read_bytes()).hexdigest()
@@ -75,7 +75,7 @@ def main():
             assert ('version: ' + VERSION).encode() in z.read('plugin.yml')
         # 5. tests run against the staged sources and pack
         # the staged pack already sits at stage/PACK for the tests
-        for test in ('test_avatars.py', 'test_picker.py', 'test_rounds.py', 'test_room.py', 'test_giants.py', 'test_lentou.py'):
+        for test in ('test_avatars.py', 'test_picker.py', 'test_rounds.py', 'test_room.py', 'test_giants.py', 'test_lentou.py', 'test_brawl.py'):
             shutil.copy(ROOT / test, stage / test)
             checked([sys.executable, stage / test], cwd=stage)
         manifest = f'{COUNTER} {VERSION} {hashfile(jar)} {hashfile(pack)}\n'
