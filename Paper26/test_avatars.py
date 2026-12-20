@@ -74,6 +74,10 @@ for i in range(furniture):
         lo=min(e['from'][axis] for e in pm['elements']);hi=max(e['to'][axis] for e in pm['elements'])
         assert abs((lo+hi)/2 - 8)<.001 and hi-lo<=12.801
     assert pm['textures'] == check_model(f'petcraft:item/furn_{i}')['textures']
+for k in range(6):check_model(f'petcraft:item/room_glow_{k}')
+for i in (5,8,45,46,47,48,49,50,51,118,119,120,121,125,126,127,138,139):
+    cases=json.loads(z.read(f'assets/petcraft/items/furn_{i}.json'))['model']['cases']
+    assert {str(c['when']) for c in cases}=={'off','2','3','4','5','6'}
 check_model('petcraft:item/wheel_focus')
 drapes=json.loads(z.read('assets/petcraft/items/balcony_drape.json'))['model']
 assert {c['when'] for c in drapes['cases']}=={'0','1','2','4','5','6'} # preserve existing clear-view ID 3
@@ -89,10 +93,11 @@ for channel in (0,2,3,4,5,6):
     assert model['textures']['tv']=='petcraft:item/'+name
 
 assert z.read('pack.png')[:8] == bytes.fromhex('89504e470d0a1a0a')
-assert furniture==136
+assert furniture==140
 
 assert 'assets/petcraft/textures/item/tv_show.png.mcmeta' in names
 print(f'Seven animals, 31 colours, 7 poses, {total} fitted wardrobe models, {len(icons)} icons and {furniture} furniture pieces passed')
+
 
 
 

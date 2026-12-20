@@ -14,10 +14,10 @@ final class Nest {
     {84,13,89,0,12,14,15,16,17,18,19,1,40,44},
     {87,88,4,28,29,30,31,32,33,34,35,42,43},
     {90,91,36,37,38,39,10},{20,6,21,22,23,24,25,26,27,41},
-    {85,86,2,60,61,62,63,64,65,66,67,111,112,113,128,129,130,131},{92,93,94,119,120,121,122,123,124},{95,96,52,53,54,3,55,56,57,58,59},
-    {5,8,45,46,47,48,49,50,51,125,126,127},{76,77,9,79,7,78,81,82},
+    {85,86,2,60,61,62,63,64,65,66,67,111,112,113,128,129,130,131},{92,93,94,119,120,121,122,123,124},{95,96,52,53,54,3,55,56,57,58,59,117},
+    {5,8,44,45,46,47,48,49,50,51,118,125,126,127,136,137,138,139},{76,77,9,79,7,78,81,82},
     {68,69,70,71,72,73,74,75,83,11},
-    {97,98,99,100,101,102,103,104,105,106,107,108,109,110},{114,115,116,117,118,132,133,134,135}};
+    {97,98,99,100,101,102,103,104,105,106,107,108,109,110},{114,115,116,132,133,134,135}};
  // Retain 0..3 as the original saved cardinal directions. 4..7 are diagonals.
  static int steps(int turn){return turn>=4?2*(turn-4)+1:2*Math.floorMod(turn,4);}
  static int encoded(int step){step=Math.floorMod(step,8);return (step&1)==0?step/2:4+step/2;}
@@ -90,9 +90,24 @@ final class Nest {
  }
  static final Material[] fish={ORANGE_CONCRETE,CYAN_CONCRETE,YELLOW_CONCRETE,LIGHT_BLUE_CONCRETE,BLUE_CONCRETE,RED_CONCRETE,MAGENTA_CONCRETE,WHITE_CONCRETE};
  static int index(Material m){return Arrays.asList(blocks).indexOf(m);}
- static boolean switchable(Material m){int n=index(m);return n>=119&&n<=121||n>=125&&n<=127||n==118||n==89||n==90||n==91||n==5||n==8||n>=44&&n<52;}
- static boolean plant(Material m){int n=index(m);return m==MOSS_BLOCK||n>=52&&n<60;}
+ static boolean switchable(Material m){int n=index(m);return n>=119&&n<=121||n>=125&&n<=127||n==118||n==89||n==90||n==91||lamp(n);}
+ static boolean plant(Material m){int n=index(m);return m==MOSS_BLOCK||n>=52&&n<60||n==117;}
+ static boolean treePlant(int i){return i==57||i==59||i==117;}
+ static boolean lamp(int i){return i==5||i==8||i>=44&&i<=51||i==118||i>=119&&i<=121||i>=125&&i<=127||i>=136&&i<=139;}
+ static boolean colorLamp(int i){return lamp(i)&&i!=44&&i!=136&&i!=137;}
+ static String lightState(int i,int stage){return stage==1?"off":colorLamp(i)&&stage>=2&&stage<=6?String.valueOf(stage):"on";}
+ static int lightPower(int i,int stage){return !lamp(i)||stage==1?0:i==136||i==137||i==44||i==138?15:i>=125&&i<=127?12:14;}
+ static int lightHue(int i,int stage){
+    if(colorLamp(i)&&stage>=2&&stage<=6)return new int[]{0xffd18a,0x8aeaff,0xffa4ce,0xcbb1ff,0xa3f7a4}[stage-2];
+    return switch(i){case 5->0xc6ff6a;case 8,121->0xb78cff;case 47,126,139->0xff9bb4;case 118,120,127,137->0x8aeaff;case 136,44->0xff9a4c;default->0xffd18a;};
+ }
+ static int lightWash(int i,int stage){
+    if(colorLamp(i)&&stage>=2&&stage<=6)return stage-2;
+    return switch(i){case 5->4;case 8,121->3;case 47,126,139->2;case 118,120,127,137->1;case 136,44->5;default->0;};
+ }
  static double height(int i){
+    if(i>=136)return new double[]{.75,.79,1.7,1.35}[i-136];
+    if(treePlant(i))return 1.66;
     if(i==40)return 1.96;
     if(i>=128)return i<=131?.029:new double[]{.20,.49,.54,.62}[i-132];
     if(i>=119)return i>=125?.41:i>=122?1.95:.9;
@@ -317,12 +332,12 @@ final class Nest {
  }
  static boolean painting(int i){return i>=92&&i<=94||i>=119&&i<=124;}
  static boolean rug(int i){return i>=128&&i<=131|| i>=111&&i<=113|| i==85||i==86||i==2||i>=60&&i<=67;}
- static boolean small(int i){return toy(i)||i>=114&&!painting(i)|| i==95||i==96||i==77||i==79||i==68||i>=55&&i<=59;}
+ static boolean small(int i){return toy(i)||i>=114&&i<=135&&!painting(i)&&i!=117|| i==95||i==96||i==77||i==79||i==68||i>=55&&i<=59;}
  static boolean surface(int i){return i==4||i==87||i==88||i>=28&&i<=37||i==41||i==42;}
  // Furniture is built around its center. Use oriented rectangles for diagonal
  // placement, room edges, targeting and movement; retain the old cardinal sizes.
- static double halfWidth(int i){return rug(i)?2.49:i==84||i==7||i>=87&&i<=89?1.49:.49;}
- static double halfDepth(int i){return rug(i)&&i!=86&&i!=61&&i!=130?1.49:.49;}
+ static double halfWidth(int i){return i==136||i==137?.99:rug(i)?2.49:i==84||i==7||i>=87&&i<=89?1.49:.49;}
+ static double halfDepth(int i){return i==136||i==137?.99:rug(i)&&i!=86&&i!=61&&i!=130?1.49:.49;}
  static double cos(int turn){return Math.cos(Math.toRadians(degrees(turn)));}
  static double sin(int turn){return Math.sin(Math.toRadians(degrees(turn)));}
  static double reach(int i,int turn,boolean x){
@@ -921,7 +936,7 @@ final class Nest {
  // Only large furniture is solid to a walking pet. Thin decorations, rugs,
  // plushies and stacked tabletop decor are never treated as blockers.
  static boolean solidPiece(int i){return i<0||i==0||i==1||i==4||i==6||i==7||i==9||i==10||i==11||
-     i>=12&&i<=43||i==76||i==80||i==84||i>=87&&i<=91;}
+     i>=12&&i<=43||i==76||i==80||i==84||i>=87&&i<=91||i==136||i==137;}
  static boolean verticalContact(double feet,double base,double height){return feet<base+height-.065&&feet+.95>base+.04;}
  boolean enters(Hop.Run r,Location from,double x,double y,double z){
     for(var entry:r.decor.cells.entrySet()){
@@ -1116,10 +1131,106 @@ final class Nest {
     h.button(p,22,RED_DYE,"§cStop room music",()->{if(host.getUniqueId().equals(h.users.get(p).home))playing.remove(host.getUniqueId());});
     h.open(p);
  }
+ void lightMenu(Player p,Player host,int id,int kind){
+    List<Wheel.Option> options=new ArrayList<>();
+    String[] labels={"Original glow","Off","Warm amber","Ocean aqua","Blossom pink","Moon violet","Meadow green"};
+    Material[] icons={GLOWSTONE,GRAY_DYE,ORANGE_DYE,CYAN_DYE,PINK_DYE,PURPLE_DYE,LIME_DYE};
+    int current=h.stat(host,"off."+id);
+    for(int n=0;n<(colorLamp(kind)?labels.length:2);n++){
+        int choice=n;options.add(new Wheel.Option(n==0&&!colorLamp(kind)?"Light fire":labels[n],current==n?"§aActive":"Change illumination",null,icons[n],()->{
+            Hop.Run r=h.users.get(p);if(r==null||!h.builder(p)||!host.getUniqueId().equals(r.home))return;
+            Hop.Rig cell=r.decor.cells.get(id);if(cell==null||index(cell.tile)!=kind)return;
+            remember(host,r,id);h.put(host,"off."+id,choice);h.refreshFlat(r);lighting();
+            h.toast(p,choice==1?"Light off":labels[choice]);
+        }));
+    }
+    h.wheel.open(p,options,"§6§l"+furniture[kind],false);
+ }
+ // Vanilla light levels are physically shared in overlapping loft shells;
+ // colored particles and model brightness are rendered only to their own room's viewers.
+ final Map<Block,org.bukkit.block.data.BlockData> lightOriginal=new HashMap<>();
+ void clearLights(){
+    for(var entry:lightOriginal.entrySet())if(entry.getKey().getType()==LIGHT)entry.getKey().setBlockData(entry.getValue(),false);
+    lightOriginal.clear();h.getConfig().set("roomLightNodes",null);h.dirty=true;
+ }
+ String lightKey(Block b){return b.getX()+"_"+b.getY()+"_"+b.getZ();}
+ void cleanStaleLights(){
+    // Restore only light nodes created by this plugin, never someone else's decorations.
+    var section=h.getConfig().getConfigurationSection("roomLightNodes");
+    if(section==null)return;
+    for(String key:section.getKeys(false))try{
+        String[] xyz=key.split("_");int x=Integer.parseInt(xyz[0]),y=Integer.parseInt(xyz[1]),z=Integer.parseInt(xyz[2]);
+        if(xyz.length!=3||y<166||y>171||Math.max(Math.abs(x),Math.abs(z))>40)continue;
+        Block b=h.w.getBlockAt(x,y,z);var old=Bukkit.createBlockData(section.getString(key,"minecraft:air"));
+        if(b.getType()==LIGHT&&old.getMaterial().isAir())b.setBlockData(old,false);
+    }catch(RuntimeException ignored){}
+    h.getConfig().set("roomLightNodes",null);h.dirty=true;
+ }
+ void lighting(){
+    Map<Block,Integer> wanted=new HashMap<>();
+    Set<UUID> rooms=new HashSet<>();
+    for(var entry:h.users.entrySet()){
+        Player p=entry.getKey();Hop.Run r=entry.getValue();
+        if(!r.flat||r.home==null)continue;
+        boolean first=rooms.add(r.home);List<Location> sources=new ArrayList<>();List<Integer> powers=new ArrayList<>();
+        for(var cell:r.decor.cells.values()){
+            if(cell.tile==null||cell.parts.isEmpty())continue;
+            int i=index(cell.tile),power=lightPower(i,cell.stage);
+            Location base=cell.parts.get(0).getLocation();
+            if(power>0){
+                Location glow=base.clone().add(0,i==136||i==137?.65:i==138||i==139?1.25:Math.max(.42,height(i)*.65),0);
+                sources.add(glow);powers.add(power);
+                if(first){
+                    Block b=glow.getBlock();
+                    if(b.getType().isAir()||lightOriginal.containsKey(b))wanted.merge(b,power,Math::max);
+                    else {Block adj=glow.clone().add(0,1,0).getBlock();if(adj.getType().isAir()||lightOriginal.containsKey(adj))wanted.merge(adj,power,Math::max);}
+                }
+                if(p.getLocation().distanceSquared(glow)<100){
+                    Color hue=Color.fromRGB(lightHue(i,cell.stage));
+                    if(i==136||i==137||i==44){
+                        p.spawnParticle(i==137?Particle.SOUL_FIRE_FLAME:Particle.FLAME,glow,4,.27,.2,.27,.012);
+                        p.spawnParticle(Particle.CAMPFIRE_COSY_SMOKE,glow,1,.16,.13,.16,.005);
+                        if(h.t%40==0)p.playSound(glow,Sound.BLOCK_CAMPFIRE_CRACKLE,.23f,1.05f);
+                    }
+                    if(h.t%20==0)p.spawnParticle(Particle.DUST,glow,5,.32,.28,.32,0,new Particle.DustOptions(hue,.73f));
+                }
+            }else if(plant(cell.tile)&&cell.stage==2&&h.t%20==0&&p.getLocation().distanceSquared(base)<100){
+                p.spawnParticle(Particle.DUST,base.clone().add(0,treePlant(i)?1.15:.55,0),5,.34,.23,.34,0,new Particle.DustOptions(Color.fromRGB(0xffdc78),.8f));
+                p.spawnParticle(Particle.END_ROD,base.clone().add(0,.75,0),2,.32,.23,.32,.008);
+            }
+        }
+        if(h.t%20==0&&r.wheel==null&&r.edit<0&&p.getInventory().getHeldItemSlot()==2&&h.builder(p)){
+            Hop.Rig aimed=r.decor.cells.get(h.aimedDecor(p));
+            if(aimed!=null&&aimed.tile!=null&&plant(aimed.tile)&&aimed.stage==2)h.toast(p,"§aHarvest ready • right-click • +"+(treePlant(index(aimed.tile))?12:8)+" XP");
+        }
+        // Brighten nearby private furniture according to its own room's active fixtures.
+        for(var cell:r.decor.cells.values()){
+            if(cell.parts.isEmpty()||cell.tile==null)continue;
+            int i=index(cell.tile);Location pos=cell.parts.get(0).getLocation();int level=0;
+            for(int j=0;j<sources.size();j++)level=Math.max(level,powers.get(j)-(int)Math.ceil(pos.distance(sources.get(j))));
+            if(lamp(i)&&cell.stage!=1)level=15;
+            Display.Brightness brightness=level>=8?new Display.Brightness(level,10):null;
+            for(Display d:cell.parts)if(!Objects.equals(d.getBrightness(),brightness))d.setBrightness(brightness);
+        }
+    }
+    for(var it=lightOriginal.entrySet().iterator();it.hasNext();){
+        var e=it.next();if(!wanted.containsKey(e.getKey())){
+            if(e.getKey().getType()==LIGHT)e.getKey().setBlockData(e.getValue(),false);h.getConfig().set("roomLightNodes."+lightKey(e.getKey()),null);h.dirty=true;it.remove();
+        }
+    }
+    for(var e:wanted.entrySet()){
+        Block b=e.getKey();int level=e.getValue();
+        if(lightOriginal.containsKey(b)&&b.getType()!=LIGHT&&!b.getType().isAir())continue;
+        if(!lightOriginal.containsKey(b)){if(!b.getType().isAir())continue;lightOriginal.put(b,b.getBlockData());h.getConfig().set("roomLightNodes."+lightKey(b),b.getBlockData().getAsString());h.dirty=true;}
+        if(b.getType()!=LIGHT||((org.bukkit.block.data.type.Light)b.getBlockData()).getLevel()!=level){
+            var data=(org.bukkit.block.data.type.Light)LIGHT.createBlockData();data.setLevel(level);b.setBlockData(data,false);
+        }
+    }
+ }
  boolean use(Player p,Player host,Hop.Rig piece,Location l,int id){
     int i=index(piece.tile);
-    if(toy(i)||i>=114&&i<118){
-        if(i==116)h.toast(p,"A collection of bedtime stories");else if(i==117)h.toast(p,"Your little sakura tree");else playToy(p,host,i,l);
+    if(toy(i)||i>=114&&i<117){
+        if(i==116)h.toast(p,"A collection of bedtime stories");else playToy(p,host,i,l);
         return true;
     }
     if(i==84||i>=12&&i<28||i==0||i==6||i==4||i==9||i==1){
@@ -1134,6 +1245,10 @@ final class Nest {
             g.spawnParticle(Particle.BUBBLE_POP,l.clone().add(0,1.0,0),20,.9,.25,.2,.02);
         }
         h.life.fun(p);h.toast(p,"Fed the fish ✦ they love you");return true;
+    }
+    if(lamp(i)){
+        if(!h.builder(p)){h.toast(p,"Only a builder can change this light");return true;}
+        lightMenu(p,host,id,i);return true;
     }
     if(switchable(piece.tile)){
         if(!h.builder(p)){h.toast(p,"Only a builder can change this piece");return true;}
@@ -1168,6 +1283,7 @@ final class Nest {
     return false;
  }
 }
+
 
 
 

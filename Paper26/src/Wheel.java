@@ -34,7 +34,7 @@ final class Wheel {
     o.add(new Option("My Room","#"+h.commons.number(p)+" • decorate your loft","furn_6",RED_BED,()->h.home(p,p)));
     o.add(new Option("Arcade","Games, races & the Skywheel","furn_79",FIREWORK_ROCKET,()->open(p,arcade(p),"§d§lArcade",true),null,true,-1));
     o.add(new Option("Discoveries",Integer.bitCount(h.stat(p,"found"))+"/7 groves found","icon_51",FILLED_MAP,()->open(p,groves(p),"§a§lThe Island",true),null,true,-1));
-    o.add(new Option("Friends",h.group(p).size()+" in party • invites & homes","icon_40",NAME_TAG,()->open(p,friends(p),"§b§lFriends",true),null,true,-1));
+    o.add(new Option("Friends",h.group(p).size()+" in party • invites & homes","icon_40",NAME_TAG,()->openFriends(p),null,true,-1));
     o.add(new Option("Canopy Terrace","Balcony above the village","furn_11",AMETHYST_BLOCK,()->h.lookout(p)));
     o.add(new Option("Wardrobe","Outfits • "+h.stat(p,"acorns")+" Acorns","icon_0",LEATHER_CHESTPLATE,()->h.closet.open(p),null,true,-1));
     return o;
@@ -68,55 +68,102 @@ final class Wheel {
     }
     return o;
  }
+ void openFriends(Player p){
+    if(!h.commons.ready(p))return;
+    open(p,friends(p),"§b§lFriends",false);
+ }
+ void openPerson(Player p,Player a){
+    open(p,person(p,a),"§b§l"+a.getName(),true,()->openFriends(p));
+ }
  List<Option> friends(Player p){
     Hop.Run r=h.users.get(p);List<Option> o=new ArrayList<>();
+    o.add(new Option("My friends","Saved friends • online and offline",null,NAME_TAG,()->people(p,true,0),null,true,-1));
+    o.add(new Option("Find players","Meet animals online",null,PLAYER_HEAD,()->people(p,false,0),null,true,-1));
+    int invites=(r.invite!=null&&r.inviteUntil>h.t?1:0)+(r.partyInvite!=null&&r.partyUntil>h.t?1:0)+(h.festival.invites.containsKey(p)?1:0);
+    o.add(new Option("Invitations",invites==0?"No new invitations":"§a"+invites+" pending",null,WRITABLE_BOOK,()->invitations(p),null,true,-1));
+    o.add(new Option("Open houses","Visit public lofts","furn_6",CHERRY_DOOR,()->open(p,houses(p),"§d§lOpen houses",true,friendsBack(p)),null,true,-1));
+    if(r.leader!=null)o.add(new Option("Leave party","§c"+h.group(p).size()+" in your party",null,RED_DYE,()->{r.leader=null;h.arcade.cancel(p);h.toast(p,"Party left");}));
+    return o;
+ }
+ void invitations(Player p){
+    Hop.Run r=h.users.get(p);List<Option> o=new ArrayList<>();
     Player inviter=r.invite!=null&&r.inviteUntil>h.t?Bukkit.getPlayer(r.invite):null;
-    if(inviter!=null)o.add(new Option("Visit "+inviter.getName(),"§aThey invited you home","furn_6",OAK_DOOR,()->{
-        if(r.invite!=null&&r.inviteUntil>h.t){Player a=Bukkit.getPlayer(r.invite);if(a!=null)h.commons.pad(p,a,"");}r.invite=null;}));
+    if(inviter!=null)o.add(new Option("Visit "+inviter.getName(),"Accept their home invitation","furn_6",OAK_DOOR,()->{
+        if(inviter.getUniqueId().equals(r.invite)&&r.inviteUntil>h.t&&h.users.containsKey(inviter)&&h.stat(inviter,"roomLock")==0){r.invite=null;h.home(p,inviter);}
+        else h.toast(p,"Home invitation expired or room locked");}));
     Player party=r.partyInvite!=null&&r.partyUntil>h.t?Bukkit.getPlayer(r.partyInvite):null;
-    if(party!=null)o.add(new Option("Join "+party.getName(),"§aParty invitation","icon_40",LEAD,()->{
-        Player a=r.partyInvite==null?null:Bukkit.getPlayer(r.partyInvite);
-        if(a!=null&&h.users.containsKey(a)&&h.group(a).size()<8&&r.queued<0&&h.users.get(a).queued<0){
-            Hop.Run other=h.users.get(a);if(other.leader==null)other.leader=a.getUniqueId();r.leader=other.leader;h.toast(p,"Party joined");}
-        r.partyInvite=null;}));
+    if(party!=null)o.add(new Option("Join "+party.getName(),"Accept party invitation",null,LEAD,()->{
+        if(party.getUniqueId().equals(r.partyInvite)&&r.partyUntil>h.t&&h.users.containsKey(party)&&h.group(party).size()<8&&r.queued<0&&h.users.get(party).queued<0){
+            Hop.Run other=h.users.get(party);if(other.leader==null)other.leader=party.getUniqueId();r.leader=other.leader;r.partyInvite=null;h.toast(p,"Party joined");
+        }else h.toast(p,"Party invitation unavailable");}));
     var race=h.festival.invites.get(p);
     if(race!=null&&race.expiry()>h.t&&Bukkit.getPlayer(race.from())!=null){Player a=Bukkit.getPlayer(race.from());
-        o.add(new Option("Race "+a.getName(),"§6Lantern race invitation","furn_49",LANTERN,()->{
+        o.add(new Option("Race "+a.getName(),"Accept lantern race",null,LANTERN,()->{
             var inv=h.festival.invites.get(p);
             if(inv==null||!h.festival.invites.remove(p,inv)||inv.expiry()<=h.t||!h.festival.free(a)||!h.festival.free(p)){h.toast(p,"Invitation unavailable");return;}
             h.festival.begin(a,p);}));}
-    o.add(new Option("Open houses","Visit public lofts","furn_6",CHERRY_DOOR,()->open(p,houses(p),"§d§lOpen houses",true,friendsBack(p)),null,true,-1));
-    if(r.leader!=null)o.add(new Option("Leave party","§c"+h.group(p).size()+" in your party","icon_40",RED_DYE,()->{r.leader=null;h.arcade.cancel(p);}));
-    var players=h.users.keySet().stream().filter(a->a!=p&&h.chosen(a)).sorted(Comparator.comparingInt(a->-h.stat(p,"friend."+a.getUniqueId()))).limit(10-o.size()).toList();
-    for(Player a:players){
-        boolean fav=h.stat(p,"friend."+a.getUniqueId())==1;
-        o.add(new Option((fav?"★ ":"")+a.getName(),h.users.get(a).kind.toLowerCase(Locale.ROOT)+" • click for options",null,PLAYER_HEAD,()->open(p,person(p,a),"§b§l"+a.getName(),true,friendsBack(p)),
-            h.avatarStack(a,h.users.get(a),h.worn(a),"stand"),true,-1));
-    }
-    if(o.size()<3)o.add(new Option("Nobody else yet","Friends show up here when online",null,GRAY_DYE,()->{},null,true,-1));
-    return o;
+    if(o.isEmpty())o.add(new Option("No invitations","Check back when a friend invites you",null,GRAY_DYE,()->{},null,true,-1));
+    else o.add(new Option("Decline all","Clear pending invitations",null,BARRIER,()->{r.invite=null;r.partyInvite=null;h.festival.invites.remove(p);h.toast(p,"Invitations cleared");}));
+    open(p,o,"§b§lInvitations",true,friendsBack(p));
  }
- Runnable friendsBack(Player p){return ()->open(p,friends(p),"§b§lFriends",true);}
+ void people(Player p,boolean saved,int page){
+    List<UUID> ids=new ArrayList<>();
+    if(saved){
+        var section=h.getConfig().getConfigurationSection(h.k(p)+"friend");
+        if(section!=null)for(String key:section.getKeys(false))if(section.getInt(key)>0)try{ids.add(UUID.fromString(key));}catch(IllegalArgumentException ignored){}
+    }else for(Player a:h.users.keySet())if(a!=p&&h.chosen(a)&&h.stat(p,"friend."+a.getUniqueId())==0)ids.add(a.getUniqueId());
+    ids.sort(Comparator.comparing((UUID id)->Bukkit.getPlayer(id)==null).thenComparing(id->friendName(p,id),String.CASE_INSENSITIVE_ORDER));
+    int pages=Math.max(1,(ids.size()+5)/6),shown=Math.floorMod(page,pages);
+    List<Option> o=new ArrayList<>();
+    for(UUID id:ids.subList(Math.min(ids.size(),shown*6),Math.min(ids.size(),shown*6+6))){
+        String name=friendName(p,id);Player a=Bukkit.getPlayer(id);
+        boolean online=a!=null&&h.users.containsKey(a)&&h.chosen(a);
+        o.add(new Option(name,online?"§aOnline • "+h.users.get(a).kind.toLowerCase(Locale.ROOT):"§7Offline",null,PLAYER_HEAD,()->{
+            Player current=Bukkit.getPlayer(id);
+            Runnable back=()->people(p,saved,shown);
+            if(current!=null&&h.users.containsKey(current))open(p,person(p,current),"§b§l"+current.getName(),true,back);
+            else open(p,List.of(new Option("Remove friend","Remove "+name+" from your list",null,RED_DYE,()->{h.put(p,"friend."+id,0);h.toast(p,"Friend removed");back.run();})),"§7"+name+" • offline",true,back);
+        },online?h.avatarStack(a,h.users.get(a),h.worn(a),"stand"):null,true,-1));
+    }
+    if(pages>1)o.add(new Option("Next page",(shown+1)+" / "+pages,null,ARROW,()->people(p,saved,shown+1),null,true,-1));
+    if(o.isEmpty())o.add(new Option(saved?"No saved friends":"Nobody else yet",saved?"Use Find players to add someone":"Online animals appear here",null,GRAY_DYE,()->{},null,true,-1));
+    open(p,o,saved?"§b§lMy friends":"§b§lFind players",true,friendsBack(p));
+ }
+ String friendName(Player p,UUID id){
+    Player online=Bukkit.getPlayer(id);if(online!=null)return online.getName();
+    String name=h.getConfig().getString(h.k(p)+"friendName."+id);
+    if(name==null)name=Bukkit.getOfflinePlayer(id).getName();
+    return name==null?"Offline friend":name;
+ }
+ Runnable friendsBack(Player p){return ()->openFriends(p);}
  List<Option> person(Player p,Player a){
     Hop.Run r=h.users.get(p),o=h.users.get(a);List<Option> out=new ArrayList<>();
     if(o==null)return friends(p);
-    out.add(new Option("Invite home","Valid for 60 seconds","furn_6",OAK_DOOR,()->{
-        if(h.stat(p,"roomLock")!=0){h.toast(p,"Unlock your room first • /room");return;}
-        o.invite=p.getUniqueId();o.inviteUntil=h.t+1200;a.sendTitle("","§e"+p.getName()+" invited you home • Compass → Friends",5,60,10);h.toast(p,"Sent • valid for 60s");}));
-    out.add(new Option("Invite to party","Play games together","icon_40",LEAD,()->{
-        o.partyInvite=p.getUniqueId();o.partyUntil=h.t+1200;a.sendTitle("","§b"+p.getName()+" invited you to a party • Compass → Friends",5,60,10);h.toast(p,"Party invite sent");}));
+    boolean fav=h.stat(p,"friend."+a.getUniqueId())==1;
+    boolean canVisit=h.stat(a,"roomLock")==0&&(h.stat(a,"publicHome")==1||fav&&h.stat(a,"friend."+p.getUniqueId())==1||a.getUniqueId().equals(r.invite)&&r.inviteUntil>h.t);
+    out.add(new Option("Visit home",canVisit?"Visit their loft":"Public homes, mutual friends or invite","furn_6",CHERRY_DOOR,()->{
+        if(!h.users.containsKey(a)||!h.commons.ready(p)||h.stat(a,"roomLock")!=0||
+            !(h.stat(a,"publicHome")==1||h.stat(p,"friend."+a.getUniqueId())==1&&h.stat(a,"friend."+p.getUniqueId())==1||a.getUniqueId().equals(r.invite)&&r.inviteUntil>h.t)){
+            h.toast(p,"Ask them for a home invitation");return;
+        }
+        if(a.getUniqueId().equals(r.invite))r.invite=null;h.home(p,a);}));
+    out.add(new Option("Invite home","Invite for 60 seconds","furn_6",OAK_DOOR,()->{
+        if(!h.users.containsKey(a)||h.stat(p,"roomLock")!=0){h.toast(p,"Friend unavailable or your room is locked");return;}
+        o.invite=p.getUniqueId();o.inviteUntil=h.t+1200;a.sendTitle("","§e"+p.getName()+" invited you home • Friends → Invitations",5,60,10);h.toast(p,"Home invite sent");}));
+    out.add(new Option("Invite to party","Play arcade games together",null,LEAD,()->{
+        if(!h.users.containsKey(a)||o.match!=null){h.toast(p,"Friend unavailable");return;}
+        o.partyInvite=p.getUniqueId();o.partyUntil=h.t+1200;a.sendTitle("","§b"+p.getName()+" invited you to a party • Friends → Invitations",5,60,10);h.toast(p,"Party invite sent");}));
     out.add(new Option("Lantern race","Race through glowing rings","furn_49",LANTERN,()->{
         if(!h.festival.free(p)||!h.festival.free(a)){h.toast(p,"Both racers must be free outdoors");return;}
         var last=h.festival.invites.get(a);if(last!=null&&last.expiry()>h.t){h.toast(p,"They already have an invitation");return;}
-        h.festival.invites.put(a,new Festival.Invite(p.getUniqueId(),h.t+600));a.sendTitle("","§6"+p.getName()+" invites you to race! Compass → Friends",5,60,10);h.toast(p,"Race invitation sent");}));
-    out.add(new Option("Visit","Mutual favorites • outdoors","icon_51",ENDER_PEARL,()->{
-        if(!h.festival.free(p)||!h.festival.free(a)||h.stat(a,"friend."+p.getUniqueId())==0||h.stat(p,"friend."+a.getUniqueId())==0){h.toast(p,"Both players must be outdoors and favorite each other");return;}
-        Location l=a.getLocation();if(l.getBlock().isPassable())h.travel(p,l);}));
+        h.festival.invites.put(a,new Festival.Invite(p.getUniqueId(),h.t+600));a.sendTitle("","§6"+p.getName()+" invites you to race! Friends → Invitations",5,60,10);h.toast(p,"Race invitation sent");}));
     boolean builds=r.builders.contains(a.getUniqueId());
-    out.add(new Option(builds?"Stop building":"Let them build",builds?"§cThey can decorate your room":"This session only","furn_30",BRICKS,()->{
-        if(!r.builders.add(a.getUniqueId()))r.builders.remove(a.getUniqueId());if(p.getUniqueId().equals(o.home))h.bar(a);h.toast(p,"Home permissions updated");}));
-    String key="friend."+a.getUniqueId();boolean fav=h.stat(p,key)==1;
-    out.add(new Option(fav?"Unfavorite":"Favorite",fav?"§6★ Favorite":"Pin them to the top","icon_40",GOLD_NUGGET,()->{h.put(p,key,1-h.stat(p,key));open(p,person(p,a),"§b§l"+a.getName(),true,friendsBack(p));},null,true,-1));
+    out.add(new Option(builds?"Stop building":"Allow building",builds?"Revoke room editing":"This session only",null,BRICKS,()->{
+        if(!h.users.containsKey(a))return;if(!r.builders.add(a.getUniqueId()))r.builders.remove(a.getUniqueId());if(p.getUniqueId().equals(o.home))h.bar(a);h.toast(p,"Home permissions updated");}));
+    String key="friend."+a.getUniqueId();
+    out.add(new Option(fav?"Remove friend":"Add friend",fav?"Remove from your saved list":"Save this animal in your list",null,fav?RED_DYE:LIME_DYE,()->{
+        h.put(p,key,fav?0:1);if(!fav)h.put(p,"friendName."+a.getUniqueId(),a.getName());else{r.builders.remove(a.getUniqueId());if(p.getUniqueId().equals(o.home))h.bar(a);}
+        h.toast(p,fav?"Friend removed":"Friend added");openFriends(p);}));
     return out;
  }
  List<Option> houses(Player p){
@@ -131,7 +178,7 @@ final class Wheel {
                 if(h.stat(host,key)>0)return;h.put(host,key,1);h.put(host,"hearts",h.stat(host,"hearts")+1);host.sendTitle("","§d"+p.getName()+" loved your home!",5,50,10);h.toast(p,"Heart sent");}));}}
     for(Player a:h.users.keySet().stream().filter(a->a!=p&&h.chosen(a)&&h.stat(a,"publicHome")==1&&h.stat(a,"roomLock")==0).limit(8).toList())
         o.add(new Option(a.getName(),"§d"+h.stat(a,"hearts")+" ♥ • visit this loft","furn_6",CHERRY_DOOR,()->{
-            if(h.users.containsKey(a)&&h.stat(a,"publicHome")==1&&r.match==null&&r.ride<0)h.commons.pad(p,a,"");else h.toast(p,"Home unavailable");}));
+            if(h.users.containsKey(a)&&h.stat(a,"publicHome")==1&&r.match==null&&r.ride<0)h.home(p,a);else h.toast(p,"Home unavailable");}));
     if(o.size()<3)o.add(new Option("No open homes","Check back later",null,GRAY_DYE,()->{},null,true,-1));
     return o;
  }

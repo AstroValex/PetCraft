@@ -29,3 +29,4 @@ src/Giants.java
 src/LentouRoom.java
 src/BrawlArena.java
 src/Brawl.java
+src/IslandSwings.java

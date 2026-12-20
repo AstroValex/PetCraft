@@ -525,14 +525,14 @@ def tabletop(name, kind):
     return fb
 
 def light_piece(name, kind, c, metal_c, on):
-    fb = F(name); L = 14 if on else None
+    fb = F(name); L = 15 if on else None
     if kind == 'floor':
         fb.add('base', 0, 0, 0, .3, .05, .3, metal(metal_c)); fb.add('pole', 0, .05, 0, .05, .95, .05, metal(metal_c))
-        fb.add('shade', 0, .9, 0, .42, .3, .42, lampshade(c, on), light=L); fb.add('glow', 0, .92, 0, .14, .14, .14, bulb('#fff4c2', on), light=L, shade=False)
+        fb.add('shade', 0, .9, 0, .42, .3, .42, lampshade(c, on), light=L); fb.add('glow', 0, .92, 0, .14, .14, .14, bulb(c, on), light=L, shade=False)
     elif kind == 'table':
         fb.add('base', 0, 0, 0, .22, .04, .22, metal(metal_c)); fb.add('body', 0, .04, 0, .2, .28, .2, ceramic('#f4f0fa'))
         fb.add('pearl', 0, .32, 0, .14, .14, .14, ceramic('#ffffff')); fb.add('shade', 0, .34, 0, .38, .26, .38, {'*': lampshade(c, on), 'down': None}, light=L)
-        fb.add('glowb', 0, .36, 0, .1, .1, .1, bulb('#fff4c2', on), light=L, shade=False)
+        fb.add('glowb', 0, .36, 0, .1, .1, .1, bulb(c, on), light=L, shade=False)
     elif kind == 'sun':
         fb.add('base', 0, 0, 0, .34, .05, .34, metal(metal_c)); fb.add('pole', 0, .05, 0, .05, .6, .05, metal(metal_c))
         fb.add('orb', 0, .62, 0, .3, .3, .3, bulb(c, on), light=L, shade=False)
@@ -548,7 +548,7 @@ def light_piece(name, kind, c, metal_c, on):
         fb.add('cap2', 0, .6, 0, .3, .08, .3, bulb(c, on), light=L, shade=not on)
     elif kind == 'pendant':
         fb.add('cord', 0, .6, 0, .02, .9, .02, solid(BLACK)); fb.add('shade', 0, .42, 0, .36, .2, .36, lampshade(c, on), light=L)
-        fb.add('bulb', 0, .36, 0, .12, .1, .12, bulb('#fff4c2', on), light=L, shade=False); fb.add('ceilcap', 0, 1.46, 0, .14, .04, .14, metal(metal_c))
+        fb.add('bulb', 0, .36, 0, .12, .1, .12, bulb(c, on), light=L, shade=False); fb.add('ceilcap', 0, 1.46, 0, .14, .04, .14, metal(metal_c))
     elif kind == 'hearth':
         fb.add('base', 0, 0, -.1, .96, .14, .7, tile('#9a8f86', '#8a7f76')); fb.add('back', 0, .14, -.38, .96, .8, .2, tile('#b25d43', '#9c4f38', 3))
         for sx in (-1, 1): fb.add(f'side{sx}', sx * .42, .14, -.12, .12, .62, .4, tile('#b25d43', '#9c4f38', 3))
@@ -557,19 +557,54 @@ def light_piece(name, kind, c, metal_c, on):
         fb.add('fire2', 0, .2, -.12, 0, .3, .3, {'east': flame_sprite(on), 'west': flame_sprite(on)}, light=L, shade=False)
     elif kind == 'sconce':
         fb.add('plate', 0, .28, .02, .16, .34, .04, metal(metal_c)); fb.add('arm', 0, .42, .1, .04, .04, .16, metal(metal_c))
-        fb.add('cup', 0, .4, .2, .1, .06, .1, metal(metal_c)); fb.add('bulb', 0, .46, .2, .08, .1, .08, bulb('#fff4c2', on), light=L, shade=False)
+        fb.add('cup', 0, .4, .2, .1, .06, .1, metal(metal_c)); fb.add('bulb', 0, .46, .2, .08, .1, .08, bulb(c, on), light=L, shade=False)
         fb.add('shade', 0, .44, .2, .22, .18, .22, {'*': lampshade(c, on), 'up': None, 'down': None}, light=L)
         fb.add('shade2', 0, .62, .2, .16, .04, .16, {'*': lampshade(c, on), 'down': None}, light=L)
     elif kind == 'candles':
         fb.add('tray', 0, 0, 0, .5, .04, .36, metal(metal_c))
         for i, (x, z, h) in enumerate(((-.13, -.05, .22), (0, .07, .3), (.13, -.04, .16))):
-            fb.add(f'c{i}', x, .04, z, .1, h, .1, ceramic(c)); fb.add(f'fl{i}', x, .04 + h, z, .04, .07, .04, bulb('#ffd27a', on), light=L, shade=False)
+            fb.add(f'c{i}', x, .04, z, .1, h, .1, ceramic(c)); fb.add(f'fl{i}', x, .04 + h, z, .04, .07, .04, bulb(c, on), light=L, shade=False)
     elif kind == 'orbit':
         fb.add('base', 0, 0, 0, .48, .07, .36, plank(DARK))
         for sx in (-1, 1): fb.add(f'rod{sx}', sx * .18, .07, 0, .025, .48, .025, metal(GOLD))
-        fb.add('ring', 0, .54, 0, .42, .03, .04, metal(GOLD)); fb.add('orb', 0, .19, 0, .2, .2, .2, bulb('#d8f3ff', on), light=L, shade=False)
+        fb.add('ring', 0, .54, 0, .42, .03, .04, metal(GOLD)); fb.add('orb', 0, .19, 0, .2, .2, .2, bulb(c, on), light=L, shade=False)
         fb.add('moon', .12, .36, 0, .07, .07, .07, ceramic('#e8e8e8'))
     return fb
+def firepit(name, cool, on):
+    fb=F(name); stone='#425765' if cool else '#6b5549'; trim='#8bb9c9' if cool else '#c9a07a'
+    fb.add('foundation',0,0,0,1.28,.16,1.28,tile(stone,shade(stone,-.12)))
+    fb.add('floor',0,.16,0,1.18,.12,1.18,tile('#36323c','#28252e'))
+    for k in range(8):
+        a=k*math.tau/8;x,z=.70*math.cos(a),.70*math.sin(a)
+        fb.add(f'rim{k}',x,.15,z,.58,.32,.36, tile(stone,shade(stone,.12)),rot=('y',-k*45))
+        fb.add(f'cap{k}',x,.47,z,.60,.09,.40,metal(trim),rot=('y',-k*45))
+    for j,angle in enumerate((45,-45)):
+        fb.add(f'log{j}',0,.29,0,.86,.13,.16,wood('#59402b'),rot=('y',angle))
+    hue='#91e8ff' if cool else '#ff9a3d'
+    for k in range(5):
+        a=k*math.tau/5;px,pz=.26*math.cos(a),.26*math.sin(a)
+        fb.add(f'ember{k}',px,.29,pz,.14,.06,.14,bulb(hue,on),light=15 if on else None,shade=False)
+    # Particle flames are animated in the game; a small emissive core persists between particles.
+    if on:
+        fb.add('core',0,.38,0,.22,.20,.22,glow(hue),light=15,shade=False)
+    return fb
+
+def garden_lamp(name, c, blossom, on):
+    fb=F(name); metalc='#785b36' if not blossom else '#846087'
+    fb.add('foot',0,0,0,.44,.10,.44,tile('#6d7269','#9aa38d'))
+    fb.add('stem',0,.10,0,.10,1.05,.10,metal(metalc))
+    fb.add('collar',0,1.02,0,.30,.08,.30,metal(metalc))
+    fb.add('base',0,1.10,0,.38,.08,.38,metal(metalc))
+    fb.add('bulb',0,1.18,0,.23,.32,.23,bulb(c,on),light=15 if on else None,shade=False)
+    for x in (-1,1):
+        for z in (-1,1):
+            fb.add(f'frame{x}{z}',x*.17,1.18,z*.17,.036,.32,.036,metal(metalc))
+            if blossom:
+                fb.add(f'petal{x}{z}',x*.22,1.30,z*.16,.18,.12,.13,ceramic(c),rot=('y',45*x*z))
+    fb.add('cap',0,1.50,0,.43,.08,.43,metal(metalc))
+    fb.add('finial',0,1.58,0,.13,.10,.13,metal(metalc))
+    return fb
+
 def flame_sprite(on):
     def fn(d, W, H, ff):
         if not on:
@@ -588,8 +623,9 @@ def planter(name, pot_c, plant_c, flower=None, kind='bush', stage=2, h=1.12):
             hh = (.18 + .3 * grow) if kind == 'patch' else (.2 + .45 * grow)
             fb.add(f'sprout{i}', x, .26, z, .22, hh, 0, {'south': leaves(plant_c, None, .7), 'north': leaves(plant_c, None, .7)})
             fb.add(f'sproutb{i}', x, .26, z, 0, hh, .22, {'east': leaves(plant_c, None, .7), 'west': leaves(plant_c, None, .7)})
-            if stage == 2 and flower:
-                fb.add(f'fruit{i}', x, .26 + hh * .3, z + .02, .1, .1, .1, ceramic(flower))
+            if stage == 2:
+                ripe=flower or '#ffdf85'
+                fb.add(f'fruit{i}', x, .26 + hh * .6, z + .02, .095, .12, .095, glow(ripe),light=10,shade=False)
     else:
         fb.add('pot', 0, 0, 0, .44, .36, .44, ceramic(pot_c, band=shade(pot_c, -.2))); fb.add('soil', 0, .34, 0, .38, .02, .38, soil)
         if kind == 'tree':
@@ -609,7 +645,7 @@ def planter(name, pot_c, plant_c, flower=None, kind='bush', stage=2, h=1.12):
                 if stage==2 and j%2==0:
                     # Warm fairy buds, hanging from the lower greenery.
                     fb.add(f'budstem{j}',px,cy+by*cr-.085,pz,.025,.092,.025,solid('#846847'))
-                    fb.add(f'bud{j}',px,cy+by*cr-.13,pz,.07,.075,.07,glow('#ffe0a0' if not flower else flower),shade=False,light=10)
+                    fb.add(f'bud{j}',px,cy+by*cr-.13,pz,.07,.075,.07,glow('#ffe0a0' if not flower else flower),shade=False,light=15)
         elif kind == 'fern':
             def frond(f):
                 for y in range(f.h):
@@ -716,6 +752,8 @@ def plush_eye():
 def catalog(state='on'):
     on = state != 'off'
     st = {'0': 0, '1': 1, '2': 2}.get(state, 2)
+    tint={'2':'#ffd18a','3':'#8aeaff','4':'#ffa4ce','5':'#cbb1ff','6':'#a3f7a4'}.get(state)
+    def hue(default): return tint or default
     C = {}
     C[0] = seat('furn_0', 'armchair', CHERRY, ROSE, accent=CREAM, wide=1)
     C[0] = sofa('furn_0', ROSE, CHERRY, CREAM, width=.96)
@@ -723,10 +761,10 @@ def catalog(state='on'):
     C[2] = rug('furn_2', 'waves', '#2f7fc1', '#8fd3ff', '#1f4f80')
     C[3] = planter('furn_3', '#c96a4a', '#6fbf4a', '#ff8fb5', 'bush', st)
     C[4] = tea_table('furn_4')
-    C[5] = light_piece('furn_5', 'lantern', '#c6ff6a', BRASS, on)
+    C[5] = light_piece('furn_5', 'lantern', hue('#c6ff6a'), BRASS, on)
     C[6] = bed('furn_6', BIRCH, WHITE, '#bfe6ff')
     C[7] = aquarium('furn_7', on)
-    C[8] = light_piece('furn_8', 'mushroom', '#b78cff', IRON, on)
+    C[8] = light_piece('furn_8', 'mushroom', hue('#b78cff'), IRON, on)
     C[9] = piano('furn_9')
     C[10] = counter('furn_10', HONEY, CREAM, 'honey')
     C[11] = pavilion('furn_11')
@@ -748,7 +786,7 @@ def catalog(state='on'):
     C[40] = cabinet('furn_40', WALNUT, 'bookcase', 1.76); C[41] = cabinet('furn_41', BIRCH, 'drawer'); C[42] = cabinet('furn_42', DARK, 'map'); C[43] = cabinet('furn_43', OAK, 'art')
     lights = [('hearth', '#ff7a1a', BRASS), ('lantern', '#ffd27a', COPPER), ('table', '#fff4e6', GOLD), ('mushroom', '#ff7a8a', IRON),
               ('sun', HONEY, BRASS), ('lantern', '#ffb36b', COPPER), ('floor', CREAM, BRASS), ('lantern', '#ff9b42', DARK)]
-    for i, (k, c, mc) in enumerate(lights): C[44 + i] = light_piece(f'furn_{44 + i}', k, c, mc, on)
+    for i, (k, c, mc) in enumerate(lights): C[44 + i] = light_piece(f'furn_{44 + i}', k, hue(c), mc, on)
     plants = [('patch', OAK, '#5aa83e', '#ff8c2a'), ('patch', SPRUCE, '#3f8f3a', '#d9364a'), ('wheat', BIRCH, '#d9c06a', None),
               ('bush', '#c96a4a', '#5aa83e', '#ff8fd0'), ('bush', '#e7d7c1', '#4f9a3a', '#ffe27a'), ('tree', '#c96a4a', '#ffb3cf', '#ffffff'),
               ('fern', '#d9b47a', '#3f9a3a', None), ('tree', '#7a5a3a', '#4c8f3a', None)]
@@ -772,16 +810,18 @@ def catalog(state='on'):
     for i, (c, e) in enumerate(plush_list): C[97 + i] = plush(f'furn_{97 + i}', c, e)
     for i, fn in enumerate((toy_train, toy_boat, toy_duck, toy_rocket, toy_xylo, toy_castle, snow_globe)): C[104 + i] = fn(f'furn_{104 + i}')
     C[111] = rug('furn_111', 'petal', '#ffe0ea', '#e2405e', '#b8285b'); C[112] = rug('furn_112', 'moss', '#5f8f4a', '#7cb35a', '#3f6b2f'); C[113] = rug('furn_113', 'checker', '#cfe8ff', '#ffffff', '#7fb2dd')
-    C[114] = cocoa('furn_114'); C[115] = cake('furn_115'); C[116] = bedtime('furn_116'); C[117] = planter('furn_117', '#c96a4a', '#ffb3cf', '#ffffff', 'tree', 2)
-    C[118] = light_piece('furn_118', 'orbit', '#d8f3ff', GOLD, on)
-    for i, (c, mc) in enumerate((('#ffb36b', COPPER), ('#8ff0ff', '#3a8a9a'), ('#e6d8ff', '#3a3550'))): C[119 + i] = light_piece(f'furn_{119 + i}', 'sconce', c, mc, on)
+    C[114] = cocoa('furn_114'); C[115] = cake('furn_115'); C[116] = bedtime('furn_116'); C[117] = planter('furn_117', '#c96a4a', '#ffb3cf', '#ffffff', 'tree', st)
+    C[118] = light_piece('furn_118', 'orbit', hue('#d8f3ff'), GOLD, on)
+    for i, (c, mc) in enumerate((('#ffb36b', COPPER), ('#8ff0ff', '#3a8a9a'), ('#e6d8ff', '#3a3550'))): C[119 + i] = light_piece(f'furn_{119 + i}', 'sconce', hue(c), mc, on)
     for i, k in enumerate(('lagoon', 'alpine', 'dawn')): C[122 + i] = frame_art(f'furn_{122 + i}', k, DARK if i else WALNUT, size=(2.94, 1.93))
-    for i, c in enumerate((CREAM, '#e2405e', '#9fe0ff')): C[125 + i] = light_piece(f'furn_{125 + i}', 'candles', c, GOLD, on)
+    for i, c in enumerate((CREAM, '#e2405e', '#9fe0ff')): C[125 + i] = light_piece(f'furn_{125 + i}', 'candles', hue(c), GOLD, on)
     C[128] = rug('furn_128','moon','#222c55','#ffdc8c','#6b579a')
     C[129] = rug('furn_129','butterfly','#e4c1ed','#bf5d9f','#744979')
     C[130] = rug('furn_130','fern','#234f48','#9dcf8f','#d1af75',wide=False)
     C[131] = rug('furn_131','dream','#5c3e86','#65b8bf','#e8c5e5')
     for i,k in enumerate(('tea','mushroom','terrarium','orrery')): C[132+i]=tabletop(f'furn_{132+i}',k)
+    C[136]=firepit('furn_136',False,on); C[137]=firepit('furn_137',True,on)
+    C[138]=garden_lamp('furn_138',hue('#ffd18a'),False,on); C[139]=garden_lamp('furn_139',hue('#ffa4ce'),True,on)
     return C
 
 # ------------------------------------------------------------------ one-off pieces
@@ -1052,8 +1092,9 @@ def bedtime(name):
 # ------------------------------------------------------------------ build
 WIDE = {7, 84, 87, 88, 89}
 RUGS = {2, 60, 61, 62, 63, 64, 65, 66, 67, 85, 86, 111, 112, 113, 128, 129, 130, 131}
-SWITCHABLE = {5, 8, 89, 90, 91, 118, 119, 120, 121, 125, 126, 127} | set(range(44, 52))
-PLANTS = {3} | set(range(52, 60))
+SWITCHABLE = {5, 8, 89, 90, 91, 118, 119, 120, 121, 125, 126, 127,136,137,138,139} | set(range(44, 52))
+PLANTS = {3,117} | set(range(52, 60))
+TINTED_LIGHTS = {5,8,118,119,120,121,125,126,127,138,139} | set(range(45,52))
 
 TV_CHANNELS={0:'tv',2:'tv_aquarium',3:'tv_cosmos',4:'tv_dream',5:'tv_fire',6:'tv_rain'}
 def tv_short(kind, W, H, t):
@@ -1150,10 +1191,11 @@ def tv_texture(out: Path, frames=96, w=64, h=27):
 def build(out: Path):
     tv_texture(out)
     defs = {}
-    for state in ('on', 'off', '0', '1'):
+    for state in ('on', 'off', '0', '1','2','3','4','5','6'):
         for i, fb in catalog(state).items():
             if state in ('off',) and i not in SWITCHABLE: continue
             if state in ('0', '1') and i not in PLANTS: continue
+            if state in ('2','3','4','5','6') and i not in TINTED_LIGHTS: continue
             defs.setdefault(i, {})[state] = fb
     for channel in TV_CHANNELS:
         if channel: defs[89][str(channel)]=television(f'furn_89_{channel}',True)
@@ -1209,6 +1251,21 @@ def build(out: Path):
         m = fish_model(f'furn_fish_{k}', c, st_).model(); m.name = f'furn_fish_{k}'; ms.append(m)
     export(ms, 'furn_fish', out)
     write_item(out, 'furn_fish', select(0, [(str(k), m_ref(f'furn_fish_{k}')) for k in range(8)], m_ref('furn_fish_0')))
+    # Private floor light washes: soft colored translucent discs, not claimed as RGB block light.
+    washes=[]
+    for k,c in enumerate(('#ffd18a','#8aeaff','#ffa4ce','#cbb1ff','#a3f7a4','#ff9a4c')):
+        def wash(f, c=c):
+            for y in range(f.h):
+                for x in range(f.w):
+                    r=math.hypot((x+.5)/f.w*2-1,(y+.5)/f.h*2-1)
+                    alpha=round(90*max(0,1-r)**1.25)
+                    f.set(x,y,c,alpha)
+        fb=F(f'room_glow_{k}');fb.add('wash',0,0,0,1,0,1,{'up':wash},light=15,shade=False)
+        washes.append(fb.model())
+    export(washes,'room_glows',out)
+    for k in range(len(washes)): write_item(out,f'room_glow_{k}',m_ref(f'room_glow_{k}'))
+
+
 
 
 

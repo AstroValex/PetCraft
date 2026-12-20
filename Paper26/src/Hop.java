@@ -98,6 +98,7 @@ public class Hop extends JavaPlugin implements Listener {
  RootWatch watch=new RootWatch(this);
  Adventure adventure=new Adventure(this);
  Village village=new Village(this);
+ IslandSwings swings=new IslandSwings(this);
  Nest nest=new Nest(this);
  Life life=new Life(this);
  Festival festival=new Festival(this);
@@ -627,7 +628,7 @@ public class Hop extends JavaPlugin implements Listener {
     BROWN_WOOL,WHITE_TERRACOTTA,ORANGE_TERRACOTTA,PINK_CONCRETE,LIGHT_BLUE_WOOL,LIME_CONCRETE,YELLOW_CONCRETE,
     POWERED_RAIL,OAK_FENCE,YELLOW_TERRACOTTA,RED_CONCRETE,PURPLE_CONCRETE,SANDSTONE,SNOW_BLOCK,
     MAGENTA_CARPET,LIME_CARPET,LIGHT_BLUE_CARPET,BROWN_TERRACOTTA,CAKE,LECTERN,CHERRY_LOG,END_ROD,
-    LANTERN,SOUL_LANTERN,AMETHYST_CLUSTER,CYAN_CONCRETE,BLUE_CONCRETE,BLACK_TERRACOTTA,CANDLE,RED_CANDLE,CYAN_CANDLE,BLUE_GLAZED_TERRACOTTA,BLACK_GLAZED_TERRACOTTA,BROWN_CARPET,LIGHT_GRAY_CARPET,DECORATED_POT,REDSTONE_TORCH,GLASS_PANE,CHISELED_QUARTZ_BLOCK};
+    LANTERN,SOUL_LANTERN,AMETHYST_CLUSTER,CYAN_CONCRETE,BLUE_CONCRETE,BLACK_TERRACOTTA,CANDLE,RED_CANDLE,CYAN_CANDLE,BLUE_GLAZED_TERRACOTTA,BLACK_GLAZED_TERRACOTTA,BROWN_CARPET,LIGHT_GRAY_CARPET,DECORATED_POT,REDSTONE_TORCH,GLASS_PANE,CHISELED_QUARTZ_BLOCK,CAMPFIRE,SOUL_CAMPFIRE,WAXED_COPPER_BULB,GLOW_LICHEN};
  static final String[] furniture={"Rose loveseat","Reading nook","Ocean rug","Tiny garden","Tea table","Firefly lamp",
     "Cloud bed","Moon aquarium","Geode lamp","Berry piano","Honey cabinet","Star pavilion",
     "Oak stool","Fireside chair","Birch ottoman","Club chair","Sunset stool","Canopy rocker","Velvet corner","Lagoon throne",
@@ -644,8 +645,8 @@ public class Hop extends JavaPlugin implements Listener {
     "Cocoa bear","Marshmallow bun","Ember fox","Peach pig","Pocket Lumi","Pond frog","Bumble buddy",
     "Whistle train","Regatta boat","Rubber duck","Rocket ship","Xylophone","Pocket castle","Snow globe",
     "Rose lattice","Fern path","Glacier peaks","Cocoa for two","Berry cake","Bedtime stories","Sakura bonsai","Orbit lamp",
-    "Amber wall lamp","Tide sconce","Starlit sconce","Balloon festival","Alpine mural","Dawn mural","Ivory votive","Rose trio","Glacier trio","Moon garden rug","Butterfly silk rug","Forest runner","Dreamscape rug","Tea and sweets","Mushroom nightlight","Crystal terrarium","Star orrery"};
- static final int[] required={1,1,1,1,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,1,1,1,1,1,1,1,1,1,2,3,4,5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,3,1,1,1,2,1,2,3,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2},cost={0,0,0,0,0,0,0,25,0,55,0,90,0,15,0,30,0,55,0,85,0,15,0,30,0,55,0,85,0,15,0,30,0,55,0,85,0,15,0,30,0,55,0,85,0,15,0,30,0,55,0,85,0,15,0,30,0,55,0,85,0,15,0,30,0,55,0,85,0,0,0,0,0,0,0,0,0,15,0,0,25,0,45,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,10,20,10,15,0,0,0,10,0,15,20,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,0,10,10};
+    "Amber wall lamp","Tide sconce","Starlit sconce","Balloon festival","Alpine mural","Dawn mural","Ivory votive","Rose trio","Glacier trio","Moon garden rug","Butterfly silk rug","Forest runner","Dreamscape rug","Tea and sweets","Mushroom nightlight","Crystal terrarium","Star orrery","Emberstone firepit","Moonfire bowl","Garden lantern post","Fairy blossom lantern"};
+ static final int[] required={1,1,1,1,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,2,3,4,5,6,8,1,1,1,1,1,1,1,1,1,1,1,2,3,4,5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,3,1,1,1,2,1,2,3,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,1,1,1,1},cost={0,0,0,0,0,0,0,25,0,55,0,90,0,15,0,30,0,55,0,85,0,15,0,30,0,55,0,85,0,15,0,30,0,55,0,85,0,15,0,30,0,55,0,85,0,15,0,30,0,55,0,85,0,15,0,30,0,55,0,85,0,15,0,30,0,55,0,85,0,0,0,0,0,0,0,0,0,15,0,0,25,0,45,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,10,20,10,15,0,0,0,10,0,15,20,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,0,10,10,0,0,0,0};
  boolean freePiece(Player p,int i){return users.get(p).dev>0|| (i<12?(stat(p,"furnish")&(1<<i))!=0:stat(p,"pieces."+i)>0)||nest.available(p,i)&&cost[i]==0&&Plaza.level(stat(p,"xp"))>=required[i];}
  String caption(Player p,int i){
     if(freePiece(p,i))return "§a"+furniture[i];
@@ -658,10 +659,25 @@ public class Hop extends JavaPlugin implements Listener {
     String state="on";
     if(a.stage>=0){
         if(i==89)state=Nest.tvState(a.stage);
+        else if(Nest.lamp(i))state=Nest.lightState(i,a.stage);
         else if(Nest.switchable(m))state=a.stage==1?"off":"on";
         else if(Nest.plant(m))state=a.stage>=2?"on":String.valueOf(a.stage);
     }
-    a.item(l,"furn_"+i,state,Nest.rug(i)?4:1,0);
+    ItemDisplay piece=a.item(l,"furn_"+i,state,Nest.rug(i)?4:1,0);
+    if(Nest.lamp(i)&&a.stage!=1){
+        piece.setBrightness(new Display.Brightness(15,12));
+        Run viewer=a.only==null?null:users.get(a.only);
+        if(a.stage>=0&&viewer!=null&&viewer.flat){
+            int u=Math.clamp(Wilds.rx(-viewer.side&3,l.getBlockX(),l.getBlockZ()),-6,6);
+            int v=Math.clamp(Wilds.rz(-viewer.side&3,l.getBlockX(),l.getBlockZ()),26,38);
+            Location floor=at(Wilds.rx(viewer.side,u,v),66.035,Wilds.rz(viewer.side,u,v));
+            ItemDisplay wash=a.item(floor,"room_glow_"+Nest.lightWash(i,a.stage),"on",2.8,0);
+            wash.setBrightness(new Display.Brightness(15,15));
+        }
+    }
+    if(Nest.plant(m)&&a.stage==2){
+        piece.setGlowing(true);piece.setGlowColorOverride(Color.fromRGB(0xffda83));
+    }
     if(i==7||i==80){
         a.swim=a.parts.size();
         for(int k=0;k<Nest.SCHOOL.length;k++){
@@ -910,10 +926,14 @@ public class Hop extends JavaPlugin implements Listener {
             if(start==0&&builder(p)){nest.remember(host,r,hitId);put(host,"water."+hitId,nowSeconds());if(life.event()==5)life.reward(p);toast(p,"Watered • first leaves in 5 minutes • blossoms in 10");}
             else if(start==0)toast(p,"This garden needs water from a builder");
             else if(selected.stage==2&&builder(p)){
-                nest.remember(host,r,hitId);put(host,"water."+hitId,null);
+                r.undo=null;put(host,"revision",stat(host,"revision")+1);put(host,"water."+hitId,null);
                 int day=adventure.day(),count=stat(host,"cropDay")==day?stat(host,"harvests"):0;
-                if(count<5){put(host,"cropDay",day);put(host,"harvests",count+1);earn(host,4);}
-                life.fun(p);refreshFlat(r);toast(p,"Harvested • water again to regrow");
+                int xp=Nest.treePlant(Nest.index(selected.tile))?12:8,acorns=count<5?4:0;
+                if(acorns>0){put(host,"cropDay",day);put(host,"harvests",count+1);put(p,"acorns",stat(p,"acorns")+acorns);}
+                plaza.xp(p,xp);life.fun(p);refreshFlat(r);
+                p.playSound(l,Sound.ENTITY_EXPERIENCE_ORB_PICKUP,.8f,1.45f);
+                p.spawnParticle(Particle.HAPPY_VILLAGER,l.clone().add(0,.7,0),20,.4,.35,.4,.02);
+                toast(p,(Nest.treePlant(Nest.index(selected.tile))?"Tree harvested":"Crop harvested")+" • +"+xp+" XP"+(acorns>0?" • +"+acorns+" Acorns":"")+" • water to regrow");
             }
             else if(selected.stage==2)toast(p,"Ready for the gardener!");
             else toast(p,"Growing • "+Math.max(0,start+600-nowSeconds())+" seconds to bloom");
@@ -1181,17 +1201,8 @@ public class Hop extends JavaPlugin implements Listener {
     button(p,8,WRITABLE_BOOK,"§6Riddles • "+solved+"/"+total+" libraries today",()->expedition(p),
         stat(p,"day.3")==adventure.day()||stat(p,"story.3")>0?"§aCaptain’s cipher solved":"§fCaptain’s cipher • Crystal Depths","§7Open field notes to track an unread library");
  }
- void destinations(Player p){
-    begin(p,"Travel");
-    button(p,10,OAK_DOOR,"§6Rooms • #"+commons.number(p),()->commons.pad(p,p,""));
-    button(p,6,AMETHYST_BLOCK,"§dCanopy Terrace",()->lookout(p),"§fShared balcony above the village");
-    button(p,12,MAP,"§aDiscoveries • "+Integer.bitCount(stat(p,"found"))+"/7",()->map(p));
-    button(p,14,FIREWORK_ROCKET,"§dArcade",()->games(p));
-
-    button(p,20,CHERRY_SAPLING,"§aGreat Tree • front steps",()->{lobby(p);travel(p,at(0,0,21));});
-    button(p,22,NAME_TAG,"§bFriends & invitations",()->social(p));
-    open(p);
- }
+ // All navigation uses the compass wheel; no legacy Travel inventory.
+ void destinations(Player p){p.closeInventory();wheel.open(p,wheel.main(p),"§6§lWhere to?",false);}
  void games(Player p){
     begin(p,"Arcade");festival.practiceButton(p);button(p,18,ARROW,"§fTravel",()->destinations(p));
     for(int i=0;i<Arcade.names.length;i++){
@@ -1225,53 +1236,9 @@ public class Hop extends JavaPlugin implements Listener {
     UUID key=users.get(p).leader;if(key==null)return List.of(p);
     return users.keySet().stream().filter(a->key.equals(users.get(a).leader)).toList();
  }
- void social(Player p){social(p,0);}
- void social(Player p,int page){
-    Run r=users.get(p);begin(p,"Friends • "+group(p).size()+" in party");button(p,18,ARROW,"§fTravel",()->destinations(p));
-    button(p,22,OAK_DOOR,"§dOpen houses",()->life.houses(p,0));
-    UUID invitedBy=r.invite,partyBy=r.partyInvite;
-    if(invitedBy!=null&&r.inviteUntil>t&&Bukkit.getPlayer(invitedBy)!=null)button(p,2,OAK_DOOR,"§aVisit "+Bukkit.getPlayer(invitedBy).getName(),()->{
-        if(!invitedBy.equals(r.invite))return;
-        if(r.inviteUntil>t&&r.invite!=null)commons.pad(p,Bukkit.getPlayer(r.invite),"");r.invite=null;
-    });
-    if(partyBy!=null&&r.partyUntil>t&&Bukkit.getPlayer(partyBy)!=null)button(p,6,LEAD,"§aJoin "+Bukkit.getPlayer(partyBy).getName()+"'s party",()->{
-        if(!partyBy.equals(r.partyInvite))return;
-        if(r.partyInvite==null||r.partyUntil<=t)return;
-        Player a=Bukkit.getPlayer(r.partyInvite);
-        if(a!=null&&users.containsKey(a)&&group(a).size()<8&&r.queued<0&&users.get(a).queued<0){
-            Run other=users.get(a);if(other.leader==null)other.leader=a.getUniqueId();
-            r.leader=other.leader;toast(p,"Party joined");
-        }r.partyInvite=null;
-    });
-    if(r.leader!=null)button(p,26,RED_DYE,"§cLeave party",()->{r.leader=null;arcade.cancel(p);});
-    festival.acceptButton(p);
-    var players=users.keySet().stream().filter(a->a!=p&&chosen(a)).sorted(Comparator.comparingInt(a->-stat(p,"friend."+a.getUniqueId()))).toList();
-    if(page>0)button(p,19,ARROW,"§fPrevious",()->social(p,page-1));
-    if(players.size()>9*(page+1))button(p,24,ARROW,"§fNext",()->social(p,page+1));
-    int slot=9;
-    for(Player a:players.stream().skip(page*9L).limit(9).toList()){
-        boolean friend=stat(p,"friend."+a.getUniqueId())==1;
-        button(p,slot++,NAME_TAG,(friend?"§6★ ":"§f")+a.getName(),()->person(p,a));
-    }open(p);
- }
+ void social(Player p){if(commons.ready(p)){p.closeInventory();wheel.openFriends(p);}}
  void person(Player p,Player a){
-    if(!users.containsKey(a))return;
-    Run r=users.get(p),o=users.get(a);begin(p,a.getName()+" • "+o.kind);button(p,18,ARROW,"§fFriends",()->social(p));festival.person(p,a);
-    button(p,10,OAK_DOOR,"§6Invite to my home",()->{
-        if(stat(p,"roomLock")!=0){toast(p,"Unlock your room first • /room");return;}
-        o.invite=p.getUniqueId();o.inviteUntil=t+1200;
-        a.sendMessage("§e"+p.getName()+" invited you home • Compass → Friends");toast(p,"Sent • valid for 60s");
-    });
-    button(p,12,LEAD,"§aInvite to party",()->{
-        o.partyInvite=p.getUniqueId();o.partyUntil=t+1200;
-        a.sendMessage("§b"+p.getName()+" invited you to a party • Compass → Friends");
-    });
-    button(p,14,BRICKS,r.builders.contains(a.getUniqueId())?"§cRevoke building":"§eAllow building this session",()->{
-        if(!r.builders.add(a.getUniqueId()))r.builders.remove(a.getUniqueId());
-        if(p.getUniqueId().equals(o.home))bar(a);toast(p,"Home permissions updated");
-    });
-    String key="friend."+a.getUniqueId();
-    button(p,16,GOLD_NUGGET,"§6Toggle favorite",()->put(p,key,1-stat(p,key)));open(p);
+    if(commons.ready(p)&&users.containsKey(a)&&a!=p){p.closeInventory();wheel.openPerson(p,a);}
  }
  final String[] catches={"Brook trout","Moon carp","Honey perch","Glassfin","Blue koi","Sun bass","Orchid ray","Pearl minnow"};
  void catchBook(Player p){
@@ -1781,7 +1748,7 @@ public class Hop extends JavaPlugin implements Listener {
         e.setCancelled(true);Run r=users.get(e.getPlayer());
         if(r!=null&&r.lumi==e.getRightClicked())life.menu(e.getPlayer());return;
     }
-    if(e.getHand()==EquipmentSlot.HAND&&e.getRightClicked() instanceof Interaction&&village.board(e.getPlayer(),e.getRightClicked()))e.setCancelled(true);
+    if(e.getHand()==EquipmentSlot.HAND&&e.getRightClicked() instanceof Interaction&&(village.board(e.getPlayer(),e.getRightClicked())||swings.board(e.getPlayer(),e.getRightClicked())))e.setCancelled(true);
  }
  @EventHandler public void onEntity(PlayerInteractEntityEvent e){
     Player p=e.getPlayer();if(!users.containsKey(p))return;e.setCancelled(true);
@@ -1795,7 +1762,7 @@ public class Hop extends JavaPlugin implements Listener {
         return;
     }
     if(caves.talk(p,e.getRightClicked()))return;
-    if(commons.guide(p,e.getRightClicked())||festival.click(p,e.getRightClicked())||archive.click(p,e.getRightClicked())||plaza.click(p,e.getRightClicked())||village.board(p,e.getRightClicked())||arcade.joinHost(p,e.getRightClicked()))return;
+    if(commons.guide(p,e.getRightClicked())||festival.click(p,e.getRightClicked())||archive.click(p,e.getRightClicked())||plaza.click(p,e.getRightClicked())||village.board(p,e.getRightClicked())||swings.board(p,e.getRightClicked())||arcade.joinHost(p,e.getRightClicked()))return;
     if(users.get(p).flat){if(!nest.tool(p,users.get(p)))aimDecor(p,false);return;}
     for(int i=0;i<7;i++)if(guides[i]==e.getRightClicked()||caps[i]==e.getRightClicked()){talk(p,i);return;}
     if(chosen(p)&&users.get(p).match==null&&!users.get(p).mirror)
@@ -1992,7 +1959,7 @@ public class Hop extends JavaPlugin implements Listener {
  void tick(){
     t++;if(t%100==0&&dirty){saveConfig();dirty=false;}
     if(t%2==0)arcade.tick();
-    village.tick();commons.tick();watch.tick();nest.music();makeover.spin();makeover.sanctuaryTick();
+    village.tick();swings.tick();commons.tick();watch.tick();nest.music();if(t%10==0)nest.lighting();makeover.spin();makeover.sanctuaryTick();
     for(Player p:new ArrayList<>(users.keySet())){
         Run r=users.get(p);Location l=p.getLocation();
         int food=meter(r.ready-t,r.recharge);
@@ -2099,7 +2066,7 @@ public class Hop extends JavaPlugin implements Listener {
  @EventHandler public void quit(PlayerQuitEvent e){leave(e.getPlayer());}
  public void onDisable(){
     for(Player p:new ArrayList<>(users.keySet()))leave(p);
-    for(var desk:archive.desks)desk.clear();for(var fish:commons.schools.values())fish.remove();watch.cleanup();watch.stop();village.stop();festival.close();for(Entity e:props)e.remove();
+    for(var desk:archive.desks)desk.clear();for(var fish:commons.schools.values())fish.remove();watch.cleanup();watch.stop();nest.clearLights();village.stop();swings.stop();festival.close();for(Entity e:props)e.remove();
     for(Entity e:guides)if(e!=null)e.remove();for(Entity e:caps)if(e!=null)e.remove();
     for(Arcade.Match m:arcade.live)for(Entity e:m.parts)e.remove();
     if(w!=null)w.removePluginChunkTickets(this);saveConfig();
@@ -2130,7 +2097,7 @@ public class Hop extends JavaPlugin implements Listener {
     initCarry();
     w.addPluginChunkTicket(0,2,this);
     for(int i=-2;i<=7;i++)for(int j=0;j<=1;j++)w.addPluginChunkTicket(i,j,this);
-    land.build();for(Chunk ch:w.getLoadedChunks())polishIslandChunk(ch);adventure.pedestals();festival.start();life.build();arcade.setup();village.start();plaza.start();makeover.decor();makeover.carousel();makeover.park();Bukkit.getPluginManager().registerEvents(plaza,this);
+    land.build();nest.cleanStaleLights();for(Chunk ch:w.getLoadedChunks())polishIslandChunk(ch);adventure.pedestals();festival.start();life.build();arcade.setup();village.start();plaza.start();makeover.decor();makeover.carousel();makeover.park();swings.start();Bukkit.getPluginManager().registerEvents(plaza,this);
     Bukkit.getPluginManager().registerEvents(village,this);
     Bukkit.getPluginManager().registerEvents(this,this);Bukkit.getScheduler().runTaskTimer(this,this::tick,1,1);
 
