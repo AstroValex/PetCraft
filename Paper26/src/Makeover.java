@@ -135,14 +135,14 @@ final class Makeover {
     // 7. North-east: Maple's Wardrobe. A cherry counter, nothing stacked on the floor.
     for(int x=4;x<=9;x++)for(int z=-7;z<=-2;z++)for(int y=0;y<=7;y++)if(Math.hypot(x,z)<trunk(y)-2.5)b(x,y,z,AIR);
     for(int x=5;x<=8;x++)for(int z=-6;z<=-2;z++)for(int y=0;y<=7;y++)b(x,y,z,AIR);   // the old boutique footprint
-    // Maple's counter at the back, two display plinths in the corners, an open aisle in front.
-    for(int x=5;x<=7;x++)b(x,0,-5,x==6?STRIPPED_CHERRY_WOOD:CHISELED_QUARTZ_BLOCK);
+    // Maple greets players on the wardrobe rug; keep the floor and aisle open.
+    for(int x=5;x<=7;x++)b(x,0,-5,AIR);
     for(int x:new int[]{4,8})if(Math.hypot(x,-6)<trunk(0)-2.5){b(x,0,-6,AIR);}
     // 8. North-west: a fitted reading nook, with no freestanding book wall.
     for(int x=-8;x<=-4;x++)for(int z=-7;z<=-1;z++)for(int y=0;y<=4;y++)
         if(Math.hypot(x,z)<trunk(y)-2.45)b(x,y,z,AIR);
     library();
-    // 9. South-west: the Daily Bunny on a quartz plinth, no gold floor or arch.
+    // 9. South-west: the Daily Bunny on a medallion rug, no gold floor or arch.
     for(int x=-9;x<=-3;x++)for(int z=1;z<=7;z++)for(int y=0;y<=4;y++)if(Math.hypot(x,z)<trunk(y)-2.5)b(x,y,z,AIR);
     // East passage to the arcade: one wood, warm lamps, planters.
     for(int x=9;x<=17;x++){
@@ -192,9 +192,9 @@ final class Makeover {
     prop(-6.4,0,-3.4,0,"furn_116","on",1);prop(-4.5,0,-6,0,"furn_50","on",1);
     // Maple's Wardrobe: vanity, drawers and a rug
     prop(6,0,-3.5,0,"furn_65","on",4);
-    prop(8,0,-3,-90,"furn_35","on",1);prop(4.6,0,-3,90,"furn_41","on",1);
-    mannequin(4.5,1,-5.5,"cat","0,stand,90,91,,10,41");
-    mannequin(8.5,1,-5.5,"fox","0,stand,85,,101,,108");
+    prop(8,0,-6.5,-90,"furn_35","on",1);prop(4.6,0,-6.5,90,"furn_41","on",1);
+    mannequin(4.5,.06,-5.5,"cat","0,stand,90,91,,10,41");
+    mannequin(8.5,.06,-5.5,"fox","0,stand,85,,101,,108");
     // Daily Bunny: medallion rug and two bonsai
     prop(-6,0,4,0,"furn_62","on",4);
     prop(-8,0,6,45,"furn_117","on",1);prop(-4,0,6,-45,"furn_117","on",1);
@@ -203,7 +203,7 @@ final class Makeover {
     prop(6,0,4,0,"furn_4","on",1);prop(5,0,5,135,"furn_12","on",1);prop(7,0,5,-135,"furn_16","on",1);
     prop(8.5,0,2,-90,"furn_10","on",1);prop(8.5,1,2,-90,"furn_115","on",1);
     // Around the fountain: two plush friends and planters
-    prop(-3,0,-4,30,"furn_97","on",1);prop(3,0,-4,-30,"furn_99","on",1);
+    // Preserve both cross-aisles rather than scattering decorative plushies in the path.
     // Keep the east/west passages clear; decorative trees belong in the corner alcoves.
     prop(-4,0,10,45,"furn_57","on",1);prop(4,0,10,-45,"furn_57","on",1);
     // Entrance hall: aquarium and piano by the walls
@@ -401,4 +401,5 @@ final class Makeover {
     }
  }
 }
+
 

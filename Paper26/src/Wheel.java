@@ -197,9 +197,9 @@ final class Wheel {
         p.showEntity(h,s.doll);s.parts.add(s.doll);dress(p,s,-1);
         s.title=text(p,s,at(s,0,.42*s.k,-.06),"",.22f);
         s.info=text(p,s,at(s,0,-ring/2-.28*s.k,-.06),"",.34f);
-        s.info.setBackgroundColor(Color.fromARGB(225,14,16,30));
+        s.info.setBackgroundColor(Color.fromARGB(225,14,16,30));s.info.setLineWidth(210);
     }else{
-        s.title=text(p,s,lumi?at(s,0,-ring/2-.23*s.k,-.10*s.k):at(s,0,-.06*s.k,-.06),"",.3f);
+        s.title=text(p,s,lumi?at(s,0,-ring/2-.24*s.k,-.10*s.k):at(s,0,-.06*s.k,-.06),"",.24f);s.title.setLineWidth(145);
         if(lumi)s.title.setBackgroundColor(Color.fromARGB(245,20,27,43));
     }
     for(int i=0;i<n;i++){
@@ -207,7 +207,8 @@ final class Wheel {
         double a=2*Math.PI*i/n,x=Math.sin(a)*rad,y=Math.cos(a)*rad;
         ItemDisplay icon=o.stack()!=null?mini(p,s,at(s,x,y+.07*s.k,-.19*s.k),o.stack()):icon(p,s,at(s,x,y+.07*s.k,-.19*s.k),o.model(),o.icon(),baseScale(o,s));
         s.icons.add(icon);
-        TextDisplay label=text(p,s,at(s,x,y-.27*s.k,-.37*s.k),"§f"+label(o.label()),.29f);
+        TextDisplay label=text(p,s,at(s,x,y-.27*s.k,-.37*s.k),"§f"+label(o.label()),n>=8?.20f:.24f);
+        label.setLineWidth(92);
         label.setBackgroundColor(Color.fromARGB(245,20,27,43));
         s.labels.add(label);
     }
@@ -224,7 +225,7 @@ final class Wheel {
         }
     }
     String keys=(back!=null||sub?"§f§lF§r§f back   ":"§f§lF§r§f close   ")+"§f§l⇧ Sneak§r§f close";
-    TextDisplay hint=text(p,s,at(s,0,-ring/2-(doll||lumi?.62:.22)*s.k,-.06),keys,.27f);
+    TextDisplay hint=text(p,s,at(s,0,-ring/2-(doll||lumi?.91:.35)*s.k,-.06),keys,.27f);
     hint.setBackgroundColor(Color.fromARGB(230,150,45,60));
     hover(p,s,-1);
     if(old==null&&!r.flat)p.playSound(p.getLocation(),Sound.UI_TOAST_IN,.6f,1.6f);
@@ -323,7 +324,7 @@ final class Wheel {
         else{s.info.setText("§e§l"+o.label()+"\n§f"+o.sub()+(s.confirm==i?"\n§6§lClick again to buy":""));s.title.setText("");}
         return;
     }
-    if(i<0)s.title.setText(s.heading+"\n§7"+(s.lumi?"Choose an activity":s.sub?"look here • back":"look here • close"));
+    if(i<0)s.title.setText(s.heading+"\n§7"+(s.lumi?"Say hello":s.sub?"look here • back":"look here • close"));
     else{
         Option o=s.options.get(i);
         s.title.setText("§e§l"+o.label()+"\n§f"+o.sub()+"\n§a▶ click");
@@ -403,6 +404,7 @@ final class Wheel {
     clear(p,r);if(!r.flat)p.playSound(p.getLocation(),Sound.UI_TOAST_OUT,.5f,1.6f);
  }
 }
+
 
 
 
