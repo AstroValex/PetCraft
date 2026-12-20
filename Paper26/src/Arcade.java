@@ -15,7 +15,8 @@ import org.bukkit.util.Vector;
 import static org.bukkit.Material.*;
 final class Arcade {
  static final String[] names={"Pawball","Cookie Chaos","Freeze Tag"};
- static final int[] min={8,1,4},max={8,4,4};
+ static final int[] max={8,4,4};
+ static final int WAIT=400;
  final Hop h;
  final List<Match> live=new ArrayList<>();
  final List<LinkedHashSet<Player>> queues=List.of(new LinkedHashSet<>(),new LinkedHashSet<>(),new LinkedHashSet<>());
@@ -63,32 +64,30 @@ final class Arcade {
  boolean occupied(){return live.stream().anyMatch(m->m.cx==-64);}
 
  void schedulePitch(){
-    if(occupied()){start[0]=0;return;}
-    if(queues.get(0).size()>=8&&start[0]==0)start[0]=h.t+120;
+    if(!queues.get(0).isEmpty()&&start[0]==0)start[0]=h.t+WAIT;
  }
  String label(int i){if(i==0)return "Pawball • "+(occupied()?"LIVE • ":"")+queues.get(0).size()+" waiting"+(start[0]>0?" • "+Math.max(0,(start[0]-h.t+19)/20)+"s":"");return names[i]+"  "+queues.get(i).size()+"/"+max[i]+(start[i]>0?" • "+Math.max(0,(start[i]-h.t+19)/20)+"s":" • Join");}
  void cancel(Player p){
-    for(int i=0;i<3;i++)if(queues.get(i).remove(p)&&queues.get(i).size()<min[i])start[i]=0;
+    for(int i=0;i<3;i++)if(queues.get(i).remove(p)&&queues.get(i).isEmpty())start[i]=0;
     h.users.get(p).queued=-1;
  }
  void queue(Player p,int i){
     Hop.Run r=h.users.get(p);
-    if(r.match!=null||!h.chosen(p))return;
+    if(r==null||r.match!=null||!h.chosen(p)||r.mirror||r.ride>=0)return;
     List<Player> group=h.group(p);
     if(r.queued==i){
         for(Player a:group)if(h.users.get(a).queued==i){cancel(a);h.toast(a,"Left queue");}
         return;
     }
     long needed=group.stream().filter(a->!queues.get(i).contains(a)).count();
-    if((i!=0&&queues.get(i).size()+needed>max[i])||group.stream().anyMatch(a->h.users.get(a).match!=null||h.users.get(a).mirror)){
+    if((queues.get(i).size()+needed>max[i])||group.stream().anyMatch(a->h.users.get(a).match!=null||h.users.get(a).mirror||h.users.get(a).ride>=0)){
         h.toast(p,"Party cannot fit in this queue");return;
     }
     for(Player a:group){
-        cancel(a);h.users.get(a).queued=i;queues.get(i).add(a);
+        if(h.users.get(a).queued!=i){cancel(a);h.users.get(a).queued=i;queues.get(i).add(a);}
         h.toast(a,"Queued • "+names[i]+" • select again to leave");
     }
-    if(i==0){schedulePitch();return;}
-    if(start[i]==0&&queues.get(i).size()>=min[i])start[i]=h.t+(i==1?200:100);
+    if(start[i]==0)start[i]=h.t+WAIT;
  }
  ItemStack kit(Material m,Color c){
     ItemStack it=new ItemStack(m);
@@ -119,7 +118,8 @@ final class Arcade {
         Iterator<Player> line=queues.get(i).iterator();
         while(line.hasNext()&&team.size()<max[i]){team.add(line.next());line.remove();}
         start[i]=0;
-        if(team.size()>=min[i])live.add(new Match(i,team,slot,false));
+        if(!team.isEmpty())live.add(new Match(i,team,slot,false));
+        if(!queues.get(i).isEmpty())start[i]=h.t+WAIT;
     }
     for(Match m:new ArrayList<>(live))m.tick();
  }
@@ -169,7 +169,14 @@ final class Arcade {
         }
         if(type==0)ball=show(0,.6,0,SLIME_BALL,1.6f,"football");
         if(type==1){kitchenDecor();wave();}
-        if(training)addBots();
+        for(int n=0;n<team.size();n++)side.put(team.get(n),n%2);
+        addBots();
+        if(type==2&&!training){
+            int chosen=new Random().nextInt(team.size()+helpers.size());
+            if(chosen>=team.size()){hunter=null;hunterBot=helpers.get(chosen-team.size());}
+            else hunter=team.get(chosen);
+            for(int j=0;j<helpers.size();j++)helpers.get(j).teleport(botHome(j));
+        }
         begin=h.t+80;end=begin+new int[]{3600,9600,2400}[i];
         for(int n=0;n<team.size();n++){
             Player p=team.get(n);side.put(p,n%2);Hop.Run r=h.users.get(p);
@@ -272,7 +279,7 @@ final class Arcade {
             Location spot=f.getLocation();
             if(h.t%6==0)h.w.spawnParticle(Particle.WAX_ON,spot,9,.55,.65,.55,.01);
             for(Player p:team)if(p.getLocation().distanceSquared(spot)<3){
-                cargo.put(p,f);food.clear();
+                cargo.put(p,f);food.clear();if(seeker!=null){routeSteps.clear();routeWave=-1;}
                 for(Player a:team)h.toast(a,a==p?"Back to the basket!":"Protect "+p.getName());
                 break;
             }
@@ -296,8 +303,16 @@ final class Arcade {
                 bot.setInterpolationDuration(4);bot.setInterpolationDelay(0);bot.setTransformation(tr);
             }
             if(h.t<stunned.getOrDefault(bot,0)){h.w.spawnParticle(Particle.ELECTRIC_SPARK,l,3,.3,.3,.3,.02);continue;}
+            if(npcCargo!=null&&seeker!=null&&Math.abs(seeker.getLocation().getY()-l.getY())<1.0
+                &&l.distanceSquared(seeker.getLocation())<7&&h.w.rayTraceBlocks(l,seeker.getLocation().toVector().subtract(l.toVector()).normalize(),Math.max(.1,l.distance(seeker.getLocation())),FluidCollisionMode.NEVER,true)==null){
+                ItemDisplay f=npcCargo;npcCargo=null;int[] s=route.current();f.teleport(h.at(cx+s[0],s[2]+.6,s[1]));food.add(f);routeWave=-1;
+                stunned.put(bot,h.t+30);continue;
+            }
             Player victim=team.stream().filter(p->safe.getOrDefault(p,0)<=h.t)
                 .min(Comparator.comparingDouble(p->l.distanceSquared(p.getLocation())-(cargo.containsKey(p)?80:0))).orElse(null);
+            if(npcCargo!=null&&seeker!=null&&(victim==null||l.distanceSquared(seeker.getLocation())<l.distanceSquared(victim.getLocation())+80)){
+                chase(bot,l,seeker.getLocation(),.43+score*.055);continue;
+            }
             if(victim==null)continue;
             Vector delta=victim.getLocation().clone().add(0,.55,0).toVector().subtract(l.toVector());
             if(delta.lengthSquared()<5.4&&Math.abs(delta.getY())<1.05&&l.getBlock().isPassable()&&l.clone().add(delta.clone().multiply(.5)).getBlock().isPassable()&&
@@ -377,11 +392,11 @@ final class Arcade {
         for(var b:bots)b.remove();bots.clear();
         int i=0;
         for(Player p:team){
-            Location l=h.at(cx+3+(i%3)*1.0,0,20+(i/3)*1.0);h.travel(p,l);i++;
+            Location l=h.at(cx+3+(i%3)*1.0,0,31+(i/3)*1.0);h.travel(p,l);i++;
             p.playSound(l,Sound.ENTITY_PLAYER_LEVELUP,1,1.35f);p.sendTitle("§6Cookie feast!","§fFour cookies saved",4,55,8);
         }
-        for(var bot:helpers)bot.teleport(h.at(cx+3+(i%3)*1.0,0,20+(i++/3)*1.0));
-        for(int j=0;j<i;j++)food.add(show(3+(j%3)*1.0,.5,20+(j/3)*1.0,COOKIE,.9f,"cookie"));
+        for(var bot:helpers)bot.teleport(h.at(cx+3+(i%3)*1.0,0,31+(i++/3)*1.0));
+        for(int j=0;j<i;j++)food.add(show(3+(j%3)*1.0,.5,31+(j/3)*1.0,COOKIE,.9f,"cookie"));
     }
     void feastTick(){
         if(h.t>=feast){finish(true);return;}
@@ -398,27 +413,50 @@ final class Arcade {
         String msg=score+"/4 • "+bots.size()+" vac • ";
         if(cargo.containsKey(p))return msg+"Climb the basket steps and land inside";
         if(!cargo.isEmpty())return msg+"Protect "+cargo.keySet().iterator().next().getName();
+        if(npcCargo!=null)return msg+"Protect the AI cookie carrier";
         if(food.isEmpty())return msg+"Delivered!";
         int[] spot=route.current();
         return msg+(spot[1]>2?(spot[0]<0?"West high shelf":"South worktop"):(spot[0]<0?"West tabletop":"North worktop"))+" • climb the wooden ladder";
     }
     final List<LivingEntity> helpers=new ArrayList<>();
-    int kick;
-    final int[] rescue={0,0,0};
-    final boolean[] iced={false,false,false};
-    final int[] immune={0,0,0};
+    final Map<LivingEntity,Integer> npcSide=new HashMap<>(),npcPower=new HashMap<>(),npcBurst=new HashMap<>(),npcKick=new HashMap<>(),npcThaw=new HashMap<>(),npcImmune=new HashMap<>();
+    final Set<LivingEntity> npcFrozen=new HashSet<>();
+    LivingEntity hunterBot;
+    final List<String> nicknames=new ArrayList<>(List.of("Miso","Pippin","Juniper","Waffles","Nori","Bramble","Taro","Pebble","Mochi","Clover","Sprout","Biscuit","Poppy","Marble"));
+    int frozenTotal(){return frozen.size()+npcFrozen.size();}
+    int runnerTotal(){return team.size()+helpers.size()-1;}
+    Location hunterLocation(){return hunterBot!=null?hunterBot.getLocation():hunter.getLocation();}
     void addBots(){
-        int count=type==0?7:3;
-        for(int i=0;i<count;i++){
-            Location l=botHome(i);
-            LivingEntity m=i%2==0?h.actor(l,Fox.class,.91):h.actor(l,Cat.class,1.15);
-            m.setCustomName((type==0?(i%2==0?"§bBlue ":"§cRed "):"§aPractice ")+(i+1));m.setCustomNameVisible(true);
-            helpers.add(m);parts.add(m);
+        Collections.shuffle(nicknames);
+        int red=(int)side.values().stream().filter(v->v==0).count(),blue=team.size()-red;
+        while(team.size()+helpers.size()<max[type]){
+            int s=red<=blue?0:1;addBot(s);if(s==0)red++;else blue++;
         }
     }
+    LivingEntity addBot(int sideNo){
+        int i=helpers.size();
+        int species=new Random().nextInt(7);
+        Location l=h.at(cx,0,type==1?33:4);
+        LivingEntity m=switch(species){
+            case 0->h.actor(l,Fox.class,.91);case 1->h.actor(l,Cat.class,1.15);case 2->h.actor(l,Rabbit.class,1.35);
+            case 3->h.actor(l,Wolf.class,.85);case 4->h.actor(l,Pig.class,.75);case 5->h.actor(l,Frog.class,1.1);default->h.actor(l,Chicken.class,1.2);
+        };
+        m.setCustomName((type==0?(sideNo==0?"§c":"§b"):"§a")+nicknames.get(i%nicknames.size())+" §7[AI]");m.setCustomNameVisible(true);
+        helpers.add(m);parts.add(m);npcSide.put(m,sideNo);m.teleport(botHome(i));return m;
+    }
     Location botHome(int i){
-        int d=i%2==0?1:-1;
-        return type==0?h.at(cx+d*(i==6?24:11),0,-10+(i/2)*7):type==1?h.at(cx+2+i,0,35):h.at(cx+16,0,-8+i*8);
+        LivingEntity m=helpers.get(i);int sideNo=npcSide.get(m),d=sideNo==0?-1:1;
+        int role=0;for(int n=0;n<i;n++)if(npcSide.get(helpers.get(n))==sideNo)role++;
+        return type==0?h.at(cx+d*(role==2?24:11),0,-10+role*7):type==1?h.at(cx+2+i,0,35):
+            h.at(cx+(m==hunterBot?-20:17),0,m==hunterBot?5:-9+i*5);
+    }
+    double boost(LivingEntity m,double base,boolean useful){
+        if(useful&&h.t>=npcPower.getOrDefault(m,0)){
+            npcPower.put(m,h.t+Hop.cooldown(m.getType().name())+28);npcBurst.put(m,h.t+14);
+            Particle particle=switch(m.getType()){case FOX->Particle.PORTAL;case RABBIT->Particle.CHERRY_LEAVES;case FROG->Particle.SPLASH;case WOLF->Particle.SNOWFLAKE;case PIG->Particle.WAX_ON;case CAT->Particle.CRIT;default->Particle.CLOUD;};
+            h.w.spawnParticle(particle,m.getLocation().add(0,.3,0),10,.25,.2,.25,.02);
+        }
+        return base*(h.t<npcBurst.getOrDefault(m,0)?switch(m.getType()){case FOX->1.8;case WOLF->1.65;case RABBIT,FROG->1.5;default->1.35;}:1);
     }
     void walk(LivingEntity bot,Location dest,double speed){
         Location loc=bot.getLocation();Vector dir=dest.toVector().subtract(loc.toVector()).setY(0);
@@ -431,64 +469,110 @@ final class Arcade {
             next.setDirection(step);bot.teleport(next);return;
         }
     }
-    void practiceTick(){
-        Player human=team.get(0);Location pos=human.getLocation();
+    void soccerAI(){
         for(int j=0;j<helpers.size();j++){
-            LivingEntity m=helpers.get(j);Location l=m.getLocation(),home=botHome(j);
-            if(type==0){
-                int d=j%2==0?1:-1;Location target=ball.getLocation();
-                if(l.distanceSquared(target)<3.5&&kick<=h.t){
-                    velocity=h.at(cx-d*30,.6,Math.sin(h.t)*3).toVector().subtract(target.toVector()).normalize().multiply(.98);
-                    kick=h.t+11;
-                }
-                if(j==6){home.setZ(Math.max(-4,Math.min(4,target.getZ())));walk(m,home,.27);}
-                else walk(m,j<2||l.distanceSquared(target)<120?target:home,.34);
-            }else if(type==1){
-                if(j>=bots.size())continue;
-                ItemDisplay b=bots.get(j);
-                if(l.distanceSquared(b.getLocation())<7&&h.t>=immune[j]){
-                    stunned.put(b,h.t+24);immune[j]=h.t+165;
-                }
-                chase(m,l,b.getLocation(),.3);
-            }else{
-                if(iced[j]){
-                    h.w.spawnParticle(Particle.SNOWFLAKE,l,4,.2,.5,.2,.01);
-                    boolean nearby=false;
-                    for(int n=0;n<3;n++)if(!iced[n]&&helpers.get(n).getLocation().distanceSquared(l)<4)nearby=true;
-                    rescue[j]=nearby?rescue[j]+2:0;
-                    if(rescue[j]>=40){iced[j]=false;immune[j]=h.t+60;m.setGlowing(false);rescue[j]=0;}
-                }else if(l.distanceSquared(pos)<2.4&&h.t>=immune[j]){
-                    iced[j]=true;m.setGlowing(true);
-                }else{
-                    Location dest=h.at(cx+22*Math.sin(h.t*.018+j*2),0,15*Math.cos(h.t*.022+j));
-                    for(int n=0;n<3;n++)if(iced[n]){dest=helpers.get(n).getLocation();break;}
-                    if(l.distanceSquared(pos)<36)dest=l.clone().add(l.toVector().subtract(pos.toVector()).multiply(2));
-                    walk(m,dest,.31);
-                }
+            LivingEntity m=helpers.get(j);Location l=m.getLocation(),home=botHome(j),target=ball.getLocation();
+            int d=npcSide.get(m)==0?1:-1;
+            double distance=l.distanceSquared(target);
+            if(distance<4&&target.getY()<102.2&&h.t>=npcKick.getOrDefault(m,0)){
+                Location goal=h.at(cx+d*31,.6,Math.sin(h.t*.09+j)*2.7);
+                velocity=goal.toVector().subtract(target.toVector()).normalize().multiply(1.2).setY(.20);
+                npcKick.put(m,h.t+22);h.w.playSound(l,Sound.ENTITY_SLIME_JUMP,.65f,1.25f);
             }
+            LivingEntity closest=helpers.stream().filter(a->npcSide.get(a).equals(npcSide.get(m))).min(Comparator.comparingDouble(a->a.getLocation().distanceSquared(target))).orElse(m);
+            if(m==closest||distance<29)walk(m,target.clone().add(velocity.clone().setY(0).multiply(1.7)),boost(m,.32,distance>8));
+            else{home.setZ(Math.clamp(target.getZ()*.48+home.getZ()*.6,-17,17));walk(m,home,.28);}
         }
-        if(type==2){
-            score=(iced[0]?1:0)+(iced[1]?1:0)+(iced[2]?1:0);
-            if(h.t%10==0)h.toast(human,"Practice • tag the runners • "+score+"/3 frozen");
+    }
+    List<Entity> runners(){
+        List<Entity> list=new ArrayList<>();
+        for(Player p:team)if(p!=hunter)list.add(p);
+        for(LivingEntity m:helpers)if(m!=hunterBot)list.add(m);
+        return list;
+    }
+    boolean ice(Entity e){return e instanceof Player p?frozen.contains(p):npcFrozen.contains(e);}
+    void freezeAI(){
+        Location threat=hunterLocation();List<Entity> runners=runners();
+        if(hunterBot!=null){
+            Entity target=runners.stream().filter(a->!ice(a)).min(Comparator.comparingDouble(a->a.getLocation().distanceSquared(threat))).orElse(null);
+            if(target!=null)walk(hunterBot,target.getLocation(),boost(hunterBot,.38,true));
+        }
+        for(LivingEntity m:helpers)if(m!=hunterBot&&!npcFrozen.contains(m)){
+            Location l=m.getLocation();Location dest=h.at(cx+22*Math.sin(h.t*.013+m.getEntityId()),0,15*Math.cos(h.t*.017+m.getEntityId()));
+            Entity rescue=runners.stream().filter(this::ice).min(Comparator.comparingDouble(a->a.getLocation().distanceSquared(l))).orElse(null);
+            if(rescue!=null)dest=rescue.getLocation();
+            if(l.distanceSquared(threat)<36){
+                Vector away=l.toVector().subtract(threat.toVector()).setY(0);
+                if(away.lengthSquared()>.01)dest=l.clone().add(away.normalize().rotateAroundY(.25*Math.sin(h.t*.05)).multiply(12));
+                dest.setX(Math.clamp(dest.getX(),cx-27,cx+27));dest.setZ(Math.clamp(dest.getZ(),-17,17));
+            }
+            walk(m,dest,boost(m,.32,l.distanceSquared(threat)<80||rescue!=null));
         }
     }
     void tag(){
-        for(Player p:team)if(p!=hunter){
-            Location l=p.getLocation();
-            if(frozen.contains(p)){
-                h.w.spawnParticle(Particle.SNOWFLAKE,l.clone().add(0,.5,0),10,.35,.5,.35,.02);
-                boolean help=team.stream().anyMatch(a->a!=hunter&&!frozen.contains(a)&&a.getLocation().distanceSquared(l)<4);
-                int progress=help?thaw.getOrDefault(p,0)+2:0;thaw.put(p,progress);
-                if(progress>=40){frozen.remove(p);until.put(p,h.t+60);p.sendTitle("§bFree!","3 seconds of protection",1,25,4);}
-            }else if(until.getOrDefault(p,0)<=h.t&&hunter.getLocation().distanceSquared(l)<1.45){
-                frozen.add(p);thaw.put(p,0);p.sendTitle("§bFrozen","A teammate can thaw you",1,35,5);
+        Location threat=hunterLocation();List<Entity> runners=runners();
+        for(Entity e:runners){
+            Location l=e.getLocation();
+            if(ice(e)){
+                h.w.spawnParticle(Particle.SNOWFLAKE,l.clone().add(0,.5,0),5,.35,.5,.35,.02);
+                boolean help=runners.stream().anyMatch(a->a!=e&&!ice(a)&&a.getLocation().distanceSquared(l)<4);
+                if(e instanceof Player p){
+                    int progress=help?thaw.getOrDefault(p,0)+2:0;thaw.put(p,progress);
+                    if(progress>=40){frozen.remove(p);until.put(p,h.t+60);p.sendTitle("§bFree!","3 seconds of protection",1,25,4);}
+                }else if(e instanceof LivingEntity m){
+                    int progress=help?npcThaw.getOrDefault(m,0)+2:0;npcThaw.put(m,progress);
+                    if(progress>=40){npcFrozen.remove(m);npcImmune.put(m,h.t+60);m.setGlowing(false);}
+                }
+            }else if(threat.distanceSquared(l)<1.9){
+                if(e instanceof Player p&&until.getOrDefault(p,0)<=h.t){frozen.add(p);thaw.put(p,0);p.sendTitle("§bFrozen","A teammate can thaw you",1,35,5);}
+                else if(e instanceof LivingEntity m&&!(m instanceof Player)&&npcImmune.getOrDefault(m,0)<=h.t){npcFrozen.add(m);npcThaw.put(m,0);m.setGlowing(true);}
             }
         }
-        h.w.spawnParticle(Particle.FLAME,hunter.getLocation().add(0,1,0),5,.1,.1,.1,.01);
+        h.w.spawnParticle(Particle.FLAME,threat.add(0,1,0),5,.1,.1,.1,.01);
+    }
+    void aiTick(){if(type==0)soccerAI();else if(type==1)cookieAI();else freezeAI();}
+    LivingEntity seeker;ItemDisplay npcCargo;
+    final Deque<Location> routeSteps=new ArrayDeque<>();
+    int routeWave=-1;
+    void planCookie(boolean returning){
+        routeSteps.clear();int[] spot=route.current();
+        List<int[]> path=LentouRoom.cookiePath(spot,returning,seeker.getLocation().getBlockX()-cx,seeker.getLocation().getBlockZ());
+        for(int[] pt:path)routeSteps.add(h.at(cx+pt[0],pt[1],pt[2]));
+    }
+    void cookieAI(){
+        if(seeker==null||!helpers.contains(seeker))seeker=helpers.get(0);
+        if(routeWave!=score){routeWave=score;routeSteps.clear();npcCargo=null;seeker.teleport(h.at(cx+4,0,33));planCookie(false);}
+        boolean fetch=cargo.isEmpty()&&(!food.isEmpty()||npcCargo!=null);
+        if(fetch){
+            if(!routeSteps.isEmpty()){
+                Location l=seeker.getLocation(),target=routeSteps.peek();Vector delta=target.toVector().subtract(l.toVector());
+                double speed=boost(seeker,.35,delta.lengthSquared()>.5);
+                if(delta.length()<=speed){seeker.teleport(target);routeSteps.remove();}
+                else{Location next=l.add(delta.normalize().multiply(speed));if(Math.abs(delta.getY())<.8)next.setDirection(delta);seeker.teleport(next);}
+            }else if(npcCargo==null&&!food.isEmpty()){
+                ItemDisplay f=food.get(0);
+                if(seeker.getLocation().distanceSquared(f.getLocation())<3){
+                    npcCargo=f;food.clear();planCookie(true);for(Player p:team)h.toast(p,"Protect "+seeker.getCustomName()+" • carrying the cookie!");
+                }
+            }else if(npcCargo!=null){
+                npcCargo.remove();npcCargo=null;score++;seeker.teleport(h.at(cx+4,0,31));if(score<goal())wave();else celebrate();return;
+            }
+            if(npcCargo!=null)npcCargo.teleport(seeker.getLocation().add(0,1.4,0));
+        }
+        for(LivingEntity m:helpers){
+            if(m==seeker)continue;
+            ItemDisplay vacuum=bots.stream().min(Comparator.comparingDouble(v->v.getLocation().distanceSquared(m.getLocation()))).orElse(null);
+            if(vacuum==null)continue;
+            if(m.getLocation().distanceSquared(vacuum.getLocation())<7&&h.t>=npcImmune.getOrDefault(m,0)){
+                stunned.put(vacuum,h.t+32);npcImmune.put(m,h.t+95);
+                h.w.spawnParticle(Particle.ELECTRIC_SPARK,vacuum.getLocation(),10,.3,.3,.3,.02);
+            }
+            chase(m,m.getLocation(),vacuum.getLocation(),boost(m,.32,true));
+        }
     }
     void tick(){
         if(done)return;
-        if(team.isEmpty()||!training&&(type==2&&(team.size()<2||!team.contains(hunter))||type==0&&side.values().stream().distinct().count()<2)){finish(false);return;}
+        if(team.isEmpty()){finish(false);return;}
         if(type==0){
             if(celebrateUntil>0){
                 if(h.t<celebrateUntil){
@@ -505,7 +589,7 @@ final class Arcade {
             if(begin-h.t==40||begin-h.t==20)for(Player p:team)p.sendTitle("§e"+((begin-h.t)/20),tally(),0,16,3);
         }else if(h.t%10==0){
             int seconds=Math.max(0,(end-Math.max(h.t,begin)+19)/20);
-            String line=type==0?"§cRED "+score+"    §9BLUE "+other:type==1?"§6"+score+" / 4 cookies":"§b"+(training?score:frozen.size())+" frozen";
+            String line=type==0?"§cRED "+score+"    §9BLUE "+other:type==1?"§6"+score+" / 4 cookies":"§b"+frozenTotal()+" / "+runnerTotal()+" frozen";
             for(var board:clocks)board.setText("§f§l"+String.format("%d:%02d",seconds/60,seconds%60)+"\n"+line);
         }
         if(h.t<begin)return;
@@ -515,21 +599,25 @@ final class Arcade {
             Location l=p.getLocation();
             if(Math.abs(l.getX()-cx-.5)>(type==1?70:32)||Math.abs(l.getZ()-.5)>(type==1?70:22)||l.getY()<99||l.getY()>(type==1?186:109))h.travel(p,spawn(p));
         }
-        if(training){
-            practiceTick();
-            if(type==2){if(score==3||h.t>=end)finish(true);return;}
-        }
+        if(!helpers.isEmpty())aiTick();
         if(type==0)soccer();else if(type==1)cookies();else tag();
         if(feast==0&&type!=0&&h.t%20==0)for(Player p:team)h.toast(p,type==1?cookieHint(p):p==hunter?"Touch runners":"Stand beside ice for 2s");
-        if(type!=0&&feast==0&&(h.t>=end||type==2&&frozen.size()==team.size()-1))finish(true);
+        if(feast==0&&(h.t>=end||type==2&&frozenTotal()>=runnerTotal()))finish(true);
     }
-    void leave(Player p){unlight(p);team.remove(p);side.remove(p);frozen.remove(p);dropCookie(p);h.users.get(p).match=null;}
+    void leave(Player p){
+        unlight(p);int oldSide=side.getOrDefault(p,0);team.remove(p);side.remove(p);frozen.remove(p);dropCookie(p);h.users.get(p).match=null;
+        if(!team.isEmpty()){
+            LivingEntity replacement=addBot(oldSide);
+            if(type==2&&hunter==p){hunter=null;hunterBot=replacement;}
+            replacement.teleport(botHome(helpers.indexOf(replacement)));
+        }
+    }
     void finish(boolean reward){
         done=true;live.remove(this);for(Entity d:parts)d.remove();
         for(Player p:team){
-            unlight(p);boolean win=type==0?(side.get(p)==0?score>other:other>score):type==1?score>=goal():(p==hunter)==(frozen.size()==team.size()-1);
+            unlight(p);boolean win=type==0?(side.get(p)==0?score>other:other>score):type==1?score>=goal():(p==hunter)==(frozenTotal()>=runnerTotal());
             h.users.get(p).match=null;h.exit(p);Location back=type==0?h.at(-29,0,1):h.at(h.land.gx(type),0,17);back.setYaw(180);h.travel(p,back);h.bar(p);p.getInventory().setHeldItemSlot(0);h.pet(p,h.users.get(p));
-            if(training){p.sendTitle("§6Practice complete",type==2?score+" / 3 frozen":type==0?tally():score+" / 4 delivered",3,45,5);continue;}
+            if(training){p.sendTitle("§6Practice complete",type==2?frozenTotal()+" / "+runnerTotal()+" frozen":type==0?tally():score+" / 4 delivered",3,45,5);continue;}
             h.life.fun(p);if(reward){if(win)h.life.win(p,type);int earned=win?25:10;h.earn(p,earned);p.sendTitle(win?"§6Victory":"§bRound over",(type==0?tally()+" §f• ":"")+"+"+earned+" Acorns",3,45,5);}
             else h.toast(p,"Match ended • too few players");
         }

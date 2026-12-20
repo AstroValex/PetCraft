@@ -71,6 +71,14 @@ class RoomCheck {
       int goal=LentouRoom.nearest(x,z);int[] cost=LentouRoom.distances(goal);
       assert cost[goal]==0&&cost[LentouRoom.cell(4,33)]>=0;
     }
+    for(int[] spot:new int[][]{{-38,-19,23},{-36,-20,23},{24,-14,23},{30,-14,23},{-46,21,40},{-45,18,40},{24,26,23},{29,29,23}}){
+      var path=LentouRoom.cookiePath(spot,false,4,33);var last=path.get(path.size()-1);
+      assert last[0]==spot[0]&&last[1]==spot[2]&&last[2]==spot[1];
+      for(var pt:path)assert LentouRoom.open(pt[0],pt[1],pt[2]);
+      var back=LentouRoom.cookiePath(spot,true,spot[0],spot[1]);last=back.get(back.size()-1);
+      assert LentouRoom.inBasket(last[0],last[1],last[2]);
+      for(var pt:back)assert LentouRoom.open(pt[0],pt[1],pt[2]);
+    }
     System.out.println("Imported room, four climbable cookie surfaces, basket and vacuum paths verified");
  }
 }

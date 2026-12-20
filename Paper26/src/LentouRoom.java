@@ -444,7 +444,42 @@ final class LentouRoom {
     return costs;
  }
  static boolean inBasket(double x,double y,double z){
-    return Math.hypot(x-BASKET_X,z-BASKET_Z)<3.5&&y>=-.15&&y<=.85;
+    return Math.abs(x-BASKET_X)<3.5&&Math.abs(z-BASKET_Z)<3.5&&y>=-.15&&y<=.85;
+ }
+ // NPCs navigate the same walkable furniture surfaces and ladders as players.
+ static boolean open(int x,int y,int z){
+    String p=PALETTE[state(x,y,z)];return p.equals("minecraft:air")||p.startsWith("minecraft:ladder")||p.startsWith("minecraft:light[");
+ }
+ static boolean walkable(int x,int y,int z){
+    return !open(x,y-1,z)&&open(x,y,z)&&open(x,y+1,z);
+ }
+ static List<int[]> floorPath(int sx,int sz,int tx,int tz,int y){
+    int from=cell(sx,sz),to=cell(tx,tz);
+    int[] parent=new int[W*W],q=new int[W*W];Arrays.fill(parent,-1);
+    parent[from]=from;q[0]=from;int n=1;
+    for(int i=0;i<n&&parent[to]<0;i++)for(int k:neighbors(q[i]))
+        if(k>=0&&parent[k]<0&&walkable(x(k),y,z(k))){parent[k]=q[i];q[n++]=k;}
+    if(parent[to]<0)throw new IllegalStateException("No cookie route "+sx+","+sz+" to "+tx+","+tz+" height "+y);
+    List<int[]> out=new ArrayList<>();for(int k=to;k!=from;k=parent[k])out.add(new int[]{x(k),y,z(k)});
+    Collections.reverse(out);return out;
+ }
+ static List<int[]> cookiePath(int[] spot,boolean returning,int sx,int sz){
+    int x=spot[0],z=spot[1],y=spot[2];
+    int lx=x<0?(y==40?-46:-39):23,lz=x<0?(y==40?22:-19):(z<0?-14:26);
+    int ex=x<0?(y==40?-46:-38):24,ez=x<0?(y==40?21:-19):lz;
+    List<int[]> out=new ArrayList<>();
+    if(!returning){
+        out.addAll(floorPath(sx,sz,lx,lz,0));
+        for(int k=1;k<=y;k++)out.add(new int[]{lx,k,lz});
+        out.add(new int[]{ex,y,ez});out.addAll(floorPath(ex,ez,x,z,y));
+    }else{
+        out.addAll(floorPath(x,z,ex,ez,y));out.add(new int[]{lx,y,lz});
+        for(int k=y-1;k>=0;k--)out.add(new int[]{lx,k,lz});
+        out.addAll(floorPath(lx,lz,4,29,0));
+        for(int k=1;k<=4;k++){out.add(new int[]{4,k,30-k});out.add(new int[]{4,k,29-k});}
+        out.add(new int[]{4,4,23});out.add(new int[]{4,0,23});
+    }
+    return out;
  }
  static BlockData[] blocks(){
     BlockData[] result=new BlockData[PALETTE.length];
