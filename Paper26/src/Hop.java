@@ -467,7 +467,7 @@ public class Hop extends JavaPlugin implements Listener {
  }
  long flipUntil;
  boolean flipped(){return flipUntil>System.currentTimeMillis();}
- static final String PACK="cf7109b2662cdc9a7007a26e88bcc65e40343095";
+ static final String PACK="e00ce28e05b8c546a474965cff2d27511301960b77437d46ff5b56aae26ea3fa";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
  final Set<UUID> dressed=new HashSet<>();
  void welcomePack(Player p){
@@ -716,14 +716,14 @@ public class Hop extends JavaPlugin implements Listener {
     if(r.mirror||r.match!=null&&r.match.cx< -1000)p.setPlayerTime(6000,false);else p.resetPlayerTime();
     p.setGameMode(GameMode.ADVENTURE);
     if(r.match!=null){
-        bag.setItem(0,item(p,abilityItem(r),"§a"+abilities[Arrays.asList(pets).indexOf(r.kind)],r.kind.equals("CHICKEN")?"feather":null,"§fRight-click • ready at full hunger","§e"+(cooldown(r.kind)/20.0)+" seconds"));
+        bag.setItem(0,item(p,abilityItem(r),"§a"+abilities[Arrays.asList(pets).indexOf(r.kind)],r.kind.equals("CHICKEN")?"feather":null,"§fRight-click • aim in any direction, even midair","§e"+(cooldown(r.kind)/20.0)+" seconds"));
         bag.setItem(8,item(p,OAK_DOOR,"§cLeave game",null));return;
     }
     if(r.mirror&&chosen(p)){
         return;
     }
     if(r.flat){nest.tools(p,r);return;}
-    bag.setItem(0,item(p,abilityItem(r),"§a"+abilities[Arrays.asList(pets).indexOf(r.kind)],r.kind.equals("CHICKEN")?"feather":null));
+    bag.setItem(0,item(p,abilityItem(r),"§a"+abilities[Arrays.asList(pets).indexOf(r.kind)],r.kind.equals("CHICKEN")?"feather":null,"§fRight-click • aim where you want to go","§fWorks while airborne"));
     if(!chosen(p)){
         bag.setItem(0,item(p,BOOK,"§6Choose your animal • right-click",null,"§fUse /pet to reopen"));
         bag.setHeldItemSlot(0);return;
@@ -1577,42 +1577,61 @@ public class Hop extends JavaPlugin implements Listener {
         default->p!=m.hunter&&other!=m.hunter&&!m.frozen.contains(other);
     };
  }
+ // Keep a little lift for horizontal aiming, but vertical aim drives the full ability.
+ static double abilityLift(String kind,double aim,boolean compact){
+    double lift=switch(kind){case "RABBIT"->.59;case "CAT"->.47;case "PIG"->.29;case "FROG"->.73;case "WOLF"->.44;default->.49;};
+    double thrust=switch(kind){case "RABBIT"->1.22;case "CAT"->1.14;case "PIG"->1.10;case "FROG"->1.30;case "WOLF"->1.16;default->1.12;};
+    if(compact)thrust=Math.min(thrust,.78);
+    return aim*thrust+(1-Math.abs(aim))*lift;
+ }
+ static double abilitySpeed(String kind){return switch(kind){case "RABBIT"->.58;case "CAT"->.88;case "PIG"->.89;case "FROG"->.53;case "WOLF"->.78;default->.65;};}
+ static boolean blinkBounds(int type,double x,double y,double z){
+    return switch(type){
+        case 0,2 -> Math.abs(x)<30.5&&Math.abs(z)<20.5&&y>=99.5&&y<=107.8;
+        case 1 -> Math.abs(x)<69&&Math.abs(z)<69&&y>=99.5&&y<=184.5;
+        case 3 -> Math.hypot(x,z)<20.2&&y>=99.5&&y<=107.8;
+        default -> y>=56&&y<=300;
+    };
+ }
+ boolean blinkClear(Player p,Vector offset){
+    var bounds=p.getBoundingBox().clone().shift(offset);
+    for(int x=(int)Math.floor(bounds.getMinX()+.001);x<=Math.floor(bounds.getMaxX()-.001);x++)
+        for(int y=(int)Math.floor(bounds.getMinY()+.001);y<=Math.floor(bounds.getMaxY()-.001);y++)
+            for(int z=(int)Math.floor(bounds.getMinZ()+.001);z<=Math.floor(bounds.getMaxZ()-.001);z++)
+                if(!w.getBlockAt(x,y,z).isPassable())return false;
+    return true;
+ }
  void power(Player p,Run r){
-    if(festival.waiting(p))return;
-    if(t<r.ready||p.isSneaking()||r.seat!=null||r.ride>=0)return;
-    if(!p.isOnGround()&&!p.isInWater()&&!r.kind.equals("RABBIT")&&!r.kind.equals("CHICKEN"))return;
-    Location l=p.getLocation();l.setPitch(0);Vector v=l.getDirection();
-    switch(r.kind){
-        case "RABBIT" -> {sprint(p,17);p.setVelocity(v.multiply(.48).setY(.59));}
-        case "FOX" -> {
-            Location dest=p.getLocation();
-            for(int j=1;j<=22;j++){
-                Vector offset=v.clone().multiply(.20*j);
-                var bounds=p.getBoundingBox().clone().shift(offset);
-                boolean blocked=false;
-                for(int x=(int)Math.floor(bounds.getMinX());x<=Math.floor(bounds.getMaxX());x++)
-                    for(int y=(int)Math.floor(bounds.getMinY()+.001);y<=Math.floor(bounds.getMaxY());y++)
-                        for(int z=(int)Math.floor(bounds.getMinZ());z<=Math.floor(bounds.getMaxZ());z++)
-                            if(!w.getBlockAt(x,y,z).isPassable())blocked=true;
-                if(blocked)break;
-                Location candidate=p.getLocation().add(offset);
-                if(!candidate.clone().subtract(0,.25,0).getBlock().getType().isSolid())break;
-                dest=candidate;
-            }
-            if(dest.distanceSquared(l)<.20){toast(p,"Blink needs a clear, level path");return;}
-            detach(users.get(p));if(!p.teleport(dest))return;
-            w.spawnParticle(Particle.REVERSE_PORTAL,dest,22,.26,.35,.26,.05);
+    if(festival.waiting(p)||t<r.ready||p.isSneaking()||r.seat!=null||r.ride>=0||r.flat||r.mirror)return;
+    if(r.match!=null&&(r.match.frozen.contains(p)||r.match.type==3&&!r.match.brawl.alive(p)))return;
+    Location l=p.getLocation();Vector v=l.getDirection().normalize();
+    int type=r.match==null?-1:r.match.type;boolean compact=type==0||type==2||type==3;
+    if(r.kind.equals("FOX")){
+        // Search all the way along the aim ray. Ordinary solid blocks may be crossed;
+        // the final body-sized space must be clear, and barriers/arena edges cannot be crossed.
+        Location dest=null;int steps=compact?18:28;
+        for(int j=1;j<=steps;j++){
+            Vector offset=v.clone().multiply(.25*j);Location candidate=l.clone().add(offset);
+            double x=type<0?candidate.getX():candidate.getX()-r.match.cx-.5,z=type<0?candidate.getZ():candidate.getZ()-.5;
+            if(!blinkBounds(type,x,candidate.getY(),z))break;
+            Material m=candidate.clone().add(0,p.getHeight()*.5,0).getBlock().getType();
+            if(m==BARRIER||m==BEDROCK)break;
+            if(j>=3&&blinkClear(p,offset))dest=candidate;
         }
-        case "CAT" -> p.setVelocity(v.multiply(.74).setY(.47));
-        case "PIG" -> p.setVelocity(v.multiply(.86).setY(.29));
-        case "FROG" -> p.setVelocity(v.multiply(.41).setY(.73));
-        case "WOLF" -> {
-            sprint(p,27);p.setVelocity(v.multiply(.66).setY(.44));
-        }
-        default ->{
-            p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING,36,0,false,false,false));
-            p.setVelocity(v.multiply(.52).setY(p.isOnGround()?.49:.21));
-        }
+        if(dest==null){toast(p,"Blink needs clear space to land");return;}
+        detach(r);if(!p.teleport(dest))return;
+        p.setFallDistance(0);p.setVelocity(v.clone().multiply(.16));
+        w.spawnParticle(Particle.REVERSE_PORTAL,dest.clone().add(0,.45,0),22,.26,.35,.26,.05);
+        p.playSound(dest,Sound.ENTITY_ENDERMAN_TELEPORT,.45f,1.65f);
+    }else{
+        double aim=v.getY(),up=abilityLift(r.kind,aim,compact);
+        if(compact&&up>0)up=Math.min(up,Math.max(.0,(108-l.getY())*.14));
+        if(r.kind.equals("RABBIT"))sprint(p,17);
+        if(r.kind.equals("WOLF"))sprint(p,27);
+        if(r.kind.equals("CHICKEN")&&aim>-.2)
+            p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING,compact?16:30,0,false,false,false));
+        p.setVelocity(v.multiply(abilitySpeed(r.kind)).setY(up));
+        p.setFallDistance(0);
     }
     r.recharge=cooldown(r.kind);r.ready=t+r.recharge;
     w.spawnParticle(switch(r.kind){

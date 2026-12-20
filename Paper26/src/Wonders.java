@@ -7,7 +7,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 import static org.bukkit.Material.*;
 
-/** Wonders scattered through every biome: floating sky islets reached by moss steps, flower
+/** Wonders scattered through every biome: low floating sky islets reached with animal powers, flower
  *  gardens, giant mushrooms, hovering crystals, moon rings, lotus pads, hollow logs,
  *  beehive towers, ice arches and rainbow arches. Generated once from a fixed seed. */
 final class Wonders {
@@ -43,31 +43,42 @@ final class Wonders {
  static final Material[] TOP={MOSS_BLOCK,HONEYCOMB_BLOCK,MYCELIUM,AMETHYST_BLOCK,SNOW_BLOCK,PURPLE_CONCRETE_POWDER,MOSS_BLOCK};
  static final Material[] GLOW={VERDANT_FROGLIGHT,OCHRE_FROGLIGHT,SHROOMLIGHT,PEARLESCENT_FROGLIGHT,SEA_LANTERN,PEARLESCENT_FROGLIGHT,SEA_LANTERN};
  static final BlockData CHEST_S=Bukkit.createBlockData("minecraft:chest[facing=south]"),LANTERN_H=Bukkit.createBlockData("minecraft:lantern[hanging=true]");
- /** Where a launch pad sends you, and where the islet's chest sits. */
- static Location target(World w,Wonder v){return new Location(w,v.x+6.5,v.y+15,v.z+.5);}
- static int chestY(Wonder v){return v.y+15;}
+ /** The new deck is close to the surrounding terrain, not 15 blocks above it. */
+ static int isletTop(Wonder v){return Wilds.height(v.x+6,v.z)+3;}
+ static Location target(World w,Wonder v){return new Location(w,v.x+6.5,chestY(v),v.z+.5);}
+ static int chestY(Wonder v){return isletTop(v)+1;}
 
- // ------------------------------------------------------------------ sky islets + launch pad
+ // ------------------------------------------------------------------ low floating gardens
+ // Share this exact column blueprint between world generation and existing-world migration.
+ static Map<Integer,Material> isletColumn(Wonder w,int x,int z,boolean legacy){
+    Map<Integer,Material> m=new LinkedHashMap<>();
+    int cx=w.x+6,cz=w.z,top=legacy?w.y+14:isletTop(w),u=x-cx,v=z-cz;
+    if(legacy&&x>=w.x-8&&x<=w.x+5&&(z==w.z||z==w.z+1))
+        m.put(w.y+x-w.x+9,z==w.z?MOSS_BLOCK:ROOTED_DIRT);
+    for(int d=0;d<(legacy?7:3);d++){
+        double r=legacy?4.2-d*.65:4.2-d*1.15;
+        if(u*u+v*v>r*r+.4)continue;
+        if(!legacy&&top-d<=Wilds.height(x,z))continue;
+        int q=Wilds.hash(x,z+d);
+        m.put(top-d,d==0?TOP[w.biome]:d==1?DIRT:q%5==0?GLOW[w.biome]:q%2==0?MOSSY_COBBLESTONE:TUFF);
+    }
+    if(u*u+v*v<=18&&(!legacy&&top>Wilds.height(x,z))){
+        m.put(top+1,AIR);m.put(top+2,AIR);
+    }
+    if(u==0&&v==0){
+        if(legacy||top-3>Wilds.height(x,z))m.put(legacy?top-7:top-3,GLOW[w.biome]);
+        m.put(top+1,CHEST);
+    }
+    if((legacy||top>Wilds.height(x,z))&&Math.abs(u)==2&&Math.abs(v)==2)m.put(top+1,w.biome==4?SNOW:w.biome==2?RED_MUSHROOM:FLOWERING_AZALEA);
+    if((legacy||top>Wilds.height(x,z))&&Math.abs(u)==3&&v==0)m.put(top+1,LANTERN);
+    return m;
+ }
  static void islet(Wilds.Paint p,Wonder w){
-    // The islet is reached by a natural ascending path, not a launch pad.
-    for(int step=0;step<14;step++){
-        int sx=w.x-8+step,sy=w.y+step+1;
-        p.set(sx,sy,w.z,MOSS_BLOCK);p.set(sx,sy,w.z+1,ROOTED_DIRT);
-    }
-    int cx=w.x+6,cz=w.z,top=w.y+14;
-    for(int d=0;d<7;d++){
-        double r=4.2-d*.65;if(r<.5)break;
-        for(int u=-5;u<=5;u++)for(int v=-5;v<=5;v++){
-            if(u*u+v*v>r*r+.4)continue;
-            int q=Wilds.hash(cx+u,cz+v+d);
-            p.set(cx+u,top-d,cz+v,d==0?TOP[w.biome]:d==1?DIRT:q%5==0?GLOW[w.biome]:q%2==0?MOSSY_COBBLESTONE:TUFF);
+    for(int x=w.x+1;x<=w.x+11;x++)for(int z=w.z-5;z<=w.z+5;z++)
+        for(var e:isletColumn(w,x,z,false).entrySet()){
+            if(e.getValue()==CHEST)p.put(x,e.getKey(),z,CHEST_S);
+            else p.set(x,e.getKey(),z,e.getValue());
         }
-    }
-    p.set(cx,top-7,cz,GLOW[w.biome]);
-    p.put(cx,top+1,cz,CHEST_S);
-    for(int[] o:new int[][]{{2,2},{-2,2},{2,-2},{-2,-2}}){p.set(cx+o[0],top+1,cz+o[1],w.biome==4?SNOW:w.biome==2?RED_MUSHROOM:FLOWERING_AZALEA);}
-    p.set(cx-3,top+1,cz,LANTERN);p.set(cx+3,top+1,cz,LANTERN);
-    for(int k=0;k<6;k++){int u=cx+Wilds.hash(k,w.seed)%7-3,v=cz+Wilds.hash(w.seed,k)%7-3;for(int d=1;d<=3+k%3;d++)if(p.at(u,top-6+3-d,v)==AIR)p.put(u,top-3-d,v,d==3+k%3?Wilds.VINE_TIP:Wilds.VINE_GLOW);}
  }
  // ------------------------------------------------------------------ bounce garden
  static void bounce(Wilds.Paint p,Wonder w){
@@ -151,8 +162,42 @@ final class Wonders {
  Wonders(Hop h){this.h=h;}
  /** Migrate legacy bounce areas only inside the island. Existing quest structures
   * are left alone; old pad blocks are replaced by matching ground rather than air holes. */
+ /** Remove precisely the old generated staircase and island, preserve chest claim IDs,
+  * and install the low deck on already-generated chunks. New chunks use the same blueprint. */
+ void polishIslets(Chunk ch){
+    var tags=ch.getPersistentDataContainer();var key=new NamespacedKey(h,"low_islets_v2");
+    if(tags.has(key,org.bukkit.persistence.PersistentDataType.BYTE))return;
+    int x0=ch.getX()*16,z0=ch.getZ()*16;
+    for(Wonder w:all())if(w.kind==ISLET&&Math.abs(w.x-x0-8)<=22&&Math.abs(w.z-z0-8)<=14){
+        for(int u=0;u<16;u++)for(int v=0;v<16;v++){
+            int x=x0+u,z=z0+v;if(x<w.x-8||x>w.x+11||Math.abs(z-w.z)>5)continue;
+            var old=isletColumn(w,x,z,true);var next=isletColumn(w,x,z,false);
+            for(var e:old.entrySet()){
+                int y=e.getKey();if(next.containsKey(y)||y<=Wilds.height(x,z))continue;
+                Block b=ch.getBlock(u,y,v);if(b.getType()==e.getValue())b.setType(AIR,false);
+            }
+            // Remove hanging vines left by the previous high island only in its old underside.
+            if(Math.abs(x-w.x-6)<=4&&Math.abs(z-w.z)<=4)for(int y=w.y+5;y<=w.y+12;y++){
+                if(next.containsKey(y)||y<=Wilds.height(x,z))continue;
+                Block b=ch.getBlock(u,y,v);if(b.getType()==CAVE_VINES||b.getType()==CAVE_VINES_PLANT)b.setType(AIR,false);
+            }
+            for(var e:next.entrySet()){
+                int y=e.getKey();Material want=e.getValue();if(y<=Wilds.height(x,z))continue;
+                Block b=ch.getBlock(u,y,v);if(b.getType()==want)continue;
+                // Generated island contains no player plots. Clear foliage and old generated geometry,
+                // but preserve a non-natural structure if another island decoration overlaps.
+                Material existing=b.getType();
+                if(!existing.isAir()&&!b.isPassable()&&!existing.name().endsWith("_LEAVES")&&!existing.name().endsWith("_LOG")
+                    &&!existing.name().endsWith("_WOOD")&&old.get(y)!=existing)continue;
+                if(want==CHEST)b.setBlockData(CHEST_S,false);else b.setType(want,false);
+            }
+        }
+    }
+    tags.set(key,org.bukkit.persistence.PersistentDataType.BYTE,(byte)1);
+ }
  void polishChunk(Chunk ch){
     if(Math.abs(ch.getX())>20||Math.abs(ch.getZ())>20)return;
+    polishIslets(ch);
     var key=new NamespacedKey(h,"natural_wonders_v1");
     var tags=ch.getPersistentDataContainer();
     if(tags.has(key,org.bukkit.persistence.PersistentDataType.BYTE))return;
@@ -179,10 +224,7 @@ final class Wonders {
                 int py=Wilds.height(px,pz);Block b=ch.getBlock(u,py,v);
                 if(b.getType()==SEA_LANTERN||b.getType()==POLISHED_DIORITE)b.setType(TOP[w.biome],false);
             }
-            if(w.kind==ISLET&&x>=w.x-8&&x<=w.x+5&&(z==w.z||z==w.z+1)){
-                int sy=w.y+x-w.x+9;Block b=ch.getBlock(u,sy,v);
-                if(b.isEmpty())b.setType(z==w.z?MOSS_BLOCK:ROOTED_DIRT,false);
-            }
+
         }
     }
     tags.set(key,org.bukkit.persistence.PersistentDataType.BYTE,(byte)1);

@@ -106,7 +106,7 @@ final class Nest {
     return switch(i){case 5->4;case 8,121->3;case 47,126,139->2;case 118,120,127,137->1;case 136,44->5;default->0;};
  }
  static double height(int i){
-    if(i>=136)return new double[]{.75,.79,1.7,1.35}[i-136];
+    if(i>=136)return new double[]{.49,.49,1.7,1.35}[i-136];
     if(treePlant(i))return 1.66;
     if(i==40)return 1.96;
     if(i>=128)return i<=131?.029:new double[]{.20,.49,.54,.62}[i-132];
@@ -336,8 +336,8 @@ final class Nest {
  static boolean surface(int i){return i==4||i==87||i==88||i>=28&&i<=37||i==41||i==42;}
  // Furniture is built around its center. Use oriented rectangles for diagonal
  // placement, room edges, targeting and movement; retain the old cardinal sizes.
- static double halfWidth(int i){return i==136||i==137?.99:rug(i)?2.49:i==84||i==7||i>=87&&i<=89?1.49:.49;}
- static double halfDepth(int i){return i==136||i==137?.99:rug(i)&&i!=86&&i!=61&&i!=130?1.49:.49;}
+ static double halfWidth(int i){return i==136||i==137?.82:rug(i)?2.49:i==84||i==7||i>=87&&i<=89?1.49:.49;}
+ static double halfDepth(int i){return i==136||i==137?.82:rug(i)&&i!=86&&i!=61&&i!=130?1.49:.49;}
  static double cos(int turn){return Math.cos(Math.toRadians(degrees(turn)));}
  static double sin(int turn){return Math.sin(Math.toRadians(degrees(turn)));}
  static double reach(int i,int turn,boolean x){
@@ -1178,7 +1178,7 @@ final class Nest {
             int i=index(cell.tile),power=lightPower(i,cell.stage);
             Location base=cell.parts.get(0).getLocation();
             if(power>0){
-                Location glow=base.clone().add(0,i==136||i==137?.65:i==138||i==139?1.25:Math.max(.42,height(i)*.65),0);
+                Location glow=base.clone().add(0,i==136||i==137?.55:i==138||i==139?1.25:Math.max(.42,height(i)*.65),0);
                 sources.add(glow);powers.add(power);
                 if(first){
                     Block b=glow.getBlock();
@@ -1188,8 +1188,8 @@ final class Nest {
                 if(p.getLocation().distanceSquared(glow)<100){
                     Color hue=Color.fromRGB(lightHue(i,cell.stage));
                     if(i==136||i==137||i==44){
-                        p.spawnParticle(i==137?Particle.SOUL_FIRE_FLAME:Particle.FLAME,glow,4,.27,.2,.27,.012);
-                        p.spawnParticle(Particle.CAMPFIRE_COSY_SMOKE,glow,1,.16,.13,.16,.005);
+                        p.spawnParticle(i==137?Particle.SOUL_FIRE_FLAME:Particle.FLAME,glow,3,.17,.15,.17,.018);
+                        p.spawnParticle(Particle.CAMPFIRE_COSY_SMOKE,glow,1,.10,.12,.10,.005);
                         if(h.t%40==0)p.playSound(glow,Sound.BLOCK_CAMPFIRE_CRACKLE,.23f,1.05f);
                     }
                     if(h.t%20==0)p.spawnParticle(Particle.DUST,glow,5,.32,.28,.32,0,new Particle.DustOptions(hue,.73f));

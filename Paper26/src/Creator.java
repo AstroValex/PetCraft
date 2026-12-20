@@ -20,8 +20,8 @@ final class Creator {
     {0xf6b2b8,0xf7c3c4,0x4a3f45,0xe7a46c,0xf8eee2},
     {0xfbf8f2,0xb8743f,0x34323b,0xefc276,0xf4f1ea}};
  static final String[] BLURB={
-    "Double jump • springy and quick","Pounce • leap at friends and toys","Blink • dash a few blocks ahead",
-    "Lone wolf sprint • burst of speed","High leap • the best jumper","Charge • barrel through games","Flutter • glide down from heights"};
+    "Double jump • aim to leap again","Pounce • dash toward your aim","Blink • teleport through gaps and blocks",
+    "Lone wolf sprint • directional burst","High leap • launch toward your aim","Charge • dash even in the air","Flutter • rise and glide"};
 
  void open(Player p){
     Hop.Run r=h.users.get(p);if(h.chosen(p))return;
@@ -123,3 +123,4 @@ final class Creator {
     p.playSound(p.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,.6f,1.2f);
  }
 }
+

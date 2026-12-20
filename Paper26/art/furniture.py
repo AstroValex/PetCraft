@@ -571,22 +571,64 @@ def light_piece(name, kind, c, metal_c, on):
         fb.add('moon', .12, .36, 0, .07, .07, .07, ceramic('#e8e8e8'))
     return fb
 def firepit(name, cool, on):
-    fb=F(name); stone='#425765' if cool else '#6b5549'; trim='#8bb9c9' if cool else '#c9a07a'
-    fb.add('foundation',0,0,0,1.28,.16,1.28,tile(stone,shade(stone,-.12)))
-    fb.add('floor',0,.16,0,1.18,.12,1.18,tile('#36323c','#28252e'))
-    for k in range(8):
-        a=k*math.tau/8;x,z=.70*math.cos(a),.70*math.sin(a)
-        fb.add(f'rim{k}',x,.15,z,.58,.32,.36, tile(stone,shade(stone,.12)),rot=('y',-k*45))
-        fb.add(f'cap{k}',x,.47,z,.60,.09,.40,metal(trim),rot=('y',-k*45))
-    for j,angle in enumerate((45,-45)):
-        fb.add(f'log{j}',0,.29,0,.86,.13,.16,wood('#59402b'),rot=('y',angle))
-    hue='#91e8ff' if cool else '#ff9a3d'
-    for k in range(5):
-        a=k*math.tau/5;px,pz=.26*math.cos(a),.26*math.sin(a)
-        fb.add(f'ember{k}',px,.29,pz,.14,.06,.14,bulb(hue,on),light=15 if on else None,shade=False)
-    # Particle flames are animated in the game; a small emissive core persists between particles.
+    """Low handcrafted brazier. The continuous sixteen-sided shell and thin
+       rolled lip replace the old pile of individual masonry blocks."""
+    fb=F(name)
+    body='#34515b' if cool else '#423b38'
+    lip='#b5d3d8' if cool else '#c98a4e'
+    inner='#182432' if cool else '#2c2426'
+    hue='#6fe2ff' if cool else '#ff8a35'
+    hot='#d6fcff' if cool else '#fff0a2'
+    N=16
+    def ring(tag,r,y,h,depth,c):
+        # The long axis of each section is tangent, so neighbouring sections
+        # meet edge-to-edge instead of looking like loose stacked cubes.
+        width=2*r*math.tan(math.pi/N)+.014
+        for k in range(N):
+            a=k*math.tau/N
+            fb.add(f'{tag}{k}',r*math.cos(a),y,r*math.sin(a),width,h,depth,
+                   solid(c),rot=('y',90-k*360/N))
+    def circular(c, ember=False):
+        def paint(f):
+            for y in range(f.h):
+                for x in range(f.w):
+                    xx=(x+.5)/f.w*2-1;zz=(y+.5)/f.h*2-1
+                    r=math.hypot(xx,zz)
+                    if r>1:continue
+                    if ember:
+                        # Painted fire bed with charred branches and incandescent coals,
+                        # not oversized rectangular logs.
+                        branch=(abs(xx+zz*.65)<.15 or abs(zz-xx*.55)<.14) and r<.83
+                        q=math.sin(x*3.8+y*1.7)+math.cos(x*1.4-y*2.9)
+                        col=('#3f3431' if branch else '#26242b')
+                        if on and r<.94 and q>1.0:col=mix(hue,hot,min(1,(q-1)*.75))
+                        elif on and r<.5 and q>-.2:col=shade(hue,-.4)
+                    else:col=c
+                    f.set(x,y,col)
+        return paint
+    # Low tapered foot and broad bowl, a narrow polished metallic rim.
+    fb.add('underside',0,.025,0,.82,0,.82,{'up':circular(body),'down':circular(body)})
+    ring('foot',.40,.02,.065,.10,shade(body,-.28))
+    ring('base',.49,.065,.075,.22,shade(body,-.12))
+    ring('curve1',.57,.14,.095,.21,body)
+    ring('curve2',.66,.235,.105,.15,shade(body,.04))
+    ring('curve3',.72,.34,.085,.115,shade(body,.08))
+    ring('rolled_lip',.735,.425,.041,.12,lip)
+    ring('inner_lip',.664,.388,.040,.046,shade(lip,-.25))
+    fb.add('recessed_ash',0,.386,0,1.31,0,1.31,{'up':circular(inner,True)},light=11 if on else None,shade=not on)
     if on:
-        fb.add('core',0,.38,0,.22,.20,.22,glow(hue),light=15,shade=False)
+        def fire(d,W,H,ff):
+            # A single flowing, layered flame silhouette with a luminous heart.
+            d.polygon([(W*.08,H*.98),(W*.10,H*.72),(W*.29,H*.47),(W*.40,H*.64),
+                (W*.54,H*.03),(W*.73,H*.41),(W*.70,H*.58),(W*.89,H*.35),
+                (W*.96,H*.71),(W*.91,H*.96)],fill=(*rgb(hue),255))
+            d.polygon([(W*.23,H*.98),(W*.28,H*.75),(W*.45,H*.68),(W*.57,H*.32),
+                (W*.72,H*.72),(W*.84,H*.95)],fill=(*rgb(hot),255))
+            d.polygon([(W*.41,H*.98),(W*.47,H*.79),(W*.55,H*.65),(W*.67,H*.98)],fill=(255,255,244,255))
+        flame=sprite(fire)
+        for k,theta in enumerate((0,60,120)):
+            fb.add(f'flame{k}',0,.395,0,.69,.50,0,{'south':flame,'north':mirrored(flame)},
+                   rot=('y',theta),light=15,shade=False)
     return fb
 
 def garden_lamp(name, c, blossom, on):

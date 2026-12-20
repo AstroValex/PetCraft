@@ -4,9 +4,55 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 from .core import *
 
+def lumi(out: Path):
+    """A friendly round firefly, with two tiny side wings, expressive eyes
+    and an uninterrupted rounded belly. All four moods use the same silhouette."""
+    tex=out/'assets/petcraft/textures/item'; mdl=out/'assets/petcraft/models/item'
+    for k,(base,highlight,edge) in enumerate((
+        ('#63ddd9','#e5fff7','#287b91'),('#b4e996','#f3ffe0','#568c72'),
+        ('#ffc16f','#fff0d6','#a86b52'),('#f3a6b8','#fff0e9','#a7597b'))):
+        im=Image.new('RGBA',(64,64));d=ImageDraw.Draw(im)
+        # Wings sit to either side and above the belly; no protruding tail or limbs.
+        for flip in (False,True):
+            def pos(x,y):return (64-x if flip else x,y)
+            d.polygon([pos(x,y) for x,y in ((18,22),(8,11),(3,13),(4,25),(11,35),(19,33))],fill=edge)
+            d.polygon([pos(x,y) for x,y in ((17,24),(8,14),(5,16),(7,25),(13,31),(19,30))],fill=highlight)
+            d.line([pos(8,19),pos(14,27)],fill=base,width=2)
+        d.ellipse((12,10,51,52),fill=edge)
+        d.ellipse((14,11,49,50),fill=base)
+        # Shaded, rounded contour and a softly lit forehead.
+        for y in range(13,49):
+            for x in range(15,49):
+                r=((x-31.5)/18)**2+((y-30.5)/20)**2
+                if r<.94:
+                    t=max(0,min(.86,.72-(y-13)/48-r*.13))
+                    im.putpixel((x,y),(*mix(base,highlight,t),255))
+        d.ellipse((22,15,29,19),fill=highlight)
+        d.ellipse((18,33,25,37),fill='#f3a8b5')
+        d.ellipse((39,33,46,37),fill='#f3a8b5')
+        ink='#244051'
+        if k==2: # hungry: wide pleading eyes
+            for cx in (25,39):
+                d.ellipse((cx-4,24,cx+4,34),fill=ink);d.ellipse((cx-2,25,cx,27),fill='#ffffff')
+            d.ellipse((30,37,33,40),fill=ink)
+        elif k==3: # bored: sleepy eyes, little sigh
+            for cx in (25,39):d.line((cx-4,29,cx+4,29),fill=ink,width=2)
+            d.arc((29,36,35,40),180,360,fill=ink,width=2)
+        else:
+            for cx in (25,39):
+                d.ellipse((cx-3,25,cx+3,33),fill=ink);d.rectangle((cx-1,26,cx,27),fill='#ffffff')
+            d.arc((28,32,36,40),0,180,fill=ink,width=2)
+        # Little forehead star is inside the rounded silhouette, not an appendage.
+        d.polygon([(32,15),(34,19),(38,20),(34,22),(32,25),(30,22),(26,20),(30,19)],fill=highlight)
+        im.save(tex/f'lumi{k}_round.png')
+        name=f'lumi{k}'
+        (mdl/f'{name}.json').write_text(json.dumps({'parent':'minecraft:item/generated','textures':{'layer0':f'petcraft:item/{name}_round'},'gui_light':'front'},separators=(',',':')))
+        write_item(out,name,m_ref(name))
+
 def build(out: Path):
     tex = out / 'assets/petcraft/textures/item'; tex.mkdir(parents=True, exist_ok=True)
     mdl = out / 'assets/petcraft/models/item'; mdl.mkdir(parents=True, exist_ok=True)
+    lumi(out)
     # Original, pixel-art PetCraft server crest: moon, rabbit silhouette and a glowing grove.
     logo=Image.new('RGBA',(64,64),(0,0,0,0));draw=ImageDraw.Draw(logo)
     draw.rounded_rectangle((1,1,62,62),radius=12,fill='#17223d',outline='#f2c16c',width=2)
@@ -155,3 +201,4 @@ def build(out: Path):
         (mdl/f'{name}.json').write_text(json.dumps(model,separators=(',',':')))
         write_item(out,'drape_preview_'+str(look),m_ref(name))
     write_item(out,'balcony_drape',select(0,[(str(i),m_ref(f'drape_{i}')) for i in themes],m_ref('drape_0')))
+
