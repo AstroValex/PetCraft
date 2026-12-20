@@ -87,7 +87,7 @@ final class Life {
     Hop.Run r=h.users.get(p);if(r==null||r.match!=null||r.mirror||r.ride>=0||!h.chosen(p)||r.flat&&r.edit>=0)return;
     int hunger=h.stat(p,"hungry"),quiet=h.stat(p,"quiet");
     List<Wheel.Option> o=new ArrayList<>();
-    o.add(new Wheel.Option("Talk to Lumi","A little idea for our day",null,BOOK,()->talk(p)));
+    o.add(new Wheel.Option(h.stat(p,"bored")>=600?"Play together":"Talk to Lumi","A little idea for our day",null,BOOK,()->talk(p)));
     o.add(new Wheel.Option("Share cookie",hunger<60?"Full tummy":"Give Lumi a free treat","cookie",COOKIE,()->{
         if(h.stat(p,"hungry")<60){say(p,"I'm all full, thank you!");return;}
         h.put(p,"hungry",0);boolean daily=h.stat(p,"snack")!=h.adventure.day();
@@ -112,14 +112,24 @@ final class Life {
  void talk(Player p){
     Hop.Run r=h.users.get(p);if(r==null)return;
     if(h.stat(p,"hungry")>=600){say(p,"Could we share a cookie?");return;}
-    if(h.stat(p,"bored")>=600){say(p,"Let's play a game together!");return;}
+    if(h.stat(p,"bored")>=600){playInvite(p);return;}
     if(!done(p)){
         String[] ideas={"Let's catch a falling star in ","Can we follow the butterflies?","I wonder what the trader has in ","Let's go fishing in ","Could we help deliver a lost parcel in ","Let's water a plant at home!","I think there's treasure in ","Let's watch the fireflies in ","Want to hop around the mushrooms in "};
         int e=event();say(p,ideas[e]+(e==1||e==5?"":Wilds.names[destination(p)]+ "?"));return;
     }
     if(h.stat(p,"dailyTree")!=h.adventure.day()){say(p,"The bunny at the Great Tree might have a treat for us!");return;}
     String[] ideas={"Let's find a quiet spot to watch the sky.","I'd love to fish with you.","Can we visit a grove we haven't explored?","Let's make our room feel cozy.","How about a game of Pawball?"};
-    say(p,ideas[Math.floorMod(h.nowSeconds()/120+p.getEntityId(),ideas.length)]);
+    int idea=Math.floorMod(h.nowSeconds()/120+p.getEntityId(),ideas.length);if(idea==4)playInvite(p);else say(p,ideas[idea]);
+ }
+ void playInvite(Player p){
+    int game=Math.floorMod(h.nowSeconds()/120+p.getEntityId(),Arcade.names.length);
+    say(p,"Want to play "+Arcade.names[game]+" together?");
+    h.wheel.openLumi(p,List.of(
+        new Wheel.Option("Let's play",Arcade.names[game],null,SLIME_BALL,()->{
+            if(h.users.get(p).queued==game)h.toast(p,"We're already waiting for "+Arcade.names[game]);else h.arcade.queue(p,game);
+        }),
+        new Wheel.Option("Maybe later","Keep exploring together",null,FEATHER,()->say(p,"Okay! I'll be right here."))),
+        "§bLumi • play together?",null);
  }
  void eventChoice(Player p,int e,int next,int w){
     if(w!=window()||done(p)){h.toast(p,"Event complete or refreshed");menu(p);return;}

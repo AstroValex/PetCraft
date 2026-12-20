@@ -168,7 +168,7 @@ final class Arcade {
             tr.getScale().set(type==0?7f:5f);board.setTransformation(tr);parts.add(board);
         }
         if(type==0)ball=show(0,.6,0,SLIME_BALL,1.6f,"football");
-        if(type==1)wave();
+        if(type==1){kitchenDecor();wave();}
         if(training)addBots();
         begin=h.t+80;end=begin+new int[]{3600,9600,2400}[i];
         for(int n=0;n<team.size();n++){
@@ -178,7 +178,7 @@ final class Arcade {
             p.removePotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING);
             h.travel(p,spawn(p));h.bar(p);p.getInventory().setHeldItemSlot(0);h.pet(p,r);r.recharge=80;r.ready=begin;
             if(type==1){
-                p.sendTitle("§d§lCookie Chaos: Big Room","§fShared by Lentou • climb, find, deliver",3,65,8);
+                brighten(p);p.sendTitle("§d§lCookie Chaos: Big Room","§fShared by Lentou • climb, find, deliver",3,65,8);
                 p.sendMessage("§dBig Room • PocketPinas Staff Team, shared by Lentou. §fFind a cookie on the furniture, then climb the basket rim and land inside.");
             }else p.sendTitle("§6"+names[i],type==0?(n%2==0?"Red • score in blue":"Blue • score in red"):type==1?"One cookie at a time • 4 deliveries":"You are "+(p==hunter?"the freezer":"a runner"),3,55,5);
         }
@@ -261,6 +261,12 @@ final class Arcade {
         int[] s=route.current();f.teleport(h.at(cx+s[0],s[2]+.6,s[1]));food.add(f);
     }
     void cookies(){
+        for(Player p:team){
+            Location l=p.getLocation();
+            if(h.t%200==0)brighten(p);
+            if(!cargo.containsKey(p)&&LentouRoom.inBasket(l.getX()-cx-.5,l.getY()-100,l.getZ()-.5)
+                &&(p.isOnGround()||!l.clone().subtract(0,.15,0).getBlock().isPassable()))basketExit(p);
+        }
         if(!food.isEmpty()){
             ItemDisplay f=food.get(0);
             Location spot=f.getLocation();
@@ -274,8 +280,8 @@ final class Arcade {
         if(!cargo.isEmpty()){
             Player carrier=cargo.keySet().iterator().next();Location l=carrier.getLocation();
             ItemDisplay f=cargo.get(carrier);f.teleport(l.clone().add(0,1.85,0));
-            if(LentouRoom.inBasket(l.getX()-cx-.5,l.getY()-100,l.getZ()-.5)&&carrier.isOnGround()){
-                score++;f.remove();cargo.clear();
+            if(LentouRoom.inBasket(l.getX()-cx-.5,l.getY()-100,l.getZ()-.5)&&(carrier.isOnGround()||!l.clone().subtract(0,.15,0).getBlock().isPassable())){
+                score++;f.remove();cargo.clear();basketExit(carrier);
                 h.w.spawnParticle(Particle.HAPPY_VILLAGER,l,38,1,1,1,.05);
                 if(score<goal())wave();else celebrate();
                 return;
@@ -330,6 +336,40 @@ final class Arcade {
             if(h.t%4==0)h.w.spawnParticle(vertical?Particle.ELECTRIC_SPARK:Particle.CLOUD,l,2,.14,.04,.14,.005);
         }
         bot.teleport(next);
+    }
+    void brighten(Player p){
+        p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.NIGHT_VISION,12000,0,false,false,false));
+    }
+    void unlight(Player p){if(type==1)p.removePotionEffect(org.bukkit.potion.PotionEffectType.NIGHT_VISION);}
+    void basketExit(Player p){
+        h.travel(p,h.at(cx+4,0,31));safe.put(p,h.t+45);
+        h.w.spawnParticle(Particle.HAPPY_VILLAGER,p.getLocation().add(0,.8,0),12,.35,.45,.35,.01);
+        h.toast(p,"Basket exit • back to the kitchen!");
+    }
+    void kitchenDecor(){
+        // Apply in old worlds too. Invisible ceiling lights and a lighted basket entrance.
+        for(int x=-45;x<=45;x+=9)for(int z=-45;z<=45;z+=9){
+            var b=h.w.getBlockAt(cx+x,106,z);
+            if(b.getType().isAir())b.setBlockData(Bukkit.createBlockData("minecraft:light[level=15]"),false);
+        }
+        for(int y=0;y<4;y++){
+            var b=h.w.getBlockAt(cx+4,100+y,18);
+            if(b.getType().isAir()&&b.getRelative(org.bukkit.block.BlockFace.NORTH).getType().isSolid())
+                b.setBlockData(Bukkit.createBlockData("minecraft:ladder[facing=south,waterlogged=false]"),false);
+        }
+        for(int dx:new int[]{-3,3}){
+            var lantern=show(4+dx,4.65,25,LANTERN,1.1f,null);
+            lantern.setBrightness(new Display.Brightness(15,15));
+        }
+        var sign=h.w.spawn(h.at(cx+4,5.8,25),TextDisplay.class);
+        sign.setText("§6§lCOOKIE BASKET\n§fLand inside • automatic exit");sign.setBillboard(Display.Billboard.CENTER);
+        sign.setBrightness(new Display.Brightness(15,15));sign.setPersistent(false);parts.add(sign);
+        for(int[] pos:new int[][]{{-40,2,31},{38,2,34},{-25,2,-36},{32,2,-34}}){
+            if(h.w.getBlockAt(cx+pos[0],100+pos[1],pos[2]).isPassable()){
+                var lamp=show(pos[0],pos[1],pos[2],GLOWSTONE,.85f,null);
+                lamp.setBrightness(new Display.Brightness(15,15));
+            }
+        }
     }
     int feast;
     void celebrate(){
@@ -483,11 +523,11 @@ final class Arcade {
         if(feast==0&&type!=0&&h.t%20==0)for(Player p:team)h.toast(p,type==1?cookieHint(p):p==hunter?"Touch runners":"Stand beside ice for 2s");
         if(type!=0&&feast==0&&(h.t>=end||type==2&&frozen.size()==team.size()-1))finish(true);
     }
-    void leave(Player p){team.remove(p);side.remove(p);frozen.remove(p);dropCookie(p);h.users.get(p).match=null;}
+    void leave(Player p){unlight(p);team.remove(p);side.remove(p);frozen.remove(p);dropCookie(p);h.users.get(p).match=null;}
     void finish(boolean reward){
         done=true;live.remove(this);for(Entity d:parts)d.remove();
         for(Player p:team){
-            boolean win=type==0?(side.get(p)==0?score>other:other>score):type==1?score>=goal():(p==hunter)==(frozen.size()==team.size()-1);
+            unlight(p);boolean win=type==0?(side.get(p)==0?score>other:other>score):type==1?score>=goal():(p==hunter)==(frozen.size()==team.size()-1);
             h.users.get(p).match=null;h.exit(p);Location back=type==0?h.at(-29,0,1):h.at(h.land.gx(type),0,17);back.setYaw(180);h.travel(p,back);h.bar(p);p.getInventory().setHeldItemSlot(0);h.pet(p,h.users.get(p));
             if(training){p.sendTitle("§6Practice complete",type==2?score+" / 3 frozen":type==0?tally():score+" / 4 delivered",3,45,5);continue;}
             h.life.fun(p);if(reward){if(win)h.life.win(p,type);int earned=win?25:10;h.earn(p,earned);p.sendTitle(win?"§6Victory":"§bRound over",(type==0?tally()+" §f• ":"")+"+"+earned+" Acorns",3,45,5);}

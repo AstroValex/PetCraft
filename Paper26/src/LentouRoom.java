@@ -444,7 +444,7 @@ final class LentouRoom {
     return costs;
  }
  static boolean inBasket(double x,double y,double z){
-    return Math.hypot(x-BASKET_X,z-BASKET_Z)<3.0&&y>=-.15&&y<=.85;
+    return Math.hypot(x-BASKET_X,z-BASKET_Z)<3.5&&y>=-.15&&y<=.85;
  }
  static BlockData[] blocks(){
     BlockData[] result=new BlockData[PALETTE.length];
