@@ -10,7 +10,7 @@ import static org.bukkit.Material.*;
 final class Closet {
  final Hop h;
  Closet(Hop h){this.h=h;}
- static final String[] TABS={"Hats","Face","Outfits","Back","Charms","Trails"};
+ static final String[] TABS={"Hats","Face","Outfits","Wings & Capes","Charms","Trails"};
  static final int[] TAB_ICON={0,93,98,105,109,11};
  static final int PER_PAGE=9;
  static final class State {}   // kept so older references compile; the wardrobe lives on the wheel now
@@ -99,13 +99,18 @@ final class Closet {
     if(why!=null){h.toast(p,why.replaceAll("§.",""));p.playSound(p.getLocation(),Sound.BLOCK_NOTE_BLOCK_BASS,.5f,.8f);return;}
     int idx=s==null?-1:s.hover;
     if(s!=null&&s.confirm!=idx){s.confirm=idx;s.hover=-3;p.playSound(p.getLocation(),Sound.BLOCK_NOTE_BLOCK_PLING,.5f,1.4f);return;}
-    h.put(p,"acorns",h.stat(p,"acorns")-Hop.prices[n]);
-    if(n<60)h.put(p,"owned",h.owned(p)|(1L<<n));else h.put(p,"fashion."+n,1);
-    h.put(p,"outfit38",Hop.toggle(h.worn(p),n).toString(16));h.saveConfig();
+    buy(p,n);
     p.playSound(p.getLocation(),Sound.ENTITY_PLAYER_LEVELUP,.6f,1.5f);
     p.sendTitle("","§aBought & wearing • "+Hop.styles[n],3,40,8);
     p.spawnParticle(Particle.HAPPY_VILLAGER,p.getLocation().add(0,1,0),16,.4,.5,.4,0);
     h.pet(p,r);items(p,r,tab,page);
+ }
+ /** Pay for a piece and put it on (no checks: callers check lock() first). */
+ void buy(Player p,int n){
+    h.put(p,"acorns",h.stat(p,"acorns")-Hop.prices[n]);
+    if(n<60)h.put(p,"owned",h.owned(p)|(1L<<n));else h.put(p,"fashion."+n,1);
+    if(!h.worn(p).testBit(n))h.put(p,"outfit38",Hop.toggle(h.worn(p),n).toString(16));
+    h.saveConfig();
  }
  void tick(Player p,Hop.Run r){}
  boolean click(Player p){return false;}

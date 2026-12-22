@@ -469,7 +469,7 @@ public class Hop extends JavaPlugin implements Listener {
  }
  long flipUntil;
  boolean flipped(){return flipUntil>System.currentTimeMillis();}
- static final String PACK="fa685c55f9d4eecaaac1d3d3ae794b006372b70b";
+ static final String PACK="64cefc4f3e102b7d581e17c36d5d1e2b224a3518";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
  final Set<UUID> dressed=new HashSet<>();
  // Custom models are invisible to clients until the pack resolves successfully.
@@ -1812,6 +1812,7 @@ public class Hop extends JavaPlugin implements Listener {
         return;
     }
     if(caves.talk(p,e.getRightClicked()))return;
+    if(makeover.quickBuy(p,e.getRightClicked()))return;
     if(commons.guide(p,e.getRightClicked())||festival.click(p,e.getRightClicked())||archive.click(p,e.getRightClicked())||plaza.click(p,e.getRightClicked())||village.board(p,e.getRightClicked())||swings.board(p,e.getRightClicked())||arcade.joinHost(p,e.getRightClicked()))return;
     if(users.get(p).flat){if(!nest.tool(p,users.get(p)))aimDecor(p,false);return;}
     for(int i=0;i<7;i++)if(guides[i]==e.getRightClicked()||caps[i]==e.getRightClicked()){talk(p,i);return;}

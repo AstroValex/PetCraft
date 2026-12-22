@@ -25,7 +25,7 @@ final class Wheel {
     List<Option> options;Location center,hold;Vector dir,right,up;TextDisplay title,info;ItemDisplay ring,focus,doll;
     int hover=-2,opened,confirm=-1;boolean sub,waitSneakRelease,lumi;String heading;double k=1;float spin;Runnable back;
  }
- static final double DIST=2.25,RADIUS=.99;static final float RING=2.65f;
+ static final double DIST=2.25,RADIUS=.86;static final float RING=2.65f;
 
  // ------------------------------------------------------------------ menus
  List<Option> main(Player p){
@@ -258,12 +258,13 @@ final class Wheel {
         double a=2*Math.PI*i/n,x=Math.sin(a)*rad,y=Math.cos(a)*rad;
         if(itemMode){
             // pieces show only their picture; the name and price appear beside the wheel when you look
-            ItemDisplay icon=o.stack()!=null?mini(p,s,at(s,x,y,-.19*s.k),o.stack()):icon(p,s,at(s,x,y,-.19*s.k),o.model(),o.icon(),baseScale(o,s));
+            double ix=Math.sin(a)*.9*s.k,iy=Math.cos(a)*.9*s.k;
+            ItemDisplay icon=o.stack()!=null?mini(p,s,at(s,ix,iy,-.19*s.k),o.stack()):icon(p,s,at(s,ix,iy,-.19*s.k),o.model(),o.icon(),baseScale(o,s));
             s.icons.add(icon);s.labels.add(null);continue;
         }
         ItemDisplay icon=o.stack()!=null?mini(p,s,at(s,x,y+.07*s.k,-.19*s.k),o.stack()):icon(p,s,at(s,x,y+.07*s.k,-.19*s.k),o.model(),o.icon(),baseScale(o,s));
         s.icons.add(icon);
-        TextDisplay label=text(p,s,at(s,x,y-.27*s.k,-.37*s.k),"§f"+label(o.label()),n>=8?.20f:.24f);
+        TextDisplay label=text(p,s,at(s,x,y-.24*s.k,-.37*s.k),"§f"+label(o.label()),n>=8?.19f:.22f);
         label.setLineWidth(92);
         label.setBackgroundColor(Color.fromARGB(245,20,27,43));
         s.labels.add(label);
@@ -293,7 +294,7 @@ final class Wheel {
  static float baseScale(Option o,State s){
     if(o.stack()!=null&&o.stack().getType()==PAPER)return (float)(.5*s.k);
     boolean model=o.style()>=0||o.model()!=null&&(o.model().startsWith("room_icon_")||o.model().startsWith("icon_")||o.model().startsWith("furn_"));
-    return (float)((model?.48:.42)*s.k);
+    return (float)((model?.40:.36)*s.k);
  }
  static String label(String name){
     // Long furniture names use two compact lines instead of overlapping neighboring slots.
@@ -442,14 +443,15 @@ final class Wheel {
  void declutter(Player p,State s){
     double reach=(RING*s.k)/2+.45;
     Vector eye=p.getEyeLocation().toVector();
-    for(Entity e:p.getWorld().getNearbyEntities(s.center,reach+1.2,reach+1.4,reach+1.2)){
+    for(Entity e:p.getWorld().getNearbyEntities(s.center.clone().add(s.dir.clone().multiply(2)),reach+3,reach+3,reach+3)){
         if(e==p||e instanceof Player||!p.canSee(e)||p.getPassengers().contains(e))continue;
         Vector at=e.getLocation().toVector().add(new Vector(0,e.getHeight()/2,0));
         Vector rel=at.clone().subtract(s.center.toVector());
         double along=rel.dot(s.dir);
         double side=rel.clone().subtract(s.dir.clone().multiply(along)).length();
         // in the wheel's disc, or between your eyes and the wheel
-        boolean inDisc=Math.abs(along)<.9&&side<reach+.4;
+        // in the wheel's disc or anywhere behind it (signs and labels on walls would show through the text)
+        boolean inDisc=along>-.9&&along<4.5&&side<reach+.4+Math.max(0,along)*.35;
         double toEye=at.clone().subtract(eye).dot(s.dir);
         boolean between=toEye>0&&toEye<s.center.toVector().subtract(eye).length()&&side<reach;
         if(!inDisc&&!between)continue;

@@ -241,6 +241,13 @@ final class Makeover {
         var tr=t.getTransformation();tr.getScale().set(.42f);t.setTransformation(tr);t.setBrightness(new Display.Brightness(15,15));
         showLabels.add(t);h.props.add(t);
     }
+    for(Interaction i:buyBoxes.keySet())i.remove();buyBoxes.clear();
+    double[][] boxes={{4.5,1.05,-5.5,.9,1.3},{9.5,1.05,-5.5,.9,1.3},{5.5,1,-6.5,.9,1.1},{8.5,1,-6.5,.9,1.1},{4.5,1.05,-3.5,.9,.9}};
+    for(int k=0;k<boxes.length;k++){
+        double[] b=boxes[k];int spot=k;
+        Interaction box=h.w.spawn(new Location(h.w,b[0],100+b[1],b[2]),Interaction.class,e->{e.setPersistent(false);});
+        box.setInteractionWidth((float)b[3]);box.setInteractionHeight((float)b[4]);buyBoxes.put(box,spot);h.props.add(box);
+    }
     refreshShowcase();
     // Daily Bunny: medallion rug and two bonsai
     prop(-6,0,4,0,"furn_62","on",4);
@@ -368,6 +375,41 @@ final class Makeover {
     }
  }
  final List<ItemDisplay> showcase=new ArrayList<>();final List<TextDisplay> showLabels=new ArrayList<>();
+ final Map<Interaction,Integer> buyBoxes=new HashMap<>();
+ final List<List<Integer>> spotItems=new ArrayList<>(List.of(new ArrayList<>(),new ArrayList<>(),new ArrayList<>(),new ArrayList<>(),new ArrayList<>()));
+ final Map<UUID,int[]> pending=new HashMap<>();
+ /** Quick buy: right-click a mannequin or display in the boutique to buy what it shows (click twice to confirm). */
+ boolean quickBuy(Player p,Entity e){
+    Integer spot=e instanceof Interaction i?buyBoxes.get(i):null;if(spot==null)return false;
+    Hop.Run r=h.users.get(p);if(r==null)return true;
+    if(!h.dressed.contains(p.getUniqueId())){h.toast(p,"Accept the Grove pack for outfits");return true;}
+    List<Integer> look=spotItems.get(spot),need=new ArrayList<>();
+    for(int n:look)if(!h.closet.own(p,r,n))need.add(n);
+    if(look.isEmpty())return true;
+    if(need.isEmpty()){
+        java.math.BigInteger wear=h.worn(p);
+        for(int n:look)if(!wear.testBit(n))wear=Hop.toggle(wear,n);
+        h.put(p,"outfit38",wear.toString(16));h.saveConfig();h.pet(p,r);
+        h.toast(p,"§aYou own this • wearing it now");p.playSound(p.getLocation(),Sound.ITEM_ARMOR_EQUIP_LEATHER,.7f,1.2f);return true;
+    }
+    int cost=0;for(int n:need){String why=h.closet.lock(p,r,n);if(why!=null){h.toast(p,why.replaceAll("§.","")+" • "+Hop.styles[n]);p.playSound(p.getLocation(),Sound.BLOCK_NOTE_BLOCK_BASS,.5f,.8f);return true;}cost+=Hop.prices[n];}
+    if(h.stat(p,"acorns")<cost){h.toast(p,"§cNeed ◆ "+cost+" • you have ◆ "+h.stat(p,"acorns"));p.playSound(p.getLocation(),Sound.BLOCK_NOTE_BLOCK_BASS,.5f,.8f);return true;}
+    int[] wait=pending.get(p.getUniqueId());
+    if(wait==null||wait[0]!=spot||wait[1]<h.t){
+        pending.put(p.getUniqueId(),new int[]{spot,h.t+80});
+        List<String> names=new ArrayList<>();for(int n:need)names.add(Hop.styles[n]);
+        h.toast(p,"§6Click again to buy "+String.join(", ",names)+" for ◆ "+cost);
+        p.playSound(p.getLocation(),Sound.BLOCK_NOTE_BLOCK_PLING,.5f,1.4f);return true;
+    }
+    pending.remove(p.getUniqueId());
+    for(int n:need)h.closet.buy(p,n);
+    java.math.BigInteger wear=h.worn(p);for(int n:look)if(!wear.testBit(n))wear=Hop.toggle(wear,n);
+    h.put(p,"outfit38",wear.toString(16));h.saveConfig();h.pet(p,r);
+    p.sendTitle("","§aBought & wearing • ◆ "+cost,3,40,8);
+    p.playSound(p.getLocation(),Sound.ENTITY_PLAYER_LEVELUP,.6f,1.5f);
+    p.spawnParticle(Particle.HAPPY_VILLAGER,p.getLocation().add(0,1,0),16,.4,.5,.4,0);
+    return true;
+ }
  /** Every so often the mannequins and pedestals show a new set of pieces you can buy, with names and prices. */
  void refreshShowcase(){
     if(showcase.size()<5||showLabels.size()<5)return;
@@ -376,22 +418,23 @@ final class Makeover {
     for(int i=0;i<Hop.styles.length;i++)if(Hop.prices[i]>0&&Hop.category[i]!=5)forSale.add(i);
     String[] kinds={"cat","fox","rabbit","frog","pig","wolf","chicken"};
     for(int m=0;m<2;m++){
-        String[] slots={"0","stand","","","","",""};List<String> names=new ArrayList<>();int cost=0;
+        String[] slots={"0","stand","","","","",""};List<String> names=new ArrayList<>();int cost=0;spotItems.get(m).clear();
         for(int c=0;c<5;c++){
             if(c>0&&rng.nextInt(3)==0)continue;
             List<Integer> pool=new ArrayList<>();for(int i:forSale)if(Hop.category[i]==c)pool.add(i);
-            if(pool.isEmpty())continue;int pick=pool.get(rng.nextInt(pool.size()));slots[2+c]=String.valueOf(pick);names.add(Hop.styles[pick]);cost+=Hop.prices[pick];
+            if(pool.isEmpty())continue;int pick=pool.get(rng.nextInt(pool.size()));slots[2+c]=String.valueOf(pick);names.add(Hop.styles[pick]);cost+=Hop.prices[pick];spotItems.get(m).add(pick);
         }
         ItemDisplay d=showcase.get(m);ItemStack it=d.getItemStack();var meta=it.getItemMeta();
         meta.setItemModel(new NamespacedKey("petcraft","pal_"+kinds[rng.nextInt(kinds.length)]));
         var cmd=meta.getCustomModelDataComponent();cmd.setStrings(Arrays.asList(slots));meta.setCustomModelDataComponent(cmd);it.setItemMeta(meta);d.setItemStack(it);
-        showLabels.get(m).setText("§d§lNew look\n§f"+String.join("\n§f",names)+"\n§6◆ "+cost);
+        showLabels.get(m).setText("§d§lNew look\n§f"+String.join("\n§f",names)+"\n§6◆ "+cost+"\n§a▶ Right-click to buy");
     }
     for(int k=0;k<3;k++){
         int pick=forSale.get(rng.nextInt(forSale.size()));
         ItemDisplay d=showcase.get(2+k);ItemStack it=d.getItemStack();var meta=it.getItemMeta();
         meta.setItemModel(new NamespacedKey("petcraft","icon_"+pick));it.setItemMeta(meta);d.setItemStack(it);
-        showLabels.get(2+k).setText("§f"+Hop.styles[pick]+"\n§6◆ "+Hop.prices[pick]);
+        spotItems.get(2+k).clear();spotItems.get(2+k).add(pick);
+        showLabels.get(2+k).setText("§f"+Hop.styles[pick]+"\n§6◆ "+Hop.prices[pick]+"\n§a▶ Right-click");
     }
  }
  ItemDisplay mannequin(double x,double y,double z,String kind,String outfit){

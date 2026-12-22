@@ -1,4 +1,9 @@
-# PetCraft 5.0.0 for Paper 26.3
+# PetCraft 5.1.0 for Paper 26.3
+
+## What's new in 5.1.0
+- **Starfall Showdown**: 4 minutes of questing where nobody can get hurt (hits and spells only nudge). The boss bar is a compass pointing to your hidden item (anywhere on the island) or back to your quest giver. Every returned item makes your wand, armor and shove stronger. Two Star Crates drop mid-game: grab one to freeze everyone else for 10 seconds, score +1 and get your next item straight away. When time is up the quest givers wave goodbye and fly off, the island crumbles from the edges inward, and the last animal standing wins; fallen animals watch from a cloud.
+- **Shop**: right-click a mannequin or display in Maple's Boutique to quick-buy what it shows (click again to confirm).
+- **Wheels**: icons sit fully inside the ring, signs and props behind a wheel are hidden while it is open, and the "Back" wardrobe tab is now "Wings & Capes".
 
 ## What's new in 5.0.0
 - **Starfall Showdown, rebuilt**: a six-pointed floating star island. Every animal owns one garden (Sunflower Meadow, Mushroom Glade, Frost Garden, Sunset Oasis, Cherry Grove, Mossy Marsh) with a quest giver at their camp who asks for something lost in their bushes. Right-click bushes to search, bring the item back for a reward: a magic wand (Ember burns, Storm shocks, Gust launches into the air, Frost slows, Bubble traps, Comet blasts), animal armor (Leaf, Bark, Crystal, Starsteel) or a power-up. Deliveries are ★★, knockouts ★; first to 12 stars wins. Your stars, quest, leader and time are on the boss bar; health, armor and wand on the action bar.
