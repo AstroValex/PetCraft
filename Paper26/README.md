@@ -1,4 +1,11 @@
-# PetCraft 4.7.0 for Paper 26.3
+# PetCraft 5.0.0 for Paper 26.3
+
+## What's new in 5.0.0
+- **Starfall Showdown, rebuilt**: a six-pointed floating star island. Every animal owns one garden (Sunflower Meadow, Mushroom Glade, Frost Garden, Sunset Oasis, Cherry Grove, Mossy Marsh) with a quest giver at their camp who asks for something lost in their bushes. Right-click bushes to search, bring the item back for a reward: a magic wand (Ember burns, Storm shocks, Gust launches into the air, Frost slows, Bubble traps, Comet blasts), animal armor (Leaf, Bark, Crystal, Starsteel) or a power-up. Deliveries are ★★, knockouts ★; first to 12 stars wins. Your stars, quest, leader and time are on the boss bar; health, armor and wand on the action bar.
+- **Cookie Chaos: Giant Living Room**: the owner's living room map with ladders up the furniture and a picnic basket drop-off. Cookies hide at random spots away from edges, with no hints. Vacuums drive up furniture walls, never stack inside each other, and suck you back to the basket. A caught carrier drops the cookie right there; after 7 seconds it fades away to a new hiding spot. Delivering no longer teleports you; climb out with the basket ladder. Score and time are on the boss bar.
+- **Fairground**: a Starfall Gate plaza with a star mosaic, a swirling portal ring, garden plinths and orbiting crystals; a prism tunnel and giant mushrooms that keep changing colour; string lights and fireflies.
+- **Maple's Boutique**: a lit display wall with a mirror, Maple on her counter, two mannequins and three displays that show a new set of buyable pieces with prices every 30 seconds, and a clothing rack.
+- **Wardrobe and shop wheel**: pieces show only their picture; the name, price and status appear in a panel beside the wheel, and your Acorns are always shown above it.
 
 ## What's new in 4.7.0
 - **Dance floor**: a full band that never stops (kick, snare, hats, pumping bass, lead, sparkly arps), a new song every half minute or when someone taps the mixer, and a floor that recolors on every beat in rings, pinwheels, spirals, checkers, sparkles and waves, with flashing lamp tiles, speaker lights, lasers, a mirror ball and firework drops.

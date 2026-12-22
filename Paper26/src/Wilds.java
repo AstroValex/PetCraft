@@ -157,7 +157,7 @@ final class Wilds extends ChunkGenerator {
  public int getBaseHeight(WorldInfo info,Random rnd,int x,int z,HeightMap type){double gap=shore(x,z);return gap< -8?0:falls(x,z)?104:gap<0?0:Math.max(SEA,height(x,z))+1;}
  public void generateNoise(WorldInfo info,Random random,int cx,int cz,ChunkData data){
     int x0=cx*16,z0=cz*16;
-    if(BrawlArena.generate(x0,z0,data)||LentouRoom.generate(x0,z0,data))return;
+    if(BrawlArena.generate(x0,z0,data)||LivingRoom.generate(x0,z0,data))return;
     if(x0< -7900){
         int index=Math.floorDiv(-x0-14000+96,192);
         if(index<0||index>=24||z0< -55||z0>40)return;

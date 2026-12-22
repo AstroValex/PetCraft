@@ -242,15 +242,25 @@ final class Wheel {
             d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);d.setBrightness(new Display.Brightness(15,15));d.setViewRange(.4f);d.setInterpolationDuration(3);});
         p.showEntity(h,s.doll);s.parts.add(s.doll);dress(p,s,-1);
         s.title=text(p,s,at(s,0,.42*s.k,-.06),"",.22f);
-        s.info=text(p,s,at(s,0,-ring/2-.28*s.k,-.06),"",.34f);
-        s.info.setBackgroundColor(Color.fromARGB(225,14,16,30));s.info.setLineWidth(210);
+        // details of the piece you look at sit beside the wheel, never on top of the slots
+        s.info=text(p,s,at(s,ring/2+.78*s.k,.05*s.k,-.06),"",.3f);
+        s.info.setBackgroundColor(Color.fromARGB(235,14,16,30));s.info.setLineWidth(150);s.info.setShadowed(true);
+        // your Acorns are always in view above the wheel
+        TextDisplay purse=text(p,s,at(s,0,ring/2+.2*s.k,-.06),"§6§l◆ "+String.format("%,d",h.stat(p,"acorns"))+" §6Acorns",.34f);
+        purse.setBackgroundColor(Color.fromARGB(235,40,28,10));purse.setShadowed(true);
     }else{
         s.title=text(p,s,lumi?at(s,0,-ring/2-.24*s.k,-.10*s.k):at(s,0,-.06*s.k,-.06),"",.24f);s.title.setLineWidth(145);
         if(lumi)s.title.setBackgroundColor(Color.fromARGB(245,20,27,43));
     }
+    boolean itemMode=doll&&options.stream().anyMatch(o->o.style()>=0);
     for(int i=0;i<n;i++){
         Option o=options.get(i);
         double a=2*Math.PI*i/n,x=Math.sin(a)*rad,y=Math.cos(a)*rad;
+        if(itemMode){
+            // pieces show only their picture; the name and price appear beside the wheel when you look
+            ItemDisplay icon=o.stack()!=null?mini(p,s,at(s,x,y,-.19*s.k),o.stack()):icon(p,s,at(s,x,y,-.19*s.k),o.model(),o.icon(),baseScale(o,s));
+            s.icons.add(icon);s.labels.add(null);continue;
+        }
         ItemDisplay icon=o.stack()!=null?mini(p,s,at(s,x,y+.07*s.k,-.19*s.k),o.stack()):icon(p,s,at(s,x,y+.07*s.k,-.19*s.k),o.model(),o.icon(),baseScale(o,s));
         s.icons.add(icon);
         TextDisplay label=text(p,s,at(s,x,y-.27*s.k,-.37*s.k),"§f"+label(o.label()),n>=8?.20f:.24f);
@@ -271,7 +281,7 @@ final class Wheel {
         }
     }
     String keys=(back!=null||sub?"§f§lF§r§f back   ":"§f§lF§r§f close   ")+"§f§l⇧ Sneak§r§f close";
-    TextDisplay hint=text(p,s,at(s,0,-ring/2-(doll||lumi?.91:.35)*s.k,-.06),keys,.27f);
+    TextDisplay hint=text(p,s,at(s,0,-ring/2-(lumi?.91:.35)*s.k,-.06),keys,.27f);
     hint.setBackgroundColor(Color.fromARGB(230,150,45,60));
     hover(p,s,-1);
     if(old==null&&!r.flat)p.playSound(p.getLocation(),Sound.UI_TOAST_IN,.6f,1.6f);
@@ -351,6 +361,7 @@ final class Wheel {
             d.setInterpolationDelay(0);d.setInterpolationDuration(3);d.setTransformation(tr);
         }
         TextDisplay label=s.labels.get(j);
+        if(label==null)continue;
         label.setText((j==i?"§0§l":"§f")+label(s.options.get(j).label()));
         label.setBackgroundColor(j==i?Color.fromARGB(255,255,220,147):Color.fromARGB(245,20,27,43));
     }
@@ -366,8 +377,15 @@ final class Wheel {
     if(s.doll!=null){
         Option o=i>=0?s.options.get(i):null;
         dress(p,s,o==null?-1:o.style());
-        if(o==null){s.info.setText(s.heading+"\n§7look at a piece to try it on");s.title.setText("");}
-        else{s.info.setText("§e§l"+o.label()+"\n§f"+o.sub()+(s.confirm==i?"\n§6§lClick again to buy":""));s.title.setText("");}
+        String head=s.heading.contains(" §7•")?s.heading.substring(0,s.heading.indexOf(" §7•")):s.heading;
+        if(o==null){s.info.setText(head+"\n§7Look at a piece\n§7to try it on");s.title.setText("");}
+        else{
+            String[] bits=o.sub().split(" §7• ");
+            StringBuilder t=new StringBuilder("§e§l"+o.label());
+            for(String b:bits)t.append("\n").append(b.replace(" §f• ","\n§f"));
+            if(s.confirm==i)t.append("\n§6§lClick again to buy");
+            s.info.setText(t.toString());s.title.setText("");
+        }
         return;
     }
     if(i<0)s.title.setText(s.heading+"\n§7"+(s.lumi?"Say hello":s.sub?"look here • back":"look here • close"));
