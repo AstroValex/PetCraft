@@ -94,6 +94,7 @@ public class Hop extends JavaPlugin implements Listener {
  org.bukkit.scoreboard.Team models;
  Landscape land=new Landscape(this);
  Arcade arcade=new Arcade(this);
+ final Carnival carnival=new Carnival(this);
  Plaza plaza=new Plaza(this);
  RootWatch watch=new RootWatch(this);
  Adventure adventure=new Adventure(this);
@@ -468,7 +469,7 @@ public class Hop extends JavaPlugin implements Listener {
  }
  long flipUntil;
  boolean flipped(){return flipUntil>System.currentTimeMillis();}
- static final String PACK="5e6eb385cbc6ecf4ada3afe337dc2f03c3c30123";
+ static final String PACK="c43f14c24c640f939ceb455284a7e682735e3f1f";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
  final Set<UUID> dressed=new HashSet<>();
  // Custom models are invisible to clients until the pack resolves successfully.
@@ -1618,8 +1619,8 @@ public class Hop extends JavaPlugin implements Listener {
  static boolean blinkBounds(int type,double x,double y,double z){
     return switch(type){
         case 0,2 -> Math.abs(x)<30.5&&Math.abs(z)<20.5&&y>=99.5&&y<=107.8;
-        case 1 -> Math.abs(x)<69&&Math.abs(z)<69&&y>=99.5&&y<=184.5;
-        case 3 -> Math.hypot(x,z)<20.2&&y>=99.5&&y<=107.8;
+        case 1 -> x>-47.5&&x<47.5&&z>-51.5&&z<52.5&&y>=99.5&&y<=158;
+        case 3 -> Math.hypot(x,z)<46&&y>=99.5&&y<=110;
         default -> y>=56&&y<=300;
     };
  }
@@ -1699,7 +1700,7 @@ public class Hop extends JavaPlugin implements Listener {
         }
         
         for(int i=1;i<3;i++)if(Math.abs(x-land.gx(i))<=3&&z>=12&&z<=17&&l.getY()<104){arcade.queue(p,i);return;}
-        if(Math.abs(x-84)<=3&&z>=31&&z<=36&&l.getY()<104){arcade.queue(p,3);return;}
+        if(Math.abs(x-Carnival.GX)<=6&&z>=Carnival.GZ-6&&z<=Carnival.GZ+5&&l.getY()<104){arcade.queue(p,3);return;}
     }
     if(r.match!=null&&(r.match.frozen.contains(p)||r.match.feast>0||t<r.match.begin||r.match.type==2))return;
     if(slot==0)power(p,r);
@@ -2008,6 +2009,7 @@ public class Hop extends JavaPlugin implements Listener {
  void tick(){
     t++;if(t%100==0&&dirty){saveConfig();dirty=false;}
     if(t%2==0)arcade.tick();
+    carnival.tick();
     village.tick();swings.tick();commons.tick();watch.tick();nest.music();if(t%10==0)nest.lighting();makeover.spin();makeover.sanctuaryTick();
     for(Player p:new ArrayList<>(users.keySet())){
         Run r=users.get(p);Location l=p.getLocation();
@@ -2146,7 +2148,7 @@ public class Hop extends JavaPlugin implements Listener {
     initCarry();
     w.addPluginChunkTicket(0,2,this);
     for(int i=-2;i<=7;i++)for(int j=0;j<=1;j++)w.addPluginChunkTicket(i,j,this);
-    land.build();nest.cleanStaleLights();for(Chunk ch:w.getLoadedChunks())polishIslandChunk(ch);adventure.pedestals();festival.start();life.build();arcade.setup();village.start();plaza.start();makeover.decor();makeover.carousel();makeover.park();swings.start();Bukkit.getPluginManager().registerEvents(plaza,this);
+    land.build();nest.cleanStaleLights();for(Chunk ch:w.getLoadedChunks())polishIslandChunk(ch);adventure.pedestals();festival.start();life.build();arcade.setup();carnival.build();village.start();plaza.start();makeover.decor();makeover.carousel();makeover.park();swings.start();Bukkit.getPluginManager().registerEvents(plaza,this);
     Bukkit.getPluginManager().registerEvents(village,this);
     Bukkit.getPluginManager().registerEvents(this,this);Bukkit.getScheduler().runTaskTimer(this,this::tick,1,1);
 

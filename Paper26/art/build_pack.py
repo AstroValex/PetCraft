@@ -22,7 +22,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--base', default=str(ROOT / 'Grove-26-402.zip'))
     ap.add_argument('--skip-avatars', action='store_true')
     a = ap.parse_args()
-    from art import build_avatars, furniture, ui
+    from art import build_avatars, furniture, ui, starfall_art
     with tempfile.TemporaryDirectory() as td:
         stage = Path(td)
         kept = dropped = 0
@@ -34,6 +34,7 @@ def main():
         if not a.skip_avatars: build_avatars.build(stage)
         furniture.build(stage)
         ui.build(stage)
+        starfall_art.build(stage)
         # Standalone wearable icons are flat-lit only in menus; the worn meshes
         # and actual furniture retain normal world lighting.
         for path in (stage / 'assets/petcraft/models/item').glob('icon_*.json'):

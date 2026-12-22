@@ -29,8 +29,8 @@ class AirCheck {
      assert abilitySpeed(p)>.5;
    }
    assert blinkBounds(-1,1,108,1);
-   assert blinkBounds(1,0,168,0);
-   assert !blinkBounds(3,0,113,0)&&!blinkBounds(3,22,103,0);
+   assert blinkBounds(1,0,150,0)&&!blinkBounds(1,0,168,0);
+   assert !blinkBounds(3,0,113,0)&&!blinkBounds(3,47,103,0)&&blinkBounds(3,30,103,0);
    assert blinkBounds(3,0,104,0)&&!blinkBounds(2,40,102,0);
    int count=0;
    for(var i:Wonders.all())if(i.kind()==Wonders.ISLET){

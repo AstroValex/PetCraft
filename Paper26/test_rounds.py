@@ -90,10 +90,6 @@ class Scenario {
     final int cx=0;
     final Scenario h=this;
     int[] at(int x,double y,int z){return new int[]{x,z};}
-    final CookieRoute route=new CookieRoute();
-    final List<ItemDisplay> food=new ArrayList<>();
-    final Map<Player,ItemDisplay> cargo=new HashMap<>();
-"""+a[a.index("    void dropCookie("):a.index("    void cookies()")]+"""
 """+v[v.index(" static final int PERIOD"):v.index(" Location cabin(int i)")]+"""
 """+a[a.index("    static double lift"):a.index("    void soccer()")]+root[root.index(" static boolean wave"):root.index(" void tick()")]+"""
 """+ad[ad.index(" static int bell("):ad.index(" String verse(")]+pl[pl.index(" static int level("):pl.index(" void xp(")]+"""
@@ -162,24 +158,13 @@ class Scenario {
         assert !canSee(other,owner)&&!canSee(owner,other);
         assert renderAvatar(owner,owner);host.clipped=true;assert !renderAvatar(owner,owner)&&renderAvatar(guest,owner)&&!renderAvatar(outside,owner);
         host.mirror=true;assert renderAvatar(owner,owner)&&!renderAvatar(guest,owner);
-        Set<String> discovered=new HashSet<>();
-        for(int wave=1;wave<=4;wave++){
-            int[] p=route.next();assert discovered.add(Arrays.toString(p));
-            assert Math.abs(p[0])<=70&&Math.abs(p[1])<=70&&p[2]>=20;
-            assert Math.hypot(p[0]-4,p[1]-21)>17;
-            ItemDisplay cookie=new ItemDisplay();cargo.put(owner,cookie);
-            dropCookie(guest);assert food.isEmpty()&&cargo.size()==1;
-            dropCookie(owner);dropCookie(owner);assert food.size()==1&&cargo.isEmpty()&&Arrays.equals(cookie.pos,Arrays.copyOf(p,2));
-            cargo.put(guest,food.remove(0));assert cargo.remove(guest)==cookie&&food.isEmpty();
-        }
-        try{route.next();throw new AssertionError("fifth round");}catch(IllegalStateException ok){}
     }
     public static void main(String[] args){
         physics();wheel();for(int n=0;n<1000;n++)new Scenario().test();
-        System.out.println("1,000 randomized routes, carrier resets, recovery and balcony visibility passed");
+        System.out.println("1,000 randomized rooms, recovery and balcony visibility passed");
     }
 }
-"""+Path("src/CookieRoute.java").read_text().split("import java.util.*;")[1]
+"""
 arena=Path("src/Arenas.java").read_text()
 source+="class Arenas { "+arena[arena.index(" static final int[][][] hiding"):arena.index(" static final Arenas[] rooms")]+"""
 static Arenas[] rooms={null,new Arenas()};

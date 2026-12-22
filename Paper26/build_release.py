@@ -11,8 +11,8 @@ import argparse, hashlib, json, os, re, shutil, subprocess, sys, tempfile, urlli
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-VERSION = '4.9.3'
-COUNTER = 493
+VERSION = '5.0.0'
+COUNTER = 500
 PACK = 'Grove-26-402.zip'
 
 def hashfile(path, alg='sha256'): return hashlib.new(alg, Path(path).read_bytes()).hexdigest()
@@ -93,7 +93,7 @@ def main():
         # the staged pack already sits at stage/PACK for the tests
         (stage / 'art').mkdir(exist_ok=True)
         shutil.copy(ROOT / 'art' / 'furniture.py', stage / 'art' / 'furniture.py')
-        for test in ('test_avatars.py', 'test_picker.py', 'test_rounds.py', 'test_room.py', 'test_giants.py', 'test_lentou.py', 'test_brawl.py', 'test_cozy.py', 'test_air.py'):
+        for test in ('test_avatars.py', 'test_picker.py', 'test_rounds.py', 'test_room.py', 'test_giants.py', 'test_living.py', 'test_brawl.py', 'test_cozy.py', 'test_air.py'):
             shutil.copy(ROOT / test, stage / test)
             checked([sys.executable, stage / test], cwd=stage)
         manifest = f'{COUNTER} {VERSION} {hashfile(jar)} {hashfile(pack)}\n'

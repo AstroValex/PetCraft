@@ -135,9 +135,7 @@ final class Makeover {
     // 7. North-east: Maple's Wardrobe. A cherry counter, nothing stacked on the floor.
     for(int x=4;x<=9;x++)for(int z=-7;z<=-2;z++)for(int y=0;y<=7;y++)if(Math.hypot(x,z)<trunk(y)-2.5)b(x,y,z,AIR);
     for(int x=5;x<=8;x++)for(int z=-6;z<=-2;z++)for(int y=0;y<=7;y++)b(x,y,z,AIR);   // the old boutique footprint
-    // Maple greets players on the wardrobe rug; keep the floor and aisle open.
-    for(int x=5;x<=7;x++)b(x,0,-5,AIR);
-    for(int x:new int[]{4,8})if(Math.hypot(x,-6)<trunk(0)-2.5){b(x,0,-6,AIR);}
+    boutique();
     // 8. North-west: a fitted reading nook, with no freestanding book wall.
     for(int x=-8;x<=-4;x++)for(int z=-7;z<=-1;z++)for(int y=0;y<=4;y++)
         if(Math.hypot(x,z)<trunk(y)-2.45)b(x,y,z,AIR);
@@ -169,6 +167,30 @@ final class Makeover {
 
  }
 
+ /** Maple's Boutique: a cherry checker floor, a lit display wall with a mirror, Maple on her counter,
+  *  two mannequins on plinths, a hat pedestal and a clothing rack. Everything stands against the walls
+  *  so the middle stays open for the shop wheel. */
+ void boutique(){
+    for(int x=4;x<=9;x++)for(int z=-7;z<=-2;z++)b(x,-1,z,x==4||x==9||z==-2?STRIPPED_CHERRY_WOOD:(x+z)%2==0?CHERRY_PLANKS:STRIPPED_BIRCH_WOOD);
+    // display wall with two glowing niches and a mirror in the middle
+    for(int x=4;x<=9;x++)for(int y=0;y<=4;y++){
+        boolean niche=(x==5||x==8)&&(y==1||y==2),mirror=(x==6||x==7)&&y>=1&&y<=3;
+        b(x,y,-7,niche?AIR:mirror?LIGHT_BLUE_STAINED_GLASS:y==0||y==4?DARK_OAK_PLANKS:STRIPPED_CHERRY_WOOD);
+        if(niche)b(x,y,-8,PEARLESCENT_FROGLIGHT);
+        if(mirror)b(x,y,-8,QUARTZ_BLOCK);
+    }
+    for(int x=4;x<=9;x++)data(x,5,-7,"minecraft:cherry_slab[type=bottom,waterlogged=false]");
+    // Maple's counter
+    for(int x=5;x<=8;x++)b(x,0,-6,x==5||x==8?CHISELED_QUARTZ_BLOCK:STRIPPED_CHERRY_WOOD);
+    for(int x=5;x<=8;x++)data(x,1,-6,"minecraft:pink_carpet");
+    // plinths in the back corners, hat pedestal left, clothing rack right
+    for(int x:new int[]{4,9}){b(x,0,-6,QUARTZ_PILLAR);data(x,1,-6,"minecraft:white_carpet");}
+    b(4,0,-4,CHISELED_QUARTZ_BLOCK);data(4,1,-4,"minecraft:light_blue_carpet");
+    for(int z:new int[]{-5,-3})for(int y=0;y<=2;y++)data(9,y,z,"minecraft:dark_oak_fence[east=false,north=false,south=false,waterlogged=false,west=false]");
+    data(9,2,-4,"minecraft:iron_chain[axis=z]");
+    b(4,0,-3,FLOWER_POT);data(4,0,-3,"minecraft:potted_pink_tulip");
+    for(int x:new int[]{5,8})data(x,4,-5,"minecraft:light[level=15,waterlogged=false]");
+ }
  // ------------------------------------------------------------------ furniture props
  final List<Display> props=new ArrayList<>();
  ItemDisplay prop(double x,double y,double z,float yaw,String model,String state,float scale){
@@ -198,11 +220,28 @@ final class Makeover {
     prop(-6.5,0,-4.5,0,"furn_66","on",4);
     prop(-7.5,0,-3.9,35,"furn_15","on",1);prop(-5.2,0,-3.9,-35,"furn_18","on",1);
     prop(-6.4,0,-3.4,0,"furn_116","on",1);prop(-4.5,0,-6,0,"furn_50","on",1);
-    // Maple's Wardrobe: vanity, drawers and a rug
-    prop(6,0,-3.5,0,"furn_65","on",4);
-    prop(8,0,-6.5,-90,"furn_35","on",1);prop(4.6,0,-6.5,90,"furn_41","on",1);
-    mannequin(4.5,.06,-5.5,"cat","0,stand,90,91,,10,41");
-    mannequin(8.5,.06,-5.5,"fox","0,stand,85,,101,,108");
+    // Maple's Boutique: rug, two showcase mannequins, a hat pedestal, niches and a clothing rack
+    prop(6,0,-3.5,0,"furn_65","on",3);
+    showcase.clear();
+    showcase.add(mannequin(4.5,1.06,-5.5,"cat","0,stand,90,91,,10,41"));
+    showcase.add(mannequin(9.5,1.06,-5.5,"fox","0,stand,85,,101,,108"));
+    for(double[] n:new double[][]{{5.5,1.55,-6.55},{8.5,1.55,-6.55},{4.5,1.35,-3.5}}){
+        ItemDisplay d=prop(n[0]-.5,n[1]-.25,n[2]-.5,0,"icon_0","on",1.05f);d.setBrightness(new Display.Brightness(15,15));spinning.add(d);showcase.add(d);
+    }
+    for(int k=0;k<3;k++){
+        ItemStack coat=new ItemStack(LEATHER_CHESTPLATE);var cm=(org.bukkit.inventory.meta.LeatherArmorMeta)coat.getItemMeta();
+        cm.setColor(new Color[]{Color.fromRGB(240,130,170),Color.fromRGB(120,190,240),Color.fromRGB(250,220,120)}[k]);coat.setItemMeta(cm);
+        Location l=h.at(9,1.25,-4.6+k*.6);l.setYaw(90);
+        ItemDisplay d=h.w.spawn(l,ItemDisplay.class,e->{e.setPersistent(false);});d.setItemStack(coat);
+        var tr=d.getTransformation();tr.getScale().set(.62f);d.setTransformation(tr);props.add(d);h.props.add(d);
+    }
+    for(int k=0;k<5;k++){
+        TextDisplay t=h.w.spawn(h.at(new double[]{4,9,5,8,4}[k],new double[]{2.65,2.65,3.05,3.05,2.1}[k],new double[]{-6,-6,-6.4,-6.4,-4}[k]),TextDisplay.class,e->{e.setPersistent(false);});
+        t.setBillboard(Display.Billboard.CENTER);t.setBackgroundColor(Color.fromARGB(220,30,18,32));t.setShadowed(true);
+        var tr=t.getTransformation();tr.getScale().set(.42f);t.setTransformation(tr);t.setBrightness(new Display.Brightness(15,15));
+        showLabels.add(t);h.props.add(t);
+    }
+    refreshShowcase();
     // Daily Bunny: medallion rug and two bonsai
     prop(-6,0,4,0,"furn_62","on",4);
     prop(-8,0,4,90,"furn_117","on",.85f);prop(-4,0,4,-90,"furn_117","on",.85f);
@@ -328,7 +367,34 @@ final class Makeover {
         l.setYaw((float)Math.toDegrees(-a)+180);squids.get(i).teleport(l);
     }
  }
- void mannequin(double x,double y,double z,String kind,String outfit){
+ final List<ItemDisplay> showcase=new ArrayList<>();final List<TextDisplay> showLabels=new ArrayList<>();
+ /** Every so often the mannequins and pedestals show a new set of pieces you can buy, with names and prices. */
+ void refreshShowcase(){
+    if(showcase.size()<5||showLabels.size()<5)return;
+    Random rng=new Random(h.t/600*31L+7);
+    List<Integer> forSale=new ArrayList<>();
+    for(int i=0;i<Hop.styles.length;i++)if(Hop.prices[i]>0&&Hop.category[i]!=5)forSale.add(i);
+    String[] kinds={"cat","fox","rabbit","frog","pig","wolf","chicken"};
+    for(int m=0;m<2;m++){
+        String[] slots={"0","stand","","","","",""};List<String> names=new ArrayList<>();int cost=0;
+        for(int c=0;c<5;c++){
+            if(c>0&&rng.nextInt(3)==0)continue;
+            List<Integer> pool=new ArrayList<>();for(int i:forSale)if(Hop.category[i]==c)pool.add(i);
+            if(pool.isEmpty())continue;int pick=pool.get(rng.nextInt(pool.size()));slots[2+c]=String.valueOf(pick);names.add(Hop.styles[pick]);cost+=Hop.prices[pick];
+        }
+        ItemDisplay d=showcase.get(m);ItemStack it=d.getItemStack();var meta=it.getItemMeta();
+        meta.setItemModel(new NamespacedKey("petcraft","pal_"+kinds[rng.nextInt(kinds.length)]));
+        var cmd=meta.getCustomModelDataComponent();cmd.setStrings(Arrays.asList(slots));meta.setCustomModelDataComponent(cmd);it.setItemMeta(meta);d.setItemStack(it);
+        showLabels.get(m).setText("§d§lNew look\n§f"+String.join("\n§f",names)+"\n§6◆ "+cost);
+    }
+    for(int k=0;k<3;k++){
+        int pick=forSale.get(rng.nextInt(forSale.size()));
+        ItemDisplay d=showcase.get(2+k);ItemStack it=d.getItemStack();var meta=it.getItemMeta();
+        meta.setItemModel(new NamespacedKey("petcraft","icon_"+pick));it.setItemMeta(meta);d.setItemStack(it);
+        showLabels.get(2+k).setText("§f"+Hop.styles[pick]+"\n§6◆ "+Hop.prices[pick]);
+    }
+ }
+ ItemDisplay mannequin(double x,double y,double z,String kind,String outfit){
     Location l=h.at(0,y,0);l.setX(x);l.setZ(z);
     ItemStack it=new ItemStack(PAPER);var meta=it.getItemMeta();
     meta.setItemModel(new NamespacedKey("petcraft","pal_"+kind));
@@ -336,7 +402,7 @@ final class Makeover {
     ItemDisplay d=h.w.spawn(l,ItemDisplay.class,e->{e.setPersistent(false);e.setVisibleByDefault(false);});
     d.setItemStack(it);d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
     var tr=d.getTransformation();tr.getScale().set(.7f);tr.getRightRotation().rotationY((float)Math.PI);d.setTransformation(tr);
-    props.add(d);h.props.add(d);spinning.add(d);h.trackPackModel(d,null);
+    props.add(d);h.props.add(d);spinning.add(d);h.trackPackModel(d,null);return d;
  }
  final List<ItemDisplay> spinning=new ArrayList<>();
 
@@ -364,6 +430,7 @@ final class Makeover {
  }
  void spin(){
     if(h.t%2!=0)return;
+    if(h.t%600==0)refreshShowcase();
     for(int i=0;i<riders.size();i++){
         ItemDisplay d=riders.get(i);if(!d.isValid())continue;
         double a=h.t*.012+i*2*Math.PI/riders.size();

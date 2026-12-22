@@ -3,7 +3,6 @@ src/Landscape.java
 src/Arcade.java
 src/Fit.java
 src/Wilds.java
-src/CookieRoute.java
 src/Village.java
 src/Adventure.java
 src/Arenas.java
@@ -26,7 +25,10 @@ src/Creator.java
 src/Makeover.java
 src/Disco.java
 src/Giants.java
-src/LentouRoom.java
+src/LivingRoomData.java
+src/LivingRoom.java
+src/Cookies.java
 src/BrawlArena.java
 src/Brawl.java
 src/IslandSwings.java
+src/Carnival.java
