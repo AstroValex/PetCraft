@@ -6,7 +6,7 @@ h=Path('src/Hop.java').read_text()
 def part(a,b):return n[n.index(a):n.index(b,n.index(a))]
 source = """
 class RoomCheck {
-""" + part(' static int steps(', ' void tools(') + part(' static boolean painting(', ' static boolean small(') + part(' static double halfWidth(', ' int covering(') + part(' static boolean solidPiece(', ' boolean enters(') + part(' static final int DRAPE_BEAM=', ' void drapes(') + part(' static final int NORMAL=', ' boolean occupied(') +  """
+""" + part(' static int steps(', ' void tools(') + part(' static boolean painting(', ' static boolean surface(') + part(' static boolean toy(', ' static boolean couch(') + part(' static double halfWidth(', ' int covering(') + part(' static boolean solidPiece(', ' boolean enters(') + part(' static final int DRAPE_BEAM=', ' void drapes(') + part(' static final int NORMAL=', ' boolean occupied(') +  """
  static int oldSpan(int i,int turn,boolean x){
     boolean longAxis=x==((turn&1)==0);
     if(rug(i))return longAxis?2:i==86||i==61?0:1;

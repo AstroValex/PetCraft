@@ -82,7 +82,7 @@ final class Life {
     if(h.stat(p,"quiet")==0&&h.stat(p,"fish."+i)==1)p.sendMessage("§bLumi » "+h.catches[i]+"! Let’s put it in our aquarium.");
     return 0;
  }
- static final int HOTBAR=6;
+ static final int HOTBAR=3;
  void menu(Player p){
     h.tutorial.event(p,"lumi");
     Hop.Run r=h.users.get(p);if(r==null||r.match!=null||r.mirror||r.ride>=0||!h.chosen(p)||r.flat&&r.edit>=0)return;

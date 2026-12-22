@@ -36,7 +36,6 @@ final class Nest {
         bag.setItem(0,h.item(p,BRUSH,"§aDecorate",null,"§fRight-click empty space: choose a piece","§fRight-click a piece: move it","§fLeft-click a piece: remove it"));
         bag.setItem(1,h.item(p,SHEARS,"§cRemove",null,"§fRight-click: remove","§fSneak + right-click: undo"));
     }else if(r.edit>=0){r.edit=-1;r.quote=-1;r.sample.clear();}
-    bag.setItem(5,h.item(p,BUNDLE,"§dMy outfit",null));
     h.life.shortcut(p);
     bag.setItem(7,h.item(p,NAME_TAG,"§eFriends",null));
     bag.setItem(8,h.item(p,OAK_DOOR,"§6Leave home",null));
@@ -77,16 +76,20 @@ final class Nest {
             if(p.isSneaking()){undo(p);r.delay=h.t+3;}else h.aimDecor(p,true);
             return true;
         }else if(r.edit>=0)return true;
-        else if(slot==5)h.studio(p,true);
         else if(slot==7)h.social(p);
-        else if(slot==8)h.lobby(p);
+        else if(slot==8)leave(p);
         else return false;
     }else if(r.edit>=0){done(p,r);return true;}
-    else if(slot==5)h.studio(p,true);
     else if(slot==7)h.social(p);
-    else if(slot==8)h.lobby(p);
+    else if(slot==8)leave(p);
     else return false;
     r.delay=h.t+3;return true;
+ }
+ /** The door asks first, so clicking furniture with the wrong slot never throws you out to the lobby. */
+ void leave(Player p){
+    h.wheel.open(p,List.of(
+        new Wheel.Option("Leave home","Back to the Great Tree",null,OAK_DOOR,()->h.lobby(p)),
+        new Wheel.Option("Stay","Keep decorating",null,RED_BED,()->{})),"§6§lLeave your room?",false);
  }
  static final Material[] fish={ORANGE_CONCRETE,CYAN_CONCRETE,YELLOW_CONCRETE,LIGHT_BLUE_CONCRETE,BLUE_CONCRETE,RED_CONCRETE,MAGENTA_CONCRETE,WHITE_CONCRETE};
  static int index(Material m){return Arrays.asList(blocks).indexOf(m);}
@@ -192,22 +195,31 @@ final class Nest {
     Hop.Run r=h.users.get(p);h.stand(r);r.edit=-1;r.quote=-1;r.sample.clear();h.bar(p);
     menuPage(p,0);
  }
+ /** Six tidy sections instead of one long list: each opens its own small wheel. */
+ static final String[] SECTIONS={"Furniture","Floor & rugs","Walls","Plants & lights","Fun & music","Little details"};
+ static final int[][] SECTION_GROUPS={{0,1,2,3},{4,-1},{5,-2,-3},{6,7},{8,10},{9,11}};
  void menuPage(Player p,int page){
     if(!h.builder(p)){h.wheel.close(p);return;}
-    Hop.Run r=h.users.get(p);
-    List<Wheel.Option> all=new ArrayList<>();
-    int pg=page;
-    for(int i=0;i<groups.length;i++){
-        int g=i,first=catalog[i][0];
-        all.add(new Wheel.Option(groups[i],catalog[i].length+" designs","room_icon_"+first,blocks[first],()->browse(p,g,0,pg),null,true,-1));
+    if(page>=100){section(p,page-100);return;}
+    List<Wheel.Option> o=new ArrayList<>();
+    for(int k=0;k<SECTIONS.length;k++){
+        int sec=k,g0=Math.max(0,SECTION_GROUPS[k][0]),first=catalog[g0][0];
+        int count=0;for(int g:SECTION_GROUPS[k])if(g>=0)count+=catalog[g].length;
+        String sub=switch(k){case 1->count+" rugs • floor colours";case 2->count+" wall pieces • wall colours";default->count+" pieces";};
+        o.add(new Wheel.Option(SECTIONS[k],sub,"room_icon_"+first,blocks[first],()->section(p,sec),null,true,-1));
     }
-    all.add(new Wheel.Option("Floor finishes","Change your floor • free",null,OAK_PLANKS,()->finishes(p,false,pg),null,true,-1));
-    all.add(new Wheel.Option("Wall finishes","Change your walls • free",null,SMOOTH_SANDSTONE,()->finishes(p,true,pg),null,true,-1));
-    all.add(new Wheel.Option("Hanging garden","Walk-through indoor curtains",null,FLOWERING_AZALEA_LEAVES,()->drapes(p,pg),null,true,-1));
-    int pages=(all.size()+WHEEL_PAGE-1)/WHEEL_PAGE,shown=Math.floorMod(page,pages);
-    List<Wheel.Option> o=new ArrayList<>(all.subList(shown*WHEEL_PAGE,Math.min(all.size(),(shown+1)*WHEEL_PAGE)));
-    if(pages>1)o.add(new Wheel.Option("More ▶","Page "+(shown+1)+" / "+pages,null,ARROW,()->menuPage(p,shown+1),null,true,-1));
     h.wheel.open(p,o,"§6§lDecorate §7• §6◆ "+h.stat(p,"acorns"),false);
+ }
+ void section(Player p,int sec){
+    if(!h.builder(p)){h.wheel.close(p);return;}
+    List<Wheel.Option> o=new ArrayList<>();int back=100+sec;
+    for(int g:SECTION_GROUPS[sec]){
+        if(g==-1)o.add(new Wheel.Option("Floor colour","Change your floor • free",null,OAK_PLANKS,()->finishes(p,false,back),null,true,-1));
+        else if(g==-2)o.add(new Wheel.Option("Wall colour","Change your walls • free",null,SMOOTH_SANDSTONE,()->finishes(p,true,back),null,true,-1));
+        else if(g==-3)o.add(new Wheel.Option("Hanging garden","Walk-through indoor curtains",null,FLOWERING_AZALEA_LEAVES,()->drapes(p,back),null,true,-1));
+        else{int first=catalog[g][0];o.add(new Wheel.Option(groups[g],catalog[g].length+" designs","room_icon_"+first,blocks[first],()->browse(p,g,0,back),null,true,-1));}
+    }
+    h.wheel.open(p,o,"§6§l"+SECTIONS[sec]+" §7• §6◆ "+h.stat(p,"acorns"),true,()->menuPage(p,0));
  }
  void browse(Player p,int group,int page,int rootPage){
     if(!h.builder(p)){h.wheel.close(p);return;}
@@ -343,10 +355,7 @@ final class Nest {
             if(y==65&&!edge&&t==OAK_PLANKS)st.setBlockData(floorData);
             else if(y>=67&&y<=70&&edge&&t==SMOOTH_SANDSTONE)st.setBlockData(wallData);
             else if(y==72&&!edge&&t==OAK_PLANKS)st.setBlockData(atticFloor);
-            else if(y>=73&&(t==SMOOTH_SANDSTONE||t==SPRUCE_PLANKS&&!edge&&v>24&&v<34)){
-                if(atticWall==null)st.setBlockData((t==SMOOTH_SANDSTONE?SMOOTH_SANDSTONE:SPRUCE_PLANKS).createBlockData());
-                else st.setBlockData(atticWall);
-            }
+            else if(y>=73&&v==24&&t==SMOOTH_SANDSTONE)st.setBlockData(atticWall==null?SMOOTH_SANDSTONE.createBlockData():atticWall);   // only the back wall; the roof keeps its own wood
             else continue;
             changes.add(st);
         }
@@ -397,7 +406,8 @@ final class Nest {
  static boolean valid(int i,int turn,int u,int v){return valid(i,turn,u,v,0);}
  static boolean valid(int i,int turn,int u,int v,int level){
     double x=reach(i,turn,true),z=reach(i,turn,false);
-    if(Math.abs(u)+x>(level==1?4.5:7.5)||v-z<24.5||v+z>(level==1?33.5:39.5))return false;
+    if(Math.abs(u)+x>(level==1?(small(i)||rug(i)?6.5:5.5):7.5)||v-z<24.5||v+z>(level==1?33.5:39.5))return false;
+    if(level==1&&intersects(halfWidth(i),halfDepth(i),turn,1.0,2.5,0,-6-u,28-v))return false;   // keep the stair landing under the dormer clear
     // keep the bottom steps of the side stairs clear (higher steps can have decor underneath)
     if(level==0&&intersects(halfWidth(i),halfDepth(i),turn,.5,1.5,0,-7-u,32-v))return false;
     return level==1||rug(i)||!intersects(halfWidth(i),halfDepth(i),turn,.49,1.99,0,-u,26.5-v);
@@ -424,6 +434,8 @@ final class Nest {
  }
  int wallId(Hop.Run r,Block b){
     int u=Wilds.rx(-r.side&3,b.getX(),b.getZ()),v=Wilds.rz(-r.side&3,b.getX(),b.getZ());
+    // the attic's back wall takes paintings and wall lamps too
+    if(b.getY()>=173&&b.getY()<=175&&v==24&&Math.abs(u)<=5&&b.getY()-100<73+(8-Math.abs(u))/2)return (4+b.getY()-167)*1000+v*20+u+8;
     if(b.getY()<167||b.getY()>170)return -1;
     if(!(Math.abs(u)==8&&v>=25&&v<=33||v==24&&Math.abs(u)>1&&Math.abs(u)<=7))return -1;
     return (4+b.getY()-167)*1000+v*20+u+8;

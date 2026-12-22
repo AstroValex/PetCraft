@@ -1,4 +1,14 @@
-# PetCraft 5.7.0 for Paper 26.3
+# PetCraft 5.8.0 for Paper 26.3
+
+## What's new in 5.8.0
+- **Mega Pinball**: drop targets that light a jackpot, a star saucer that grabs the ball and kicks it back out, an extra ball at 30,000, and a big animated screen on the backglass (huge text and spinning icons for jackpots, multipliers, combos, ball lost and game over). The current player's name is shown big above the screen.
+- **Bowling alley**: a glowing green "stand here" box, a clean red foul line (the wooden notch is gone), aiming arrows, black gutters, light-capped walls, a neon arch and lit pin deck, and a ball return. Step into the box and you hold a ball with a dotted aim line; right-click to roll. Frame-by-frame score board, and the lane lights flash on strikes and spares.
+- **Seesaws**: a painted board with handles on an A-frame stand, tilting smoothly.
+- **Acorns** are shown as the green number above the hotbar. The backpack is gone (Wardrobe is on the travel wheel) and Lumi moved to slot 4.
+- **Tutorial**: a welcome screen, big numbered steps, and a constant "DO THIS" line on screen. Everyone sees the new tour once.
+- **Starfall**: the pink arrow jump pads (and the unreachable islet bushes) are gone. A big numbered how-to at the start. Treasure is now a firework shooting up from where the chest is buried. Weapons hit softer. Dropped items can be picked up by anyone, and you can rearrange your hotbar with E. Respawning after the island crumbles always puts you on solid ground. Balloons float higher.
+- **Café**: you hold your mug in front of you and lift it up to sip.
+- **Room**: changing the attic wall only changes the back wall (the roof keeps its wood). Paintings and wall lamps go on the attic's back wall, and small pieces fit right up to the attic edges. The door asks before leaving, so clicking furniture never throws you out to the lobby. The decorate wheel is now six tidy sections.
 
 ## What's new in 5.7.0
 - **Mega Pinball** on the big west lawn north of the café (also in the Arcade wheel): a giant table with a raised deck that hangs over the bottom like a real pinball apron. Hold right-click to pull the plunger and let go to fire the ball up the side lane. Left/right click work the flippers, which now swing smoothly and can't let the ball slip through. Pop bumpers flash, slingshots kick, three rollover lanes raise a multiplier up to 5×, combos double points, floating +score pops, chasing rainbow lights, a spinning star, a giant backglass score and a short ball save.

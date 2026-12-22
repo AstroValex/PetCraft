@@ -180,16 +180,8 @@ final class BrawlArena {
     // the secret bush on top
     for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++)for(int y=0;y<2;y++)if(x*x+z*z+y*y*2<=5)set(ix+x,itop+1+y,iz+z,t[3]);
     set(ix+3,itop+1,iz,"lantern[hanging=false,waterlogged=false]");
-    BUSHES.add(new int[]{i,ix,iz,itop+2,itop+1,1});ISLETS.add(new int[]{i,ix,iz,itop});
+    ISLETS.add(new int[]{i,ix,iz,itop});   // decorative only: nothing to find up there
     taken.add(new int[]{ix,iz});
-    // the star pad on the ground underneath, a little closer to the centre
-    int px=(int)Math.round(ux*15+nx*side*6),pz=(int)Math.round(uz*15+nz*side*6),py=ground(px,pz);
-    for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++){
-        for(int y=Math.min(py,ground(px+x,pz+z))-1;y<py-1;y++)set(px+x,y,pz+z,t[1]);
-        set(px+x,py-1,pz+z,x==0&&z==0?"pearlescent_froglight[axis=y]":"magenta_glazed_terracotta[facing="+new String[]{"north","east","south","west"}[(x+1+(z+1)*3)%4]+"]");
-        for(int y=py;y<=py+3;y++)set(px+x,y,pz+z,"air");
-    }
-    PADS.add(new int[]{px,pz,py,ix,iz,itop});taken.add(new int[]{px,pz});
     // a rainbow glass arch over the lane
     int ax=(int)Math.round(ux*21),az=(int)Math.round(uz*21);
     for(int k=0;k<=24;k++){
