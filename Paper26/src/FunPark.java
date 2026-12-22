@@ -27,6 +27,10 @@ final class FunPark {
  double lx(Location l){return l.getX();}
  double lz(Location l){return l.getZ();}
  boolean inside(Location l){return l.getWorld()==h.w&&l.getX()>X0-2&&l.getX()<X1+2&&l.getZ()>Z0-2&&l.getZ()<Z1+2&&l.getY()<120;}
+ /** Ground the fair, Mega Pinball and the café use: nothing else plants trees here. */
+ static boolean reserved(int x,int z){
+    return x>=-12&&x<=42&&z>=-82&&z<=-25||x>=X0-6&&x<=X1+6&&z>=Z0-6&&z<=Z1+6||x>=Cafe.X0-6&&x<=Cafe.X1+6&&z>=Cafe.Z0-6&&z<=Cafe.Z1+12;
+ }
  Location spawn(){Location l=at(46,0,-44);l.setYaw(-90);return l;}
  void go(Player p){h.lobby(p);h.travel(p,spawn());p.sendTitle("§e§lSunny Fair","§fRed light green light • glide jump • bowling • seesaws • Mega Pinball (west lawn)",5,70,10);}
 
@@ -611,8 +615,10 @@ final class FunPark {
     {LANE,-36.5,LANE,-60.5,.55,0},
     {28,-62,25,-67.6,.3,0},{25,-67.6,20,-68.6,.3,0},
     {2,-62.5,6,-68.4,.3,0},
-    {2.3,-47.5,LPX-.3,FPZ-.3,.3,0},{LANE-.4,-47.5,RPX+.3,FPZ-.3,.3,0},
-    {4.6,-52,7.4,-46.6,.35,1},{20.4,-52,17.6,-46.6,.35,1}};
+    // short inlane guides with a post on top: outside them is an outlane where the ball can slip past and drain
+    {4.0,-47.0,LPX-.3,FPZ-.3,.3,0},{4.0,-47.0,4.0,-50.2,.3,0},
+    {22.6,-47.0,RPX+.3,FPZ-.3,.3,0},{22.6,-47.0,22.6,-50.2,.3,0},
+    {6.4,-53,8.4,-48.2,.35,1},{20.1,-53,18.1,-48.2,.35,1}};
  static final double[] ROLL={9,13,17};
  static final double[][] TARGETS={{22.5,-57.5},{22.5,-55.5},{22.5,-53.5}};   // drop targets on the right
  static final double SAUCER_X=5.5,SAUCER_Z=-55.5;                            // star saucer on the left
@@ -629,9 +635,9 @@ final class FunPark {
  final List<int[]> tiles=new ArrayList<>();
  final List<TextDisplay> pops=new ArrayList<>();final Map<TextDisplay,Integer> popAge=new HashMap<>();
  static final Material[] RAINBOW={RED_CONCRETE,ORANGE_CONCRETE,YELLOW_CONCRETE,LIME_CONCRETE,LIGHT_BLUE_CONCRETE,BLUE_CONCRETE,PURPLE_CONCRETE,MAGENTA_CONCRETE,PINK_CONCRETE};
- boolean pinArea(Location l){return l.getWorld()==h.w&&l.getX()>-4&&l.getX()<33&&l.getZ()>-76&&l.getZ()<-26&&l.getY()<125;}
+ boolean pinArea(Location l){return l.getWorld()==h.w&&l.getX()>-6&&l.getX()<36&&l.getZ()>-76&&l.getZ()<-26&&l.getY()<125;}
  void pinBlocks(){
-    for(int x=-3;x<=32;x++)for(int z=-75;z<=-29;z++){for(int y=0;y<=24;y++)b(x,y,z,AIR);b(x,-1,z,GRASS_BLOCK);}
+    for(int x=-6;x<=35;x++)for(int z=-77;z<=-29;z++){for(int y=0;y<=24;y++)b(x,y,z,AIR);b(x,-1,z,GRASS_BLOCK);}
     tiles.clear();
     for(int x=1;x<=28;x++)for(int z=-69;z<=-36;z++){
         boolean wall=x==1||x==28||z==-69;
@@ -644,7 +650,7 @@ final class FunPark {
     for(int z=-38;z>=-58;z-=2)tiles.add(new int[]{26,z});
     for(double r:ROLL)for(int z=-67;z<=-65;z++)tiles.add(new int[]{(int)r,z});
     for(int[] t:tiles)b(t[0],-1,t[1],LIGHT_BLUE_CONCRETE);
-    for(double[] c:BUMP){int x=(int)Math.floor(c[0]),z=(int)Math.floor(c[1]);b(x,0,z,OCHRE_FROGLIGHT);b(x,1,z,"minecraft:end_rod[facing=up]");}
+    for(double[] c:BUMP){int x=(int)Math.floor(c[0]),z=(int)Math.floor(c[1]);b(x,0,z,OCHRE_FROGLIGHT);}
     for(int z=-60;z<=-37;z++)b((int)LANE,0,z,PURPLE_STAINED_GLASS);
     for(double[] t:TARGETS)b((int)t[0],0,(int)Math.floor(t[1]),RED_CONCRETE);
     for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++)if(dx!=0||dz!=0)tiles.add(new int[]{(int)SAUCER_X+dx,(int)Math.floor(SAUCER_Z)+dz});
@@ -665,7 +671,12 @@ final class FunPark {
         b(x,-1,z,MOSS_BLOCK);int n=Wilds.hash(x,z*5);
         b(x,0,z,n%4==0?FLOWERING_AZALEA:n%4==1?AZALEA:n%4==2?new Material[]{PINK_TULIP,ALLIUM,CORNFLOWER,OXEYE_DAISY}[n/4%4]:AIR);
     }
-    for(int[] lp:new int[][]{{0,-70},{29,-70},{0,-50},{29,-50},{0,-31},{29,-31},{-2,-40},{31,-40},{-2,-62},{31,-62}}){for(int y=0;y<=3;y++)b(lp[0],y,lp[1],SPRUCE_FENCE);b(lp[0],4,lp[1],"minecraft:lantern[hanging=false,waterlogged=false]");}
+    // mascot stages in the four corners and bleachers for the crowd along both sides
+    for(int[] m:MASCOT_SPOTS)for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++){for(int y=0;y<m[1];y++)b(m[0]+dx,y,m[2]+dz,y==m[1]-1?(dx==0&&dz==0?PEARLESCENT_FROGLIGHT:MAGENTA_CONCRETE):QUARTZ_PILLAR);}
+    for(int z=-67;z<=-38;z++){b(0,-1,z,MOSS_BLOCK);b(0,0,z,"minecraft:quartz_slab[type=top,waterlogged=false]");b(-1,0,z,QUARTZ_BLOCK);b(-1,1,z,"minecraft:quartz_slab[type=bottom,waterlogged=false]");b(-2,0,z,AIR);
+        b(29,0,z,"minecraft:quartz_slab[type=top,waterlogged=false]");b(30,0,z,QUARTZ_BLOCK);b(30,1,z,"minecraft:quartz_slab[type=bottom,waterlogged=false]");b(31,0,z,AIR);}
+    // spotlight towers behind the backglass
+    for(int x:new int[]{-3,32}){for(int y=0;y<=9;y++)b(x,y,-74,y%3==2?SEA_LANTERN:BLACK_CONCRETE);b(x,10,-74,"minecraft:end_rod[facing=up]");}
  }
  final List<Entity> pinParts=new ArrayList<>();
  void pinDecor(){
@@ -685,6 +696,7 @@ final class FunPark {
     backglass=label(14,5.2,-70,"",3.2f);backglass.setLineWidth(220);backglass.setBackgroundColor(Color.fromARGB(0,0,0,0));backglass.setDisplayWidth(30);backglass.setDisplayHeight(12);
     pinBoard=label(PCX,9.2,-32,"",1.4f);pinBoard.setLineWidth(240);
     label(PCX,9.6,-28,"§b§l⚡ MEGA PINBALL ⚡\n§fWalk up to the deck\n§eHold right-click to pull the plunger • let go to launch\n§fLeft click = left flipper • right click = right flipper",1.1f);
+    mascots();
     live=false;pinOwner=null;charge=0;flippers(true);pinText();
     pinParts.addAll(parts.subList(from,parts.size()));
  }
@@ -735,7 +747,7 @@ final class FunPark {
  }
  /** The big "hallucination" screen on the backglass: huge animated text and a spinning icon. */
  void big(String text,Material icon){
-    bigUntil=h.t+50;
+    bigUntil=h.t+50;cheer(50);
     if(bigText!=null&&bigText.isValid())bigText.setText(text);
     if(bigIcon!=null&&bigIcon.isValid())bigIcon.setItemStack(new ItemStack(icon));
     h.w.playSound(raw(14,6,-69),Sound.BLOCK_BEACON_POWER_SELECT,1.5f,1.6f);
@@ -866,7 +878,7 @@ final class FunPark {
     if(p!=null)p.sendTitle("",text,0,30,8);
     h.w.playSound(raw(13,2,-55),Sound.ENTITY_PLAYER_LEVELUP,1.2f,1.3f);
     for(int k=0;k<5;k++)h.w.spawnParticle(Particle.FIREWORK,raw(4+k*5,3,-60+k%2*6),20,.4,.4,.4,.15);
-    flash=20;
+    flash=20;cheer(40);
  }
  int flash;
  void animate(){
@@ -878,13 +890,89 @@ final class FunPark {
     if(h.t%3!=0)return;
     boolean busy=live||flash>0;flash=Math.max(0,flash-3);
     int phase=h.t/3;
-    for(int i=0;i<tiles.size();i++){int[] t=tiles.get(i);
-        Material m=flash>0?RAINBOW[(phase+i)%RAINBOW.length]:busy?(Math.floorMod(i-phase,6)<2?RAINBOW[(phase/4+i/6)%RAINBOW.length]:LIGHT_BLUE_CONCRETE):(Math.floorMod(i-phase,12)==0?PINK_CONCRETE:LIGHT_BLUE_CONCRETE);
-        if(t[0]>=9&&t[0]<=17&&t[1]>=-67&&t[1]<=-65)for(int k=0;k<3;k++)if((int)ROLL[k]==t[0]&&lit[k])m=LIME_CONCRETE;
-        b(t[0],-1,t[1],m);}
+    if(busy||phase%2==0)floorShow(phase,busy);
+    show(busy);
     if(star!=null&&star.isValid()){Location l=star.getLocation();l.setYaw(l.getYaw()+(busy?24:6));l.setY(101.5+Math.sin(h.t*.08)*.3);star.teleport(l);}
     if(backglass!=null&&backglass.isValid()&&h.t%6==0)pinText();
  }
+ // ------------------------------------------------------------ the light show
+ static final Material[][] THEMES={
+    {MAGENTA_CONCRETE,PURPLE_CONCRETE,BLUE_CONCRETE,CYAN_CONCRETE,BLACK_CONCRETE},
+    {ORANGE_CONCRETE,RED_CONCRETE,YELLOW_CONCRETE,MAGENTA_CONCRETE,BLACK_CONCRETE},
+    {LIME_CONCRETE,GREEN_CONCRETE,CYAN_CONCRETE,YELLOW_CONCRETE,BLACK_CONCRETE},
+    {PINK_CONCRETE,MAGENTA_CONCRETE,LIGHT_BLUE_CONCRETE,WHITE_CONCRETE,BLACK_CONCRETE}};
+ /** The whole playfield is a screen: rings, spinning starburst rays, diagonal waves and checker pulses,
+  *  changing theme every few seconds and going full rainbow on big moments. */
+ void floorShow(int phase,boolean busy){
+    int mode=(h.t/(busy?120:240))%4;Material[] th=THEMES[(h.t/360)%THEMES.length];
+    for(int x=2;x<=27;x++)for(int z=-68;z<=-37;z++){
+        if(x==(int)LANE&&z>=-60)continue;
+        double dx=x+.5-13.5,dz=z+.5+52,r=Math.hypot(dx,dz),a=Math.atan2(dz,dx);
+        Material m;
+        if(flash>0)m=RAINBOW[Math.floorMod((int)(r*.8)-phase,RAINBOW.length)];
+        else switch(mode){
+            case 0->{int k=Math.floorMod((int)(r*.75)-phase/(busy?1:2),8);m=k%2==1?th[4]:th[k/2%4];}
+            case 1->{int k=Math.floorMod((int)Math.floor((a/(Math.PI*2)+.5)*16+phase*(busy?.5:.2)),4);m=th[k];}
+            case 2->{int k=Math.floorMod((x+z+phase)/3,6);m=k<4?th[k]:th[4];}
+            default->{boolean on=Math.floorMod(x+z,2)==0^(phase/(busy?2:4))%2==0;m=on?th[(int)(r/5)%4]:th[4];}
+        }
+        if(z>=-67&&z<=-65)for(int k=0;k<3;k++)if((int)ROLL[k]==x)m=lit[k]?LIME_CONCRETE:WHITE_CONCRETE;
+        if(x==(int)SAUCER_X&&z==(int)Math.floor(SAUCER_Z))m=BLACK_CONCRETE;
+        b(x,-1,z,m);
+    }
+    // the backglass frame chases too
+    for(int x=4;x<=25;x++)for(int y=0;y<=11;y++){boolean edge=x==4||x==25||y==0||y==11;if(!edge)continue;
+        b(x,y,-71,th[Math.floorMod(x+y-phase,4)]);}
+ }
+ final List<LivingEntity> mascots=new ArrayList<>(),crowd=new ArrayList<>(),toppers=new ArrayList<>();
+ int cheerUntil;
+ /** Giant animal mascots dance on their stages, the crowd hops, toppers spin on the bumpers and spotlights sweep. */
+ void show(boolean busy){
+    boolean cheer=h.t<cheerUntil;
+    for(int i=0;i<mascots.size();i++){LivingEntity m=mascots.get(i);if(!m.isValid())continue;
+        Location l=m.getLocation();double base=MASCOT_SPOTS[i][1]+100;
+        l.setY(base+(cheer?Math.abs(Math.sin(h.t*.5+i))*1.6:busy?Math.abs(Math.sin(h.t*.25+i))*.5:0));
+        l.setYaw(l.getYaw()+(cheer?30:busy?8:2));m.teleport(l);}
+    for(int i=0;i<crowd.size();i++){LivingEntity c=crowd.get(i);if(!c.isValid())continue;
+        Location l=c.getLocation();double base=CROWD_Y[i];
+        boolean hop=cheer?((h.t/3+i)%2==0):busy&&(h.t/6+i*3)%11==0;
+        l.setY(base+(hop?.6:0));c.teleport(l);}
+    for(int i=0;i<toppers.size();i++){LivingEntity c=toppers.get(i);if(!c.isValid())continue;
+        Location l=c.getLocation();l.setYaw(l.getYaw()+(busy?20:5));c.teleport(l);}
+    if(busy&&h.t%2==0)for(int side:new int[]{0,1}){
+        double a=Math.sin(h.t*.04+side*Math.PI)*.9,tx=side==0?-2.5:32.5;
+        for(double d=1;d<26;d+=1.5)h.w.spawnParticle(Particle.DUST,raw(tx+Math.sin(a)*d*(side==0?1:-1)+(side==0?d*.4:-d*.4),10-d*.35,-73.5+Math.cos(a)*d),1,0,0,0,0,new Particle.DustOptions(side==0?Color.fromRGB(255,120,230):Color.fromRGB(120,220,255),1.4f));
+    }
+    if(cheer&&h.t%6==0)for(int k=0;k<4;k++)h.w.spawnParticle(Particle.FIREWORK,raw(MASCOT_SPOTS[k][0]+.5,MASCOT_SPOTS[k][1]+4,MASCOT_SPOTS[k][2]+.5),6,.4,.4,.4,.1);
+    if(live&&h.t%6==0)music();
+ }
+ /** A bouncy little arcade loop while the ball is in play. */
+ void music(){
+    int beat=(h.t/6)%16;Location at=raw(14,6,-36);
+    int[] bass={0,0,7,7,5,5,3,3,0,0,7,7,10,10,7,5},mel={12,-1,15,17,-1,19,17,15,12,-1,10,12,-1,15,-1,12};
+    h.w.playSound(at,Sound.BLOCK_NOTE_BLOCK_BASS,SoundCategory.RECORDS,.5f,Nest.pitch(bass[beat]+3));
+    if(beat%4==0)h.w.playSound(at,Sound.BLOCK_NOTE_BLOCK_BASEDRUM,SoundCategory.RECORDS,.5f,1);
+    if(beat%4==2)h.w.playSound(at,Sound.BLOCK_NOTE_BLOCK_SNARE,SoundCategory.RECORDS,.3f,1.2f);
+    if(mel[beat]>=0)h.w.playSound(at,Sound.BLOCK_NOTE_BLOCK_BIT,SoundCategory.RECORDS,.35f,Nest.pitch(Math.min(24,mel[beat]+(mult>1?2:0))));
+ }
+ static final int[][] MASCOT_SPOTS={{-1,3,-72},{30,3,-72},{-1,3,-35},{30,3,-35}};
+ final List<Double> crowdY=new ArrayList<>();double[] CROWD_Y=new double[0];
+ void mascots(){
+    mascots.clear();crowd.clear();toppers.clear();crowdY.clear();
+    String[] kinds={"FOX","RABBIT","FROG","CAT"};
+    for(int i=0;i<4;i++){int[] m=MASCOT_SPOTS[i];
+        LivingEntity a=h.bots.spawn(raw(m[0]+.5,m[1],m[2]+.5),"§e§l"+new String[]{"Foxy","Bun-Bun","Hopper","Whiskers"}[i]+" §7• pinball mascot",kinds[i],i,new int[]{-1,-1,-1,-1,-1},2.6f);
+        a.setCustomNameVisible(false);mascots.add(a);parts.add(a);}
+    // the crowd in the bleachers on both sides
+    for(int side=0;side<2;side++)for(int k=0;k<8;k++){
+        int row=k%2;double x=side==0?.5-row:29.5+row,z=-66+k/2*7.5+row*2.2,y=101+row*.5;
+        LivingEntity c=h.bots.spawn(new Location(h.w,x,y,z,side==0?-90:90,0),"Fan");
+        c.setCustomNameVisible(false);h.bots.hold(c,"sit");crowd.add(c);parts.add(c);crowdY.add(y);}
+    CROWD_Y=crowdY.stream().mapToDouble(Double::doubleValue).toArray();
+    for(double[] c:BUMP){LivingEntity t=h.bots.spawn(raw(Math.floor(c[0])+.5,1,Math.floor(c[1])+.5),"",new String[]{"FROG","RABBIT","CHICKEN","PIG","CAT"}[toppers.size()%5],toppers.size()%3,new int[]{-1,-1,-1,-1,-1},.7f);
+        t.setCustomNameVisible(false);toppers.add(t);parts.add(t);}
+ }
+ void cheer(int ticks){cheerUntil=Math.max(cheerUntil,h.t+ticks);}
  void drain(){
     if(h.t<saveUntil){live=false;charge=0;h.w.playSound(raw(13,1,-37),Sound.ENTITY_EXPERIENCE_ORB_PICKUP,1,.7f);
         Player p=Bukkit.getPlayer(pinOwner);if(p!=null)p.sendTitle("","§b§lBALL SAVED! §fpull the plunger again",0,30,8);

@@ -2,6 +2,7 @@
 
 ## What's new in 5.9.0
 - **Fresh start**: a brand-new island (`heartwood_sky18`) and fresh player data, so everyone begins again at the animal picker. The old world folder is left on disk untouched.
+- **Mega Pinball, full show**: the whole playfield is now a light screen (rings, spinning starburst rays, waves and checker pulses that change theme every few seconds and go rainbow on big moments), and the backglass frame chases along. Shorter inlane guides leave outlanes on both sides, so the ball can slip past and drain. Four giant animal mascots dance on corner stages, a crowd of animals hops in the bleachers, tiny animals spin on top of the bumpers, spotlights sweep the table, and a bouncy arcade tune plays while the ball is live.
 - **Smooth tutorial from the very first second**: Lumi explains the animal picker when you join, then walks you through moving, your power, each hotbar slot, the travel wheel, Lumi, Acorns and what to do. Explanation cards wait for you (press Shift to continue). Your hotbar stays on the slot being explained, and only the action the step asks for works. On the travel wheel, each choice lights up while Lumi explains it.
 
 ## What's new in 5.8.0
