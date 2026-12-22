@@ -23,7 +23,7 @@ final class Wheel {
     final List<TextDisplay> labels=new ArrayList<>();
     final List<Entity> hidden=new ArrayList<>();
     List<Option> options;Location center,hold;Vector dir,right,up;TextDisplay title,info;ItemDisplay ring,focus,doll;
-    int hover=-2,opened,confirm=-1;boolean sub,waitSneakRelease,lumi;String heading;double k=1,dist=DIST;float spin;Runnable back;
+    int hover=-2,forced=-1,opened,confirm=-1;boolean sub,waitSneakRelease,lumi;String heading;double k=1,dist=DIST;float spin;Runnable back;
  }
  static final double DIST=2.25,RADIUS=.86;static final float RING=2.65f;
 
@@ -434,8 +434,13 @@ final class Wheel {
  void tick(Player p,Hop.Run r){
     State s=r.wheel;if(s==null)return;
     if(!p.isSneaking())s.waitSneakRelease=false;
-    if((p.isSneaking()&&!s.waitSneakRelease)||h.t-s.opened>20*90||p.getWorld()!=h.w||p.getLocation().distanceSquared(s.hold)>4){close(p);return;}
-    hover(p,s,aimed(p,s));
+    if(h.tutorial.holdWheel(p)){
+        // the tour is explaining the choices: Shift moves on instead of closing, and the explained choice stays lit
+        if(p.isSneaking()&&!s.waitSneakRelease){s.waitSneakRelease=true;h.tutorial.next(p);if(r.wheel!=s)return;}
+        s.opened=Math.max(s.opened,h.t-20*60);
+    }
+    else if((p.isSneaking()&&!s.waitSneakRelease)||h.t-s.opened>20*90||p.getWorld()!=h.w||p.getLocation().distanceSquared(s.hold)>4){close(p);return;}
+    hover(p,s,s.forced>=0&&s.forced<s.options.size()?s.forced:aimed(p,s));
     if(s.doll!=null){
         if((h.t-s.opened)%3==0){
         s.spin=(s.spin+6.6f)%360f;

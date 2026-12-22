@@ -1,4 +1,8 @@
-# PetCraft 5.8.0 for Paper 26.3
+# PetCraft 5.9.0 for Paper 26.3
+
+## What's new in 5.9.0
+- **Fresh start**: a brand-new island (`heartwood_sky18`) and fresh player data, so everyone begins again at the animal picker. The old world folder is left on disk untouched.
+- **Smooth tutorial from the very first second**: Lumi explains the animal picker when you join, then walks you through moving, your power, each hotbar slot, the travel wheel, Lumi, Acorns and what to do. Explanation cards wait for you (press Shift to continue). Your hotbar stays on the slot being explained, and only the action the step asks for works. On the travel wheel, each choice lights up while Lumi explains it.
 
 ## What's new in 5.8.0
 - **Mega Pinball**: drop targets that light a jackpot, a star saucer that grabs the ball and kicks it back out, an extra ball at 30,000, and a big animated screen on the backglass (huge text and spinning icons for jackpots, multipliers, combos, ball lost and game over). The current player's name is shown big above the screen.
