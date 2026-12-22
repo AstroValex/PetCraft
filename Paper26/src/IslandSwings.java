@@ -39,9 +39,7 @@ final class IslandSwings {
         tap=h.w.spawn(floor.clone().add(0,.56,0),Interaction.class,e->{
             e.setInteractionWidth(1.7f);e.setInteractionHeight(1.3f);e.setPersistent(false);e.setResponsive(true);
         });h.props.add(tap);
-        TextDisplay label=h.w.spawn(floor.clone().add(0,2.35,0),TextDisplay.class);
-        label.setText("§d§lGarden swing\n§fRight-click to ride");label.setBillboard(Display.Billboard.CENTER);label.setPersistent(false);
-        label.setBrightness(new Display.Brightness(15,15));h.props.add(label);pose(0);
+        pose(0);
     }
     Location point(int elapsed){return ground.clone().add(0,1.25+swingY(elapsed),swingZ(elapsed));}
     void pose(int elapsed){

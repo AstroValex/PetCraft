@@ -1,4 +1,12 @@
-# PetCraft 5.3.0 for Paper 26.3
+# PetCraft 5.4.0 for Paper 26.3
+
+## What's new in 5.4.0
+- **Your room has an upstairs**: stairs along the right wall lead to a cozy attic room with a closed ceiling and back wall, open toward the view. You can decorate it like the main floor (stairs and the opening stay clear). The balcony glass rail is gone, so the view is fully open (an invisible rail still keeps you safe).
+- **Walls and floors**: 28 floor finishes and 30 wall finishes (paged wheel), applied upstairs too. Clicking around or moving furniture no longer wipes your wall and floor finish.
+- The **second layout** option is gone; if you were on the spare room, your real room comes back automatically.
+- **Animal helpers**: Saffron at the pyramid is a black temple cat with a golden collar, Nova at the Starfall Gate is a snow fox, the café barista is Bean the bunny, Miss Blossom in Red Light Green Light is a giant bunny, and the Starfall quest givers are animals too.
+- **Prism Vault maze**: animal-sized one-block glass walls (you only see over them when you jump) with the floor rising and falling along the path, so you hop up ledges and drop down steps.
+- Wild animals stroll calmly around their spot instead of running off and snapping back. The "Garden swing" signs are gone.
 
 ## What's new in 5.3.0
 - **Sunny Fun Park** (on the main wheel): a big bright park in the sky, always daytime. Red Light Green Light (cross the green line to start, freeze on red, your time is saved), Glide Jump (sprint off the launch deck and glide; all-time distance board with your own line highlighted), two seesaws for friends, a two-lane bowling alley with real scoring, a giant pinball table with flippers on left and right click, a Ferris wheel, balloons, trees and a rainbow gate.

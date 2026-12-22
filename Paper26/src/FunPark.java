@@ -197,7 +197,7 @@ final class FunPark {
 
  // ================================================================== Red Light Green Light
  static final int RX0=-58,RX1=-36,START=-14,FINISH=84;
- int light,lightUntil;Mannequin doll;
+ int light,lightUntil;LivingEntity doll;
  final Map<UUID,double[]> runners=new HashMap<>();     // start tick, ref x, ref z, caught count
  final Map<UUID,Double> lastZ=new HashMap<>();
  void rlglBlocks(){
@@ -217,7 +217,7 @@ final class FunPark {
  }
  void rlglDecor(){
     Location l=at(-47,0,FINISH+3);l.setYaw(0);
-    doll=h.human(l,"blossom","§d§lMiss Blossom");doll.getAttribute(org.bukkit.attribute.Attribute.SCALE).setBaseValue(3.2);parts.add(doll);
+    Rabbit bun=h.npc(l,Rabbit.class,4.5,"§d§lMiss Blossom");bun.setRabbitType(Rabbit.Type.WHITE);doll=bun;parts.add(doll);
     light=0;lightUntil=0;
  }
  boolean onTrack(Location l){double x=lx(l),z=lz(l);return x>=RX0-.2&&x<=RX1+1.2&&z>START-3&&z<FINISH+5;}

@@ -26,7 +26,8 @@ class RoomCheck {
       int x=oldSpan(i,t,true),z=oldSpan(i,t,false);
       assert span(i,t,true)==x&&span(i,t,false)==z;
       for(int u=-8;u<=8;u++)for(int v=24;v<=40;v++){
-         boolean old=Math.abs(u)+x<=7&&v-z>=25&&v+z<=39&&(rug(i)||Math.abs(u)>x||v-z>28);
+         boolean old=Math.abs(u)+x<=7&&v-z>=25&&v+z<=39&&(rug(i)||Math.abs(u)>x||v-z>28)
+            &&!(u+x>=6&&v+z>=26&&v-z<=33);   // the stairs to the attic stay clear
          assert valid(i,t,u,v)==old: i+" "+t+" "+u+" "+v;
       }
    }
@@ -42,7 +43,8 @@ class RoomCheck {
    for(int t=0;t<2000;t++)assert Math.abs(rockAngle(t))<=.151;
    int diag=nextTurn(0);
    assert Math.abs(reach(84,diag,true)-1.98/Math.sqrt(2))<.00001;
-   assert valid(84,diag,0,33);
+   assert valid(84,diag,0,33)&&valid(84,diag,0,30,1)&&!valid(84,diag,0,34,1)&&!valid(40,0,6,28,1)&&valid(40,0,0,28,1);
+   assert level(UP+500)==1&&base(UP+500)==500&&level(4500)==0&&floorY(1)==172;
    assert !valid(84,diag,7,33);
    assert !valid(84,diag,0,25);
    assert contains(84,diag,.9,.9,0);

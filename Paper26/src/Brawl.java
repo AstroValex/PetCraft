@@ -35,7 +35,7 @@ final class Brawl {
  static final String[] ARMOR={"none","Leaf","Bark","Crystal","Starsteel"};
  static final double[] GUARD={0,.12,.22,.31,.4};
  static final Color[] ARMOR_COLORS={Color.WHITE,Color.fromRGB(120,220,90),Color.fromRGB(170,110,60),Color.fromRGB(160,200,255),Color.fromRGB(255,215,90)};
- static final String[] GIVERS={"Sunny the Gardener","Professor Morel","Frost the Fisher","Captain Saffron","Blossom the Tea Master","Old Moss"};
+ static final String[] GIVERS={"Sunny the Garden Bunny","Professor Morel","Frost the Polar Bear","Captain Saffron","Blossom the Tea Fox","Old Moss the Frog"};
  static final String[] SKINS={"sunny","morel","frost","saffron","blossom","moss"};
  static final String[] GOODBYES={"Goodbye, little friends! ✦","Thank you for everything!","Stay safe up there! ❄","Fair winds, explorers!","May the blossoms guide you ✿","Farewell… now rumble!"};
  static final String[][] WANTS={
@@ -69,7 +69,7 @@ final class Brawl {
  }
  final Map<LivingEntity,Fighter> fighters=new LinkedHashMap<>();
  final List<Fighter> order=new ArrayList<>();
- final Mannequin[] givers=new Mannequin[6];
+ final LivingEntity[] givers=new LivingEntity[6];
  final TextDisplay[] asks=new TextDisplay[6];
  final ItemDisplay[] wantIcons=new ItemDisplay[6];
  final List<ItemDisplay> dreams=new ArrayList<>(),orbs=new ArrayList<>();
@@ -135,14 +135,15 @@ final class Brawl {
  }
  void giver(int i){
     if(givers[i]!=null)return;
-    Mannequin g=h.actor(camp(i,0),Mannequin.class,1.0);
-    try{
-        var prof=io.papermc.paper.datacomponent.item.ResolvableProfile.resolvableProfile().name(SKINS[i])
-            .skinPatch(b->b.body(net.kyori.adventure.key.Key.key("petcraft","entity/starfall/"+SKINS[i]))).build();
-        g.setProfile(prof);
-    }catch(Throwable ignored){}
-    g.setImmovable(true);g.setDescription(net.kyori.adventure.text.Component.text("Quest giver"));
-    g.setCustomName("§e"+GIVERS[i]);g.setCustomNameVisible(true);
+    // every quest giver is an animal friend
+    LivingEntity g=switch(i){
+        case 0->{Rabbit a=h.npc(camp(i,0),Rabbit.class,1.6,"§e"+GIVERS[i]);a.setRabbitType(Rabbit.Type.GOLD);yield a;}
+        case 1->h.npc(camp(i,0),MushroomCow.class,.8,"§e"+GIVERS[i]);
+        case 2->h.npc(camp(i,0),PolarBear.class,.65,"§e"+GIVERS[i]);
+        case 3->{Parrot a=h.npc(camp(i,0),Parrot.class,1.6,"§e"+GIVERS[i]);a.setVariant(Parrot.Variant.RED);yield a;}
+        case 4->{Fox a=h.npc(camp(i,0),Fox.class,1.2,"§e"+GIVERS[i]);a.setFoxType(Fox.Type.RED);yield a;}
+        default->h.npc(camp(i,0),Frog.class,1.6,"§e"+GIVERS[i]);
+    };
     givers[i]=g;m.parts.add(g);
     TextDisplay t=h.w.spawn(at(BrawlArena.CAMPS[i][0],4.7,BrawlArena.CAMPS[i][1]),TextDisplay.class,e->{e.setPersistent(false);});
     t.setBillboard(Display.Billboard.CENTER);t.setBackgroundColor(Color.fromARGB(220,25,18,45));t.setShadowed(true);
@@ -483,7 +484,7 @@ final class Brawl {
  void farewellTick(){
     int age=h.t-phaseAt;
     for(int i=0;i<6;i++){
-        Mannequin g=givers[i];if(g==null||!g.isValid())continue;
+        LivingEntity g=givers[i];if(g==null||!g.isValid())continue;
         Location l=g.getLocation();
         if(age%8==0)g.swingMainHand();
         if(age%8==4)g.swingOffHand();

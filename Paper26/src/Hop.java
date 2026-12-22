@@ -207,6 +207,12 @@ public class Hop extends JavaPlugin implements Listener {
     d.setViewRange(.32f);d.setText(text);d.setBillboard(Display.Billboard.CENTER);d.setPersistent(false);props.add(d);
  }
  /** A human NPC wearing one of PetCraft's own skins (resource pack texture entity/starfall/<skin>). */
+ /** A named animal helper that stands still and never wanders. */
+ <T extends LivingEntity> T npc(Location l,Class<T> type,double scale,String name){
+    T a=actor(l,type,scale);a.setCustomName(name);a.setCustomNameVisible(true);
+    if(a instanceof Ageable g){g.setAdult();g.setAgeLock(true);}
+    return a;
+ }
  Mannequin human(Location l,String skin,String name){
     Mannequin g=actor(l,Mannequin.class,1.0);
     try{
@@ -512,7 +518,7 @@ public class Hop extends JavaPlugin implements Listener {
  }
  long flipUntil;
  boolean flipped(){return flipUntil>System.currentTimeMillis();}
- static final String PACK="800e6aca5937aed7bbba9238d27013b1c94619a1";
+ static final String PACK="e9993328b9a3d05341404adeb341632be8313290";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
  final Set<UUID> dressed=new HashSet<>();
  // Custom models are invisible to clients until the pack resolves successfully.
@@ -854,15 +860,15 @@ public class Hop extends JavaPlugin implements Listener {
         Rig cell=r.decor.cells.computeIfAbsent(id,q->new Rig());
         int turn=stat(host,"turn."+id);
         int stage=Nest.switchable(m)?stat(host,"off."+id):Nest.plant(m)?growth(nowSeconds(),stat(host,"water."+id)):m==GLASS||m==DIAMOND_BLOCK?stat(host,"showFish"):0;
-        double rise=0;
-        if(id>=1000&&id<2000)rise=perch(r,id);
-        else if(id<3000)for(int j=id-1000;j>=0;j-=1000){Rig lower=r.decor.cells.get(j);if(lower!=null&&lower.tile!=null)rise+=heightOf(lower.tile);}
+        double rise=0;int base=Nest.base(id),off=id-base;
+        if(base>=1000&&base<2000)rise=perch(r,id);
+        else if(base<3000)for(int j=base-1000;j>=0;j-=1000){Rig lower=r.decor.cells.get(j+off);if(lower!=null&&lower.tile!=null)rise+=heightOf(lower.tile);}
 
         if(cell.stage==stage&&cell.tile==m&&cell.turn==turn&&cell.elevation==rise&&!cell.parts.isEmpty()&&cell.parts.stream().allMatch(Entity::isValid))continue;
         cell.clear();cell.tile=m;cell.only=p;cell.stage=stage;
-        Location l=at(Wilds.rx(r.side,u,v),66,Wilds.rz(r.side,u,v));
-        cell.turn=turn;cell.elevation=rise;cell.legacyMat=id<3000&&Nest.rug(Nest.index(m));
-        if(id>=4000){
+        Location l=at(Wilds.rx(r.side,u,v),Nest.floorY(Nest.level(id))-99,Wilds.rz(r.side,u,v));
+        cell.turn=turn;cell.elevation=rise;cell.legacyMat=base<3000&&Nest.rug(Nest.index(m));
+        if(base>=4000){if(off!=0)continue;
             l.setY(167+id/1000-4);
             nest.frame(cell,l,m,r.side,u,v);continue;
         }
@@ -876,18 +882,18 @@ public class Hop extends JavaPlugin implements Listener {
     if(lower!=null&&lower.tile!=null)return Nest.couch(Nest.index(lower.tile))?.44:heightOf(lower.tile);
     int u=id%20-8,v=(id%1000)/20;
     for(var e:r.decor.cells.entrySet()){
-        int k=e.getKey();if(k>=1000||e.getValue().tile==null)continue;int n=Nest.index(e.getValue().tile);
+        int k=e.getKey();if(Nest.base(k)>=1000||Nest.level(k)!=Nest.level(id)||e.getValue().tile==null)continue;int n=Nest.index(e.getValue().tile);
         if(Nest.couch(n)&&Nest.covers(k,n,e.getValue().turn,u,v))return .44;
     }
     return 0;
  }
  /** True when a plushie or tabletop piece rests on this piece. */
  boolean carrying(Run r,int id){
-    if(id>=2000)return false;
+    if(Nest.base(id)>=2000)return false;
     if(r.decor.cells.containsKey(id+1000))return true;
-    Rig base=r.decor.cells.get(id);if(base==null||base.tile==null||id>=1000)return false;
+    Rig base=r.decor.cells.get(id);if(base==null||base.tile==null||Nest.base(id)>=1000)return false;
     int n=Nest.index(base.tile);if(!Nest.couch(n))return false;
-    for(int k:r.decor.cells.keySet())if(k>=1000&&k<2000&&Nest.covers(id,n,base.turn,k%20-8,(k%1000)/20))return true;
+    for(int k:r.decor.cells.keySet())if(Nest.level(k)==Nest.level(id)&&Nest.base(k)>=1000&&Nest.base(k)<2000&&Nest.covers(id,n,base.turn,k%20-8,(k%1000)/20))return true;
     return false;
  }
  double heightOf(Material m){
@@ -915,7 +921,7 @@ public class Hop extends JavaPlugin implements Listener {
     var target=hit==null?null:hit.getHitBlock();int hitId=-1;
     for(var entry:r.decor.cells.entrySet()){
         Rig cell=entry.getValue();
-        if(cell.parts.isEmpty()||entry.getKey()>=4000)continue;
+        if(cell.parts.isEmpty()||Nest.base(entry.getKey())>=4000)continue;
         Location pos=cell.parts.get(0).getLocation();
         int kind=cell.legacyMat?-1:Nest.index(cell.tile);double height=heightOf(cell.tile);
         double yaw=Math.toRadians(pos.getYaw());
@@ -956,7 +962,7 @@ public class Hop extends JavaPlugin implements Listener {
     var target=hit==null?null:hit.getHitBlock();
     for(var entry:r.decor.cells.entrySet()){
         Rig cell=entry.getValue();
-        if(cell.parts.isEmpty()||entry.getKey()>=4000)continue;
+        if(cell.parts.isEmpty()||Nest.base(entry.getKey())>=4000)continue;
         Location pos=cell.parts.get(0).getLocation();
         int kind=cell.legacyMat?-1:Nest.index(cell.tile);double height=heightOf(cell.tile);
         if(preview&&Nest.rug(kind))continue;
@@ -967,11 +973,11 @@ public class Hop extends JavaPlugin implements Listener {
             Nest.halfWidth(kind),height/2,Nest.halfDepth(kind));
         var cross=box.rayTrace(localEye,localDir,range);
         if(cross!=null){
-            range=cross.getHitPosition().distance(localEye);selected=cell;hitId=entry.getKey();target=w.getBlockAt(pos.getBlockX(),165,pos.getBlockZ());
+            range=cross.getHitPosition().distance(localEye);selected=cell;hitId=entry.getKey();int fy=Nest.floorY(Nest.level(hitId));target=w.getBlockAt(pos.getBlockX(),fy,pos.getBlockZ());
             // On a long sofa a plushie goes on the cushion you are looking at, not only the middle one.
             if(r.edit>=0&&Nest.toy(r.edit)&&Nest.couch(kind)){
                 Vector q=cross.getHitPosition().clone().rotateAroundY(-yaw).add(pos.toVector());
-                target=w.getBlockAt(q.getBlockX(),165,q.getBlockZ());
+                target=w.getBlockAt(q.getBlockX(),fy,q.getBlockZ());
             }
         }
     }
@@ -1018,9 +1024,9 @@ public class Hop extends JavaPlugin implements Listener {
     }
     if(selected!=null&&Nest.rug(Nest.index(selected.tile)))target=hit==null?null:hit.getHitBlock();
     // Aiming into a corner hits the wall or skirting. Furniture still wants the floor tile in front of it.
-    if(selected==null&&hit!=null&&target!=null&&target.getY()!=165&&!Nest.painting(r.edit)){
+    if(selected==null&&hit!=null&&target!=null&&target.getY()!=165&&target.getY()!=172&&!Nest.painting(r.edit)){
         Vector q=hit.getHitPosition().subtract(dir.clone().multiply(.35));
-        target=w.getBlockAt(q.getBlockX(),165,q.getBlockZ());
+        target=w.getBlockAt(q.getBlockX(),q.getY()>=172.5?172:165,q.getBlockZ());
     }
     decorate(p,target,preview);
  }
@@ -1031,46 +1037,47 @@ public class Hop extends JavaPlugin implements Listener {
     int u=Wilds.rx(-r.side&3,b.getX(),b.getZ()),v=Wilds.rz(-r.side&3,b.getX(),b.getZ());
     int wallKey=nest.wallId(r,b);
     boolean wall=wallKey>=0;int id=v*20+u+8,i=r.edit;double rise=0;
+    int lvl=!wall&&b.getY()==172&&v<=33?1:0,off=lvl==1?Nest.UP:0,fy=Nest.floorY(lvl);id+=off;
     String error=null;
     if(wall){
         id=wallKey;
         if(!Nest.painting(i))error="Choose a wall piece";
         else if(!nest.space(r,id,i))error="Clear the full wall space • murals need 3 × 2";
     }else if(Nest.painting(i))error="Aim at the side or entrance wall";
-    else if(b.getY()!=165)error="Aim at the floor";
+    else if(b.getY()!=165&&lvl==0)error="Aim at the floor";
     else {
         // Snap big pieces inward so they can sit flush in corners and against walls.
         double xr=Nest.reach(i,r.rotation,true),zr=Nest.reach(i,r.rotation,false);
-        int lim=(int)Math.floor(7.5-xr+1e-6),lo=(int)Math.ceil(24.5+zr-1e-6),hi=(int)Math.floor(39.5-zr+1e-6);
+        int lim=(int)Math.floor(7.5-xr+1e-6),lo=(int)Math.ceil(24.5+zr-1e-6),hi=(int)Math.floor((lvl==1?33.5:39.5)-zr+1e-6);
         int cu=Math.max(-lim,Math.min(lim,u)),cv=Math.max(lo,Math.min(hi,v));
-        if((cu!=u||cv!=v)&&Math.abs(cu-u)<=2&&Math.abs(cv-v)<=2){u=cu;v=cv;id=v*20+u+8;b=w.getBlockAt(Wilds.rx(r.side,u,v),165,Wilds.rz(r.side,u,v));}
+        if((cu!=u||cv!=v)&&Math.abs(cu-u)<=2&&Math.abs(cv-v)<=2){u=cu;v=cv;id=v*20+u+8+off;b=w.getBlockAt(Wilds.rx(r.side,u,v),fy,Wilds.rz(r.side,u,v));}
     }
     if(error!=null){}
-    else if(!Nest.valid(i,r.rotation,u,v))error="Keep the whole piece inside and the entry clear";
+    else if(!Nest.valid(i,r.rotation,u,v,lvl))error="Keep the whole piece inside and the stairs and entry clear";
     else if(Nest.rug(i)){
         id+=3000;
-        if(nest.overlap(r,i,r.rotation,u,v,true))error="Another rug is here";
+        if(nest.overlap(r,i,r.rotation,u,v,true,lvl))error="Another rug is here";
     }else{
-        int base=nest.covering(r,u,v,false,-1);
-        Rig couch=base>=0&&base<1000?r.decor.cells.get(base):null;
+        int base=nest.covering(r,u,v,false,-1,lvl);
+        Rig couch=base>=0&&Nest.base(base)<1000?r.decor.cells.get(base):null;
         if(couch!=null&&couch.tile!=null&&Nest.couch(Nest.index(couch.tile))&&Nest.toy(i)){
-            id=v*20+u+8+1000;
+            id=v*20+u+8+1000+off;
             if(r.decor.cells.containsKey(id)||base==id-1000&&r.decor.cells.containsKey(base+1000))error="That cushion is taken";
             else rise=.44;
         }
         else if(base>=0&&Nest.small(i)){
-            base%=1000;Rig below=r.decor.cells.get(base);
+            base=Nest.base(base)%1000+off;Rig below=r.decor.cells.get(base);
             if(below==null||!Nest.surface(Nest.index(below.tile))||r.decor.cells.containsKey(base+1000))error="Choose an empty tabletop";
             else {
                 id=base+1000;rise=heightOf(below.tile);
-                var loc=below.parts.get(0).getLocation();b=w.getBlockAt(loc.getBlockX(),165,loc.getBlockZ());
+                var loc=below.parts.get(0).getLocation();b=w.getBlockAt(loc.getBlockX(),fy,loc.getBlockZ());
             }
-        }else if(nest.overlap(r,i,r.rotation,u,v,false))error="That space is occupied";
+        }else if(nest.overlap(r,i,r.rotation,u,v,false,lvl))error="That space is occupied";
         if(error==null){
             double top=rise+heightOf(blocks[i]);
             for(Player g:users.keySet())if(r.home.equals(users.get(g).home)){
                 var pos=g.getLocation();
-                if(Nest.contains(i,Nest.worldTurn(r.rotation,r.side),pos.getX()-b.getX()-.5,pos.getZ()-b.getZ()-.5,.19)&&pos.getY()<166+top)error="Someone is standing here";
+                if(Nest.contains(i,Nest.worldTurn(r.rotation,r.side),pos.getX()-b.getX()-.5,pos.getZ()-b.getZ()-.5,.19)&&pos.getY()<fy+1+top&&pos.getY()>fy-1)error="Someone is standing here";
             }
         }
     }
@@ -1763,6 +1770,7 @@ public class Hop extends JavaPlugin implements Listener {
         e.setUseItemInHand(org.bukkit.event.Event.Result.ALLOW);return;
     }
     var b=e.getClickedBlock();
+    if(r.flat&&b!=null){final Run rr=r;Bukkit.getScheduler().runTaskLater(this,()->{if(users.get(p)==rr&&rr.flat)nest.finish(p,false);},2);}
     if(e.getAction().name().startsWith("RIGHT")){
         if(r.match!=null&&r.match.type==3&&r.match.brawl.loot(p,b))return;
         if(r.match==null&&!r.flat&&funpark.right(p))return;

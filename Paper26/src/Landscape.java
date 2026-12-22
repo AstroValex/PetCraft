@@ -96,6 +96,57 @@ final class Landscape {
  void panel(int u,int v,int y,Material m){
     b(Wilds.rx(side,u,v),y,Wilds.rz(side,u,v),m);
  }
+ /** The four private suites around the trunk, with the attic room and its stairs. Drawn into new
+  *  terrain and rebuilt live at every start so existing worlds get the newest floor plan. */
+ void suites(){
+    for(side=0;side<4;side++){
+        for(int v=8;v<24;v++)for(int u=-3;u<=3;u++)
+            for(int y=0;y<4;y++)panel(u,v,54+(v-8)/2+y,DARK_OAK_LOG);
+        // Clear span. Roof stays hang from the canopy, above the sight line.
+        for(int v=23;v<=40;v++)for(int u=-8;u<=8;u++){
+            boolean edge=Math.abs(u)==8,inside=v<=34;
+            panel(u,v,64,DARK_OAK_LOG);
+            panel(u,v,65,edge||v==40?DARK_OAK_PLANKS:inside?OAK_PLANKS:SPRUCE_PLANKS);
+            for(int y=66;y<=72;y++){
+                Material m=AIR;
+                if(v==23)m=SPRUCE_PLANKS;
+                if(v==24||edge&&v<34)m=y==66||y==71?STRIPPED_SPRUCE_LOG:SMOOTH_SANDSTONE;
+                if(v==24&&Math.abs(u)<=1&&y<=69)
+                    m=y==69||u!=0?DARK_OAK_PLANKS:y==68?OCHRE_FROGLIGHT:STRIPPED_OAK_LOG;
+                if(v==40||edge&&v>=34)m=BARRIER;          // open view: invisible rail only
+                if(y==71&&inside&&(v==34||v==25||edge))m=STRIPPED_DARK_OAK_LOG;
+                if(y==72){
+                    m=inside?(edge||v<=24?SPRUCE_PLANKS:OAK_PLANKS):BARRIER;   // the upstairs floor
+                    if(Math.abs(u)==5&&(v==27||v==32))m=OCHRE_FROGLIGHT;
+                    if(u>=6&&u<=7&&(v==28||v==29))m=AIR;                        // stair opening
+                }
+                panel(u,v,y,m);
+            }
+            // Upstairs: a cozy attic room with a closed ceiling and back wall, open toward the view.
+            if(v<=34)for(int y=73;y<=78;y++){
+                Material m=AIR;
+                if(v==23)m=SPRUCE_PLANKS;
+                else if(v==24||edge)m=y==73||y==77?STRIPPED_SPRUCE_LOG:SMOOTH_SANDSTONE;
+                if(y==78)m=Math.abs(u)==5&&(v==27||v==32)?OCHRE_FROGLIGHT:SPRUCE_PLANKS;
+                panel(u,v,y,m);
+            }
+            if(inside)panel(u,v,79+(8-Math.abs(u))/2,side%2==0?DARK_PRISMARINE:MANGROVE_PLANKS);
+        }
+        // Stairs up along the right wall: seven steps from the floor to the attic.
+        int fx=Wilds.rx(side,0,-1)-Wilds.rx(side,0,0),fz=Wilds.rz(side,0,-1)-Wilds.rz(side,0,0);
+        String face=fx>0?"east":fx<0?"west":fz>0?"south":"north";
+        for(int k=0;k<7;k++)for(int u=6;u<=7;u++){
+            int v=33-k;
+            for(int y=66;y<66+k;y++)panel(u,v,y,SPRUCE_PLANKS);
+            if(plan==null)h.w.getBlockAt(Wilds.rx(side,u,v),100+66+k,Wilds.rz(side,u,v)).setBlockData(Bukkit.createBlockData("minecraft:spruce_stairs[facing="+face+",half=bottom,shape=straight,waterlogged=false]"),false);
+            for(int y=67+k;y<=Math.min(72,68+k);y++)if(!(y==72&&v>29))panel(u,v,y,y==72&&k==6?OAK_PLANKS:AIR);
+        }
+        for(int u:new int[]{-6,6}){
+            for(int y=79;y<=95;y++)panel(u,34,y,IRON_CHAIN);
+            for(int v=12;v<=35;v++)panel(u,v,96,DARK_OAK_LOG);
+        }
+    }
+ }
  void crown(){
     for(int y=39;y<99;y++){
         int r=8+Math.abs(69-y)/7;
@@ -134,37 +185,7 @@ final class Landscape {
         }
     }
     for(int y=95;y<=108;y++)disc(0,y,0,25-Math.abs(y-99)*2,OAK_LEAVES);
-    for(side=0;side<4;side++){
-        for(int v=8;v<24;v++)for(int u=-3;u<=3;u++)
-            for(int y=0;y<4;y++)panel(u,v,54+(v-8)/2+y,DARK_OAK_LOG);
-        // Clear span. Roof stays hang from the canopy, above the sight line.
-        for(int v=23;v<=40;v++)for(int u=-8;u<=8;u++){
-            boolean edge=Math.abs(u)==8,inside=v<=34;
-            panel(u,v,64,DARK_OAK_LOG);
-            panel(u,v,65,edge||v==40?DARK_OAK_PLANKS:inside?OAK_PLANKS:SPRUCE_PLANKS);
-            for(int y=66;y<=72;y++){
-                Material m=AIR;
-                if(v==23)m=SPRUCE_PLANKS;
-                if(v==24||edge&&v<34)m=y==66||y==71?STRIPPED_SPRUCE_LOG:SMOOTH_SANDSTONE;
-                if(v==24&&Math.abs(u)<=1&&y<=69)
-                    m=y==69||u!=0?DARK_OAK_PLANKS:y==68?OCHRE_FROGLIGHT:STRIPPED_OAK_LOG;
-                if(v==40||edge&&v>=34)m=y==66?GLASS:BARRIER;
-                if(y==71&&inside&&(v==34||v==25||edge))m=STRIPPED_DARK_OAK_LOG;
-                if(y==72){
-                    m=inside?SPRUCE_PLANKS:BARRIER;
-                    if(Math.abs(u)<=2&&v>=27&&v<=32)m=GLASS;
-                    if(Math.abs(u)==5&&(v==27||v==32))m=OCHRE_FROGLIGHT;
-                }
-                panel(u,v,y,m);
-            }
-            if(inside&&!(Math.abs(u)<=2&&v>=27&&v<=32))
-                panel(u,v,73+(8-Math.abs(u))/2,side%2==0?DARK_PRISMARINE:MANGROVE_PLANKS);
-        }
-        for(int u:new int[]{-6,6}){
-            for(int y=73;y<=95;y++)panel(u,34,y,IRON_CHAIN);
-            for(int v=12;v<=35;v++)panel(u,v,96,DARK_OAK_LOG);
-        }
-    }
+    suites();
     for(int x=-2;x<=2;x++)for(int y=0;y<=5;y++)b(x,y,18,Math.abs(x)==2||y==5?AMETHYST_BLOCK:WARPED_PLANKS);
     for(int x:new int[]{-6,6})b(x,1,17,WARPED_PLANKS);
  }
@@ -1120,6 +1141,11 @@ final class Landscape {
         b(a,0,c,CHISELED_SANDSTONE);b(a,1,c,LODESTONE);
         for(int side:new int[]{-1,1})b(a+side,0,c,LANTERN);
     }
+    maze();
+ }
+ /** The Prism Vault under the pyramid. Drawn into new terrain and rebuilt live at every start. */
+ void maze(){
+    int x=92,z=-122;
     // Carve a perfect maze on a 9 by 9 grid with two-block passages.
     boolean[][] open=new boolean[19][19];
     var stack=new ArrayDeque<int[]>();stack.push(new int[]{1,1});open[1][1]=true;
@@ -1135,12 +1161,31 @@ final class Landscape {
         }
         if(!moved)stack.pop();
     }
+    // Animal-height maze: glass walls only one block tall (you see over them only when you jump),
+    // invisible barriers above them, and the floor rising and falling along the path, so you hop
+    // up ledges and drop down steps as you go.
+    int[][] dist=new int[19][19];for(int[] row:dist)Arrays.fill(row,-1);
+    var queue=new ArrayDeque<int[]>();queue.add(new int[]{1,1});dist[1][1]=0;
+    while(!queue.isEmpty()){int[] c=queue.remove();
+        for(int[] d:new int[][]{{1,0},{-1,0},{0,1},{0,-1}}){int i=c[0]+d[0],k=c[1]+d[1];
+            if(i<0||k<0||i>18||k>18||!open[i][k]||dist[i][k]>=0)continue;dist[i][k]=dist[c[0]][c[1]]+1;queue.add(new int[]{i,k});}}
+    int[][] level=new int[19][19];
+    for(int i=0;i<19;i++)for(int j=0;j<19;j++)if(open[i][j]&&dist[i][j]>=0)level[i][j]=new int[]{0,1,2,1}[(dist[i][j]/5)%4];
     Material[] panes={CYAN_STAINED_GLASS,PURPLE_STAINED_GLASS,MAGENTA_STAINED_GLASS,ORANGE_STAINED_GLASS};
     for(int i=0;i<19;i++)for(int j=0;j<19;j++){
         int a=x-18+i*2,c=z-18+j*2;
-        Material base=i==17&&j==17?GOLD_BLOCK:i==1&&j==1?DIAMOND_BLOCK:POLISHED_BLACKSTONE;
-        box(a,-13,c,a+1,-13,c+1,base);
-        box(a,-12,c,a+1,-9,c+1,open[i][j]?AIR:panes[(i/5+j/5)%4]);
+        box(a,-13,c,a+1,-9,c+1,AIR);
+        int lv=level[i][j];
+        if(!open[i][j]){
+            for(int[] d:new int[][]{{1,0},{-1,0},{0,1},{0,-1}}){int u=i+d[0],v=j+d[1];if(u>=0&&v>=0&&u<19&&v<19&&open[u][v])lv=Math.max(lv,level[u][v]);}
+        }
+        Material base=i==17&&j==17?GOLD_BLOCK:i==1&&j==1?DIAMOND_BLOCK:lv>0?SMOOTH_SANDSTONE:POLISHED_BLACKSTONE;
+        if(lv>0)box(a,-13,c,a+1,-14+lv,c+1,CUT_SANDSTONE);
+        box(a,-13+lv,c,a+1,-13+lv,c+1,open[i][j]?base:POLISHED_BLACKSTONE);
+        if(!open[i][j]){
+            box(a,-12+lv,c,a+1,-12+lv,c+1,panes[(i/5+j/5)%4]);
+            if(-11+lv<=-9)box(a,-11+lv,c,a+1,-9,c+1,BARRIER);
+        }
         box(a,-8,c,a+1,-8,c+1,(i+j)%3==0?SEA_LANTERN:CHISELED_SANDSTONE);
     }
  }
@@ -1260,7 +1305,7 @@ final class Landscape {
     b(-38,1,43,LANTERN);box(-42,0,47,-40,0,47,CYAN_CARPET);
  }
  void build(){
-    boutique();h.makeover.lobby();sanctuary();
+    boutique();h.makeover.lobby();sanctuary();suites();maze();
     for(org.bukkit.Chunk ch:h.w.getLoadedChunks())illuminateChunk(ch);
     var ladder=(org.bukkit.block.data.Directional)LADDER.createBlockData();
     ladder.setFacing(org.bukkit.block.BlockFace.SOUTH);
