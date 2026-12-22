@@ -1,4 +1,12 @@
-# PetCraft 5.10.0 for Paper 26.3
+# PetCraft 5.11.0 for Paper 26.3
+
+## What's new in 5.11.0
+- **Mega Pinball, more real-machine toys**:
+  - **Rabbit burrow**: a slow ball drops into the hole and vanishes underground (dirt puffs show it travelling, a giant rabbit peeks out of the hole), then an up-kicker pops it out of the top-left corner. Too fast and it rattles out of the lip.
+  - **Wire habitrail**: shoot the ball up the top-right gap and a wire rail carries it around the corner and down the right side into the right inlane.
+  - **Captive egg**: knock the egg up its glass channel into the target; three cracks hatch it for a bigger multiplier.
+  - **Loop combo**: spinner lane then the rail within 3 seconds.
+  - The spinner now spins on the way down too, and every feature has its own blinking floor lights and backglass animation.
 
 ## What's new in 5.10.0
 - **Animal picker**: "Choose who to play as", a clear note that your animal is permanent, no colour balls, a tidy colour list that no longer overlaps the animal row. Frog colours are simply Orange, Cream and Green. Black and Speckled chickens lost their odd face spots.
