@@ -106,7 +106,7 @@ final class Landscape {
         for(int v=23;v<=40;v++)for(int u=-8;u<=8;u++){
             boolean edge=Math.abs(u)==8,inside=v<=34;
             panel(u,v,64,DARK_OAK_LOG);
-            panel(u,v,65,edge||v==40?DARK_OAK_PLANKS:inside?OAK_PLANKS:SPRUCE_PLANKS);
+            panel(u,v,65,u==-6&&v==33?PEARLESCENT_FROGLIGHT:edge||v==40?DARK_OAK_PLANKS:inside?OAK_PLANKS:SPRUCE_PLANKS);   // fairy lift pad up to the attic
             for(int y=66;y<=72;y++){
                 Material m=AIR;
                 if(v==23)m=SPRUCE_PLANKS;
@@ -117,7 +117,7 @@ final class Landscape {
                 if(y==71&&inside&&(v==34||v==25||edge))m=STRIPPED_DARK_OAK_LOG;
                 if(y==72){
                     m=inside?(edge||v<=24?SPRUCE_PLANKS:OAK_PLANKS):BARRIER;   // the upstairs floor
-                    if(u==-7&&(v==28||v==29))m=AIR;                               // attic hatch at the top of the side stairs
+                    if(u==-4&&v==31)m=PEARLESCENT_FROGLIGHT;                      // fairy lift pad in the attic
                 }
                 if(y==71&&!edge&&Math.abs(u)==5&&(v==27||v==32))m=LIGHT;    // hidden lamps light the room below, the attic stays dim
                 panel(u,v,y,m);
@@ -132,24 +132,9 @@ final class Landscape {
                     else if(v==24)m=y<roof?SMOOTH_SANDSTONE:y==roof?SPRUCE_PLANKS:y==roof+1?(side%2==0?DARK_PRISMARINE:MANGROVE_PLANKS):AIR;
                     else if(y==roof)m=v==27||v==31||v==34?STRIPPED_SPRUCE_LOG:SPRUCE_PLANKS;
                     else if(y==roof+1)m=side%2==0?DARK_PRISMARINE:MANGROVE_PLANKS;
-                    // a little dormer over the stairs so you can walk up without bumping your head
-                    if(u>=-8&&u<=-5&&v>=24&&v<=31){
-                        boolean shell=u==-8||v==24||v==31;
-                        if(y>=73&&y<=75)m=shell?(v==24?SMOOTH_SANDSTONE:SPRUCE_PLANKS):AIR;
-                        if(y==76)m=SPRUCE_PLANKS;if(y==77)m=side%2==0?DARK_PRISMARINE:MANGROVE_PLANKS;
-                    }
                     panel(u,v,y,m);
                 }
             }
-        }
-        // One-block-wide floating stairs along the left side wall up to the attic hatch: the back wall
-        // stays free for a bed and decor, and the space under the higher steps is free to decorate.
-        int fx=Wilds.rx(side,0,0)-Wilds.rx(side,0,1),fz=Wilds.rz(side,0,0)-Wilds.rz(side,0,1);
-        String face=fx>0?"east":fx<0?"west":fz>0?"south":"north";
-        for(int k=0;k<7;k++){
-            int u=-7,v=33-k;
-            if(plan==null)h.w.getBlockAt(Wilds.rx(side,u,v),100+66+k,Wilds.rz(side,u,v)).setBlockData(Bukkit.createBlockData("minecraft:spruce_stairs[facing="+face+",half=bottom,shape=straight,waterlogged=false]"),false);
-            else panel(u,v,66+k,SPRUCE_PLANKS);
         }
         if(plan==null){
             // glass rail panes connect to each other
@@ -162,13 +147,6 @@ final class Landscape {
             }
         }
         for(int u=-7;u<=7;u++)for(int y=72;y<=78;y++)panel(u,35,y,BARRIER);   // nobody walks out of the attic over the balcony
-        // lounge benches by the balcony fire pit
-        if(plan==null)for(int u:new int[]{-7,7})for(int v=36;v<=38;v++){
-            int sx=Wilds.rx(side,u,v),sz=Wilds.rz(side,u,v);
-            int ix=Wilds.rx(side,0,v)-sx,iz=Wilds.rz(side,0,v)-sz;
-            String f=ix>0?"west":ix<0?"east":iz>0?"north":"south";
-            h.w.getBlockAt(sx,166,sz).setBlockData(Bukkit.createBlockData("minecraft:cherry_stairs[facing="+f+",half=bottom,shape=straight,waterlogged=false]"),false);
-        }
         for(int u:new int[]{-6,6}){
             for(int y=76;y<=95;y++)panel(u,34,y,IRON_CHAIN);
             for(int v=12;v<=35;v++)panel(u,v,96,DARK_OAK_LOG);

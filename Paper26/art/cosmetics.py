@@ -8,7 +8,7 @@ from .core import *
 from . import species as S
 
 # ------------------------------------------------------------------ anchors per species
-EYE = {'rabbit': (.40, 3), 'cat': (.38, 3), 'fox': (.34, 3), 'wolf': (.36, 3), 'frog': None, 'pig': (.34, 3), 'chicken': (.30, 2)}
+EYE = {'rabbit': (.40, 3), 'cat': (.38, 3), 'fox': (.34, 3), 'wolf': (.36, 3), 'frog': None, 'pig': (.25, 3), 'chicken': (.24, 2)}
 GAP = {'rabbit': .25, 'cat': .24, 'fox': .25, 'wolf': .25, 'pig': .26, 'chicken': .27}
 
 class Fit:
@@ -655,7 +655,7 @@ def _cat():
     add(5, 'Emerald crown', 0, lambda f, fl: crown_ring(f, 'w5', GOLD, '#2ecc71'))
     add(6, 'Toadstool cap', 0, lambda f, fl: mushroom_cap(f, 'w6', '#d9363e', '#fff7ec'))
     add(7, 'Sun halo', 0, lambda f, fl: halo(f, 'w7', '#ffd54a'))
-    add(8, 'Rose lenses', 1, lambda f, fl: glasses(f, 'w8', '#c23b6a', '#ff9cc0', 'heart', 2.2))
+    add(8, 'Rose lenses', 1, lambda f, fl: glasses(f, 'w8', '#d9a066', '#ffc2d4', 'round', 2.0))
     add(9, 'Winter coat', 2, lambda f, fl: coat(f, 'w9', '#3d6fb6', trim='#ffffff', fur_trim='#fbfbf8', collar='#fbfbf8', zip_=SILVER))
     add(10, 'Orchid wings', 3, lambda f, fl: wings(f, 'w10', 'butterfly', '#c77dff', '#ff9ad5', '#fff0fb', flap=fl))
     add(13, 'Tiny sprout', 0, lambda f, fl: sprout(f, 'w13'))

@@ -52,7 +52,7 @@ PALETTES = {
     'chicken': [  # White, Brown, Black, Buff, Speckled
         dict(fur='#fbf8f2', belly='#ffffff', dark='#d9d2c6'),
         dict(fur='#b8743f', belly='#d9a06a', dark='#7f4a24'),
-        dict(fur='#34323b', belly='#4a4753', dark='#1d1c22', sheen='#3f6b6a'),
+        dict(fur='#34323b', belly='#4a4753', dark='#1d1c22'),
         dict(fur='#efc276', belly='#f8dca6', dark='#c8913f'),
         dict(fur='#f4f1ea', belly='#ffffff', dark='#bdb6aa', spots='#3a3532'),
     ],
@@ -540,13 +540,14 @@ def pig_snout(p):
 # ------------------------------------------------------------ chicken
 def chicken(ci, pose):
     p = dict(HEN); p.update(PALETTES['chicken'][ci])
-    feath = fur(p['fur'], belly=p['belly'], noise=.03)
-    if p.get('spots'): feath = layered(feath, speckle(p['spots'], .12))
-    if p.get('sheen'): feath = layered(feath, speckle(p['sheen'], .10))
+    plain = fur(p['fur'], belly=p['belly'], noise=.03)
+    feath = plain
+    # spots only on the body and wings, a few clean dots instead of noise; never on the head or face
+    if p.get('spots'): feath = layered(feath, speckle(p['spots'], .05))
     drop = _sit_drop(pose, 1.6)
     by = FOOT + 2.6 + drop
     body = box('body', (X0, by, Z0 + 1.0), (6.0, 5.2, 6.8), {'*': feath})
-    head = box('head', (X0, by + 3.6, Z0 - 1.6), (5.8, 6.0, 5.0), {'*': feath,
+    head = box('head', (X0, by + 3.6, Z0 - 1.6), (5.8, 6.0, 5.0), {'*': plain,
                'north': face_paint(p, eye_y=.24, eye_gap=.26, eye_h=3, nose=False, mouth=False, base=fur(p['fur'], streak=False))})
     beak = box('beak', (X0, head.frm[1] + 2.0, head.frm[2] - 1.0), (2.4, 1.4, 1.6), {'*': metal('#f2a33a', .25)})
     wattle = box('wattle', (X0, head.frm[1] + 1.2, head.frm[2] - .45), (.9, .9, .5), fabric(p['comb'], weave=False))

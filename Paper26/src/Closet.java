@@ -55,7 +55,8 @@ final class Closet {
         int pg=page;
         o.add(new Wheel.Option(Hop.styles[n],tag(p,r,n,mine,on)+" §7• "+Plaza.rarity(n),"icon_"+n,Hop.icons[n],()->pick(p,r,tab,pg,n),null,true,n));
     }
-    if(o.isEmpty())o.add(new Wheel.Option("All yours!","Nothing left to buy here","icon_79",EMERALD,()->categories(p,r),null,true,-1));
+    if(o.isEmpty())o.add(shopping(p)?new Wheel.Option("All yours!","Nothing left to buy here","icon_79",EMERALD,()->categories(p,r),null,true,-1)
+        :new Wheel.Option("Nothing here yet","Buy cosmetics at Maple's shop by the Great Tree","icon_79",EMERALD,()->categories(p,r),null,true,-1));
     if(pages>1){int next=page+1;
         o.add(new Wheel.Option("More ▶","Page "+(page+1)+" of "+pages,"icon_51",ARROW,()->items(p,r,tab,next),null,true,-1));}
     h.wheel.open(p,o,"§6§l"+TABS[tab]+" §7• §6◆ "+h.stat(p,"acorns"),true,null,null,()->categories(p,r),true);
@@ -63,7 +64,8 @@ final class Closet {
  List<Integer> choices(Player p,Hop.Run r,int tab){
     List<Integer> out=new ArrayList<>();
     boolean buy=shopping(p);
-    for(int i=0;i<Hop.styles.length;i++)if(Hop.category[i]==tab&&(!buy||!own(p,r,i)&&Hop.prices[i]>0))out.add(i);
+    // your wardrobe only holds what you own; everything else is bought at Maple's shop
+    for(int i=0;i<Hop.styles.length;i++)if(Hop.category[i]==tab&&(buy?!own(p,r,i)&&Hop.prices[i]>0:own(p,r,i)))out.add(i);
     out.sort(Comparator.comparingInt((Integer i)->own(p,r,i)?0:1).thenComparingInt(i->Hop.prices[i]));
     return out;
  }

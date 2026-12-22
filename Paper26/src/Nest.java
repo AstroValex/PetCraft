@@ -195,43 +195,58 @@ final class Nest {
     Hop.Run r=h.users.get(p);h.stand(r);r.edit=-1;r.quote=-1;r.sample.clear();h.bar(p);
     menuPage(p,0);
  }
- /** Six tidy sections instead of one long list: each opens its own small wheel. */
- static final String[] SECTIONS={"Furniture","Floor & rugs","Walls","Plants & lights","Fun & music","Little details"};
- static final int[][] SECTION_GROUPS={{0,1,2,3},{4,-1},{5,-2,-3},{6,7},{8,10},{9,11}};
+ /** Eight categories on one wheel; each opens its pieces straight away (no extra layers). */
+ static final String[] CATS={"Seating & tables","Bedroom & kitchen","Rugs & floor","Walls","Plants","Lights","Toys & music","Little details"};
+ static final int[][] CAT_GROUPS={{0,1},{3,2},{-1,4},{-2,-3,5},{6},{7},{10,8},{9,11}};
+ // ---- "new" pieces: anything you can place that you haven't looked at in the wheel yet
+ Set<Integer> seen(Player p){
+    String key=h.k(p)+"seenPieces";
+    if(!h.getConfig().contains(key)){List<Integer> all=new ArrayList<>();for(int i=0;i<furniture.length;i++)if(h.freePiece(p,i))all.add(i);h.getConfig().set(key,all);}
+    return new HashSet<>(h.getConfig().getIntegerList(key));
+ }
+ boolean fresh(Player p,int i,Set<Integer> seen){return h.freePiece(p,i)&&!seen.contains(i);}
+ void markSeen(Player p,Collection<Integer> pieces){
+    Set<Integer> s=seen(p);if(s.addAll(pieces))h.getConfig().set(h.k(p)+"seenPieces",new ArrayList<>(s));
+ }
+ List<Integer> catPieces(int c){List<Integer> out=new ArrayList<>();for(int g:CAT_GROUPS[c])if(g>=0)for(int i:catalog[g])out.add(i);return out;}
  void menuPage(Player p,int page){
     if(!h.builder(p)){h.wheel.close(p);return;}
-    if(page>=100){section(p,page-100);return;}
+    if(page>=100){int c=(page-100)%10,pg=(page-100)/10;category(p,c,pg);return;}
+    Set<Integer> seen=seen(p);
     List<Wheel.Option> o=new ArrayList<>();
-    for(int k=0;k<SECTIONS.length;k++){
-        int sec=k,g0=Math.max(0,SECTION_GROUPS[k][0]),first=catalog[g0][0];
-        int count=0;for(int g:SECTION_GROUPS[k])if(g>=0)count+=catalog[g].length;
-        String sub=switch(k){case 1->count+" rugs • floor colours";case 2->count+" wall pieces • wall colours";default->count+" pieces";};
-        o.add(new Wheel.Option(SECTIONS[k],sub,"room_icon_"+first,blocks[first],()->section(p,sec),null,true,-1));
+    for(int k=0;k<CATS.length;k++){
+        int cat=k;List<Integer> pieces=catPieces(k);int first=pieces.get(0);
+        long fresh=pieces.stream().filter(i->fresh(p,i,seen)).count();
+        o.add(new Wheel.Option((fresh>0?"§a✦ ":"")+CATS[k],fresh>0?"§a"+fresh+" new!":pieces.size()+" pieces","room_icon_"+first,blocks[first],()->category(p,cat,0),null,true,-1));
     }
     h.wheel.open(p,o,"§6§lDecorate §7• §6◆ "+h.stat(p,"acorns"),false);
  }
- void section(Player p,int sec){
+ void category(Player p,int cat,int page){
     if(!h.builder(p)){h.wheel.close(p);return;}
-    List<Wheel.Option> o=new ArrayList<>();int back=100+sec;
-    for(int g:SECTION_GROUPS[sec]){
-        if(g==-1)o.add(new Wheel.Option("Floor colour","Change your floor • free",null,OAK_PLANKS,()->finishes(p,false,back),null,true,-1));
-        else if(g==-2)o.add(new Wheel.Option("Wall colour","Change your walls • free",null,SMOOTH_SANDSTONE,()->finishes(p,true,back),null,true,-1));
-        else if(g==-3)o.add(new Wheel.Option("Hanging garden","Walk-through indoor curtains",null,FLOWERING_AZALEA_LEAVES,()->drapes(p,back),null,true,-1));
-        else{int first=catalog[g][0];o.add(new Wheel.Option(groups[g],catalog[g].length+" designs","room_icon_"+first,blocks[first],()->browse(p,g,0,back),null,true,-1));}
+    Set<Integer> seen=seen(p);int back=100+cat;
+    List<Wheel.Option> all=new ArrayList<>();
+    for(int g:CAT_GROUPS[cat]){
+        if(g==-1)all.add(new Wheel.Option("Floor colour","Change your floor • free",null,OAK_PLANKS,()->finishes(p,false,back),null,true,-1));
+        if(g==-2)all.add(new Wheel.Option("Wall colour","Change your walls • free",null,SMOOTH_SANDSTONE,()->finishes(p,true,back),null,true,-1));
+        if(g==-3)all.add(new Wheel.Option("Hanging garden","Walk-through indoor curtains",null,FLOWERING_AZALEA_LEAVES,()->drapes(p,back),null,true,-1));
     }
-    h.wheel.open(p,o,"§6§l"+SECTIONS[sec]+" §7• §6◆ "+h.stat(p,"acorns"),true,()->menuPage(p,0));
+    List<Integer> shownPieces=new ArrayList<>();
+    for(int g:CAT_GROUPS[cat]){if(g<0)continue;final int group=g;
+        for(int j=0;j<catalog[g].length;j++){int i=catalog[g][j],slot=j;
+            boolean isNew=fresh(p,i,seen);
+            String state=isNew?"§a✦ NEW • ready to place":h.freePiece(p,i)?"§aReady to place":!available(p,i)?"§d"+source(i):"§eLevel "+required[i]+" • "+(cost[i]==0?"Free":cost[i]+" Acorns");
+            all.add(new Wheel.Option((isNew?"§a✦ ":"")+furniture[i],state+(painting(i)?" • Interior wall":rug(i)?" • Floor":small(i)?" • Floor or tabletop":""),"room_icon_"+i,blocks[i],()->choose(p,group,slot)));
+        }}
+    int pages=(all.size()+WHEEL_PAGE-1)/WHEEL_PAGE,shown=Math.floorMod(page,pages);
+    List<Wheel.Option> o=new ArrayList<>(all.subList(shown*WHEEL_PAGE,Math.min(all.size(),(shown+1)*WHEEL_PAGE)));
+    for(Wheel.Option op:o)for(int i=0;i<furniture.length;i++)if(("room_icon_"+i).equals(op.model()))shownPieces.add(i);
+    if(pages>1)o.add(new Wheel.Option("More ▶","Page "+(shown+1)+" / "+pages,null,ARROW,()->category(p,cat,shown+1),null,true,-1));
+    h.wheel.open(p,o,"§6§l"+CATS[cat]+" §7• §6◆ "+h.stat(p,"acorns"),true,()->menuPage(p,0));
+    markSeen(p,shownPieces);
  }
  void browse(Player p,int group,int page,int rootPage){
-    if(!h.builder(p)){h.wheel.close(p);return;}
-    int[] list=catalog[group];int pages=(list.length+WHEEL_PAGE-1)/WHEEL_PAGE,shown=Math.floorMod(page,pages);
-    List<Wheel.Option> o=new ArrayList<>();
-    for(int j=shown*WHEEL_PAGE;j<Math.min(list.length,(shown+1)*WHEEL_PAGE);j++){
-        int i=list[j],slot=j;
-        String state=h.freePiece(p,i)?"§aReady to place":!available(p,i)?"§d"+source(i):"§eLevel "+required[i]+" • "+(cost[i]==0?"Free":cost[i]+" Acorns");
-        o.add(new Wheel.Option(furniture[i],state+(painting(i)?" • Interior wall":rug(i)?" • Floor":small(i)?" • Floor or tabletop":""),"room_icon_"+i,blocks[i],()->choose(p,group,slot)));
-    }
-    if(pages>1)o.add(new Wheel.Option("More ▶","Page "+(shown+1)+" / "+pages,null,ARROW,()->browse(p,group,shown+1,rootPage),null,true,-1));
-    h.wheel.open(p,o,"§6§l"+groups[group]+" §7• §6◆ "+h.stat(p,"acorns"),true,()->menuPage(p,rootPage));
+    for(int c=0;c<CAT_GROUPS.length;c++)for(int g:CAT_GROUPS[c])if(g==group){category(p,c,0);return;}
+    menuPage(p,rootPage);
  }
  // New finishes are only ever appended so saved choices keep their meaning.
  static final Material[] floors={OAK_PLANKS,CHERRY_PLANKS,DARK_OAK_PLANKS,BIRCH_PLANKS,DARK_PRISMARINE,SPRUCE_PLANKS,BAMBOO_MOSAIC,POLISHED_ANDESITE,QUARTZ_BRICKS,
@@ -362,6 +377,23 @@ final class Nest {
     }
     p.sendBlockChanges(changes);
  }
+ final Map<UUID,Integer> onPad=new HashMap<>(),liftCd=new HashMap<>();
+ /** The fairy lift: stand on the glowing pad for a moment and you float up to the attic (or back down). */
+ void lift(Player p,Hop.Run r){
+    Location l=p.getLocation();int u=Wilds.rx(-r.side&3,l.getBlockX(),l.getBlockZ()),v=Wilds.rz(-r.side&3,l.getBlockX(),l.getBlockZ());
+    boolean down=l.getY()>=172.6&&l.getY()<174&&u==-4&&v==31,up=l.getY()>=165.6&&l.getY()<167&&u==-6&&v==33;
+    UUID id=p.getUniqueId();
+    if(!(up||down)||h.t<liftCd.getOrDefault(id,0)){onPad.remove(id);return;}
+    int since=onPad.merge(id,1,Integer::sum);
+    h.w.spawnParticle(Particle.END_ROD,l.clone().add(0,.2+since*.15,0),3,.3,.1,.3,.01);
+    if(since==1)h.toast(p,up?"§d✦ Fairy lift • going up to the attic…":"§d✦ Fairy lift • going down…");
+    if(since<5)return;
+    onPad.remove(id);liftCd.put(id,h.t+30);
+    int tu=up?-4:-6,tv=up?32:32;double ty=up?173:166;
+    Location to=new Location(h.w,Wilds.rx(r.side,tu,tv)+.5,ty,Wilds.rz(r.side,tu,tv)+.5,l.getYaw(),l.getPitch());
+    p.teleport(to);p.playSound(to,Sound.BLOCK_AMETHYST_BLOCK_RESONATE,1,up?1.6f:1.1f);
+    p.spawnParticle(Particle.TOTEM_OF_UNDYING,to.clone().add(0,.6,0),25,.4,.5,.4,.1);
+ }
  final Set<UUID> upstairs=new HashSet<>();
  void atticTitle(Player p){
     boolean up=p.getLocation().getY()>=172.6&&p.getLocation().getY()<180;
@@ -407,9 +439,9 @@ final class Nest {
  static boolean valid(int i,int turn,int u,int v,int level){
     double x=reach(i,turn,true),z=reach(i,turn,false);
     if(Math.abs(u)+x>(level==1?(small(i)||rug(i)?6.5:5.5):7.5)||v-z<24.5||v+z>(level==1?33.5:39.5))return false;
-    if(level==1&&intersects(halfWidth(i),halfDepth(i),turn,1.0,2.5,0,-6-u,28-v))return false;   // keep the stair landing under the dormer clear
-    // keep the bottom steps of the side stairs clear (higher steps can have decor underneath)
-    if(level==0&&intersects(halfWidth(i),halfDepth(i),turn,.5,1.5,0,-7-u,32-v))return false;
+    if(level==1&&intersects(halfWidth(i),halfDepth(i),turn,.5,.5,0,-4-u,31-v))return false;   // keep the attic lift pad clear
+    // keep the fairy lift pad clear
+    if(level==0&&intersects(halfWidth(i),halfDepth(i),turn,.5,.5,0,-6-u,33-v))return false;
     return level==1||rug(i)||!intersects(halfWidth(i),halfDepth(i),turn,.49,1.99,0,-u,26.5-v);
  }
  int covering(Hop.Run r,int u,int v,boolean carpet,int skip){return covering(r,u,v,carpet,skip,0);}
@@ -463,19 +495,22 @@ final class Nest {
     l.setYaw(turn*90);l.add(l.getDirection().multiply(.51));
     h.furnish(a,l,m);
  }
- void preview(Player p,Hop.Run r,Block b,boolean wall,int u,double rise){
+ void preview(Player p,Hop.Run r,Block b,boolean wall,int u,double rise){preview(p,r,b,wall,u,rise,true);}
+ /** The ghost of the piece you're placing: blue where it fits, red where it doesn't (it never just vanishes). */
+ void preview(Player p,Hop.Run r,Block b,boolean wall,int u,double rise,boolean ok){
+    Color glow=Color.fromRGB(ok?0x9fe8ff:0xff5a5a);
     Location l=b.getLocation().add(.5,wall?0:1+rise,.5);Hop.Rig ghost=r.sample;
     Material m=blocks[r.edit];l.setYaw(degrees(worldTurn(r.rotation,r.side)));
     int v=Wilds.rz(-r.side&3,b.getX(),b.getZ());
     if(wall){
         if(ghost.tile==m&&!ghost.parts.isEmpty()&&ghost.last!=null&&ghost.last.equals(l))return;
         ghost.clear();ghost.only=p;ghost.tile=m;ghost.last=l.clone();frame(ghost,l,m,r.side,u,v);
-        for(Display d:ghost.parts){d.setGlowing(true);d.setGlowColorOverride(Color.fromRGB(0x9fe8ff));}return;
+        for(Display d:ghost.parts){d.setGlowing(true);d.setGlowColorOverride(glow);}return;
     }
     if(ghost.tile!=m||ghost.turn!=r.rotation||ghost.parts.isEmpty()){
         ghost.clear();ghost.only=p;ghost.tile=m;ghost.turn=r.rotation;h.furnish(ghost,l,m);
-        for(Display d:ghost.parts){d.setGlowing(true);d.setGlowColorOverride(Color.fromRGB(0x9fe8ff));}
     }
+    for(Display d:ghost.parts){d.setGlowing(true);d.setGlowColorOverride(glow);}
     ghost.follow(l,false,h.t);
  }
  static boolean toy(int i){return i>=97&&i<=110;}

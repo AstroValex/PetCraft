@@ -49,10 +49,59 @@ def lumi(out: Path):
         (mdl/f'{name}.json').write_text(json.dumps({'parent':'minecraft:item/generated','textures':{'layer0':f'petcraft:item/{name}_round'},'gui_light':'front'},separators=(',',':')))
         write_item(out,name,m_ref(name))
 
+def lumi3d(out: Path):
+    """A round, puffy 3D Lumi for the floating buddy: a layered sphere body, a painted face on the front
+    and back, and two translucent wings, in the same four mood colours as the hotbar icon."""
+    tex=out/'assets/petcraft/textures/item'; mdl=out/'assets/petcraft/models/item'
+    moods=(('#63ddd9','#e5fff7','#287b91'),('#b4e996','#f3ffe0','#568c72'),('#ffc16f','#fff0d6','#a86b52'),('#f3a6b8','#fff0e9','#a7597b'))
+    for k,(base,highlight,edge) in enumerate(moods):
+        body=Image.new('RGBA',(16,16))
+        for y in range(16):
+            for x in range(16):
+                t=max(0,min(1,.65-y/22+.12*math.sin(x*.7)))
+                body.putpixel((x,y),(*mix(base,highlight,t*.6),255))
+        body.save(tex/f'lumi3d{k}_body.png')
+        face=Image.new('RGBA',(32,32));d=ImageDraw.Draw(face)
+        for y in range(32):
+            for x in range(32):
+                t=max(0,min(1,.7-y/40-((x-15.5)/16)**2*.3))
+                face.putpixel((x,y),(*mix(base,highlight,t*.6),255))
+        d.ellipse((4,19,10,23),fill='#f3a8b5');d.ellipse((22,19,28,23),fill='#f3a8b5')
+        ink='#244051'
+        if k==2:
+            for cx in (10,22):d.ellipse((cx-3,11,cx+3,19),fill=ink);d.ellipse((cx-2,12,cx,14),fill='#ffffff')
+            d.ellipse((15,22,17,24),fill=ink)
+        elif k==3:
+            for cx in (10,22):d.line((cx-3,15,cx+3,15),fill=ink,width=2)
+            d.arc((13,21,19,25),180,360,fill=ink,width=1)
+        else:
+            for cx in (10,22):d.ellipse((cx-2,11,cx+2,18),fill=ink);d.rectangle((cx-1,12,cx,13),fill='#ffffff')
+            d.arc((12,18,20,25),0,180,fill=ink,width=2)
+        d.polygon([(16,2),(17,5),(20,6),(17,7),(16,10),(15,7),(12,6),(15,5)],fill=highlight)
+        face.save(tex/f'lumi3d{k}_face.png')
+        wing=Image.new('RGBA',(16,16));w=ImageDraw.Draw(wing)
+        w.ellipse((1,2,15,14),fill=(*mix(highlight,'#ffffff',.3),200),outline=(*mix(edge,base,.4),255))
+        w.line((3,8,13,6),fill=(*mix(base,edge,.3),220),width=1)
+        wing.save(tex/f'lumi3d{k}_wing.png')
+        T={'b':f'petcraft:item/lumi3d{k}_body','f':f'petcraft:item/lumi3d{k}_face','w':f'petcraft:item/lumi3d{k}_wing','particle':f'petcraft:item/lumi3d{k}_body'}
+        def cube(f,t,faces):
+            return {'from':f,'to':t,'faces':{n:{'uv':[0,0,16,16],'texture':faces.get(n,'#b')} for n in ('north','south','east','west','up','down')}}
+        els=[cube([4,3,4],[12,13,12],{'north':'#f','south':'#f'}),
+             cube([3,4.5,5],[13,11.5,11],{}),
+             cube([5,2,5],[11,14,11],{}),
+             cube([4.5,4,3.4],[11.5,12,12.6],{'north':'#f','south':'#f'})]
+        for side,x in ((-1,1.5),(1,14.5)):
+            els.append({'from':[x-.01,8,6],'to':[x+.01,15,12],'rotation':{'origin':[8,10,8],'axis':'z','angle':side*-22.5},
+                        'faces':{n:{'uv':[0,0,16,16],'texture':'#w'} for n in ('east','west')}})
+        model={'textures':T,'elements':els,'display':{'fixed':{'scale':[1,1,1]},'gui':{'rotation':[15,200,0],'scale':[.8,.8,.8]}}}
+        (mdl/f'lumi3d{k}.json').write_text(json.dumps(model,separators=(',',':')))
+        write_item(out,f'lumi3d{k}',m_ref(f'lumi3d{k}'))
+
 def build(out: Path):
     tex = out / 'assets/petcraft/textures/item'; tex.mkdir(parents=True, exist_ok=True)
     mdl = out / 'assets/petcraft/models/item'; mdl.mkdir(parents=True, exist_ok=True)
     lumi(out)
+    lumi3d(out)
     # Original, pixel-art PetCraft server crest: moon, rabbit silhouette and a glowing grove.
     logo=Image.new('RGBA',(64,64),(0,0,0,0));draw=ImageDraw.Draw(logo)
     draw.rounded_rectangle((1,1,62,62),radius=12,fill='#17223d',outline='#f2c16c',width=2)

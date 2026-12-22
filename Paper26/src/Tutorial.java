@@ -50,7 +50,7 @@ final class Tutorial {
     WHEEL_INFO.put("Canopy Terrace","A balcony high above the village");
     WHEEL_INFO.put("Moonbean Café","Drinks, chill music and friends");
     WHEEL_INFO.put("Sunny Fair","Carnival games: bowling, glide jump, seesaws…");
-    WHEEL_INFO.put("Wardrobe","Try on and buy cosmetics with Acorns");
+    WHEEL_INFO.put("Wardrobe","Wear the cosmetics you own • buy new ones at Maple's shop");
  }
  static final String[][] ACORN_INFO={
     {"§6🌰 Acorns","§fThe island money • the §agreen number§f above your hotbar • you have §e%d"},
@@ -62,7 +62,33 @@ final class Tutorial {
     {"§6Hidden chests","§fUp in treetops (jump to the branch!) and down in caves"},
     {"§dMusic boxes","§fTucked away all over • each one plays a song"},
     {"§eGames & levels","§fPlaying games around the Great Tree gives XP • levels unlock cosmetics"}};
- static final int CARD_MAX=20*25;     // a card moves on by itself after 25 seconds, just in case
+ static final int CARD_MAX=20*25;
+ /** The first time you walk into your own room: how decorating works and how you unlock more. */
+ static final String[][] HOME_INFO={
+    {"§d§l🏠 Your room","§fThis loft is all yours • decorate it however you like"},
+    {"§a🖌 Decorate (slot 1)","§fRight-click the floor to open the furniture wheel • pick a section, then a piece"},
+    {"§aPlace and turn","§fRight-click to place it • left-click turns it • sneak + right-click picks another"},
+    {"§c✂ Remove (slot 2)","§fRight-click a piece with the shears to remove it • sneak + right-click to undo"},
+    {"§6Move things","§fRight-click a placed piece with the brush to pick it up again"},
+    {"§eWalls & floor","§fThe Walls and Floor sections change colours for free • the attic has its own"},
+    {"§d✦ The attic","§fStand on the glowing pad in the corner to float up to your attic"},
+    {"§6🔓 Unlock more","§fLevel up by playing games and exploring • some pieces cost Acorns"},
+    {"§a✦ NEW","§fJust-unlocked pieces glow §agreen§f with ✦ NEW in the wheel"},
+    {"§bFriends & leaving","§fInvite friends with the name tag (slot 8) • the door (slot 9) takes you out"}};
+ final Map<UUID,Integer> homeCard=new HashMap<>();
+ boolean homeTour(Player p){return homeCard.containsKey(p.getUniqueId());}
+ void startHome(Player p){
+    if(h.stat(p,"homeTour")>0||active(p)||homeCard.containsKey(p.getUniqueId()))return;
+    h.put(p,"homeTour",1);
+    Bukkit.getScheduler().runTaskLater(h,()->{if(!p.isOnline())return;homeCard.put(p.getUniqueId(),0);cardAt.put(p.getUniqueId(),h.t);showHome(p);},40);
+ }
+ void showHome(Player p){
+    int k=homeCard.getOrDefault(p.getUniqueId(),0);if(k>=HOME_INFO.length){homeCard.remove(p.getUniqueId());return;}
+    cardAt.put(p.getUniqueId(),h.t);
+    p.sendTitle(HOME_INFO[k][0],HOME_INFO[k][1],4,CARD_MAX,10);
+    p.sendMessage("  "+HOME_INFO[k][0]+" §7— "+HOME_INFO[k][1]);
+    p.playSound(p.getLocation(),Sound.BLOCK_NOTE_BLOCK_PLING,.8f,1.2f+k*.08f);
+ }     // a card moves on by itself after 25 seconds, just in case
 
  final Map<UUID,BossBar> bars=new HashMap<>();
  final Map<UUID,Location> walkFrom=new HashMap<>();
@@ -135,6 +161,12 @@ final class Tutorial {
  void next(Player p){
     int n=step(p);UUID id=p.getUniqueId();
     if(h.t-cardAt.getOrDefault(id,-99)<12)return;   // ignore a double tap
+    if(homeCard.containsKey(id)){
+        int k=homeCard.get(id)+1;homeCard.put(id,k);
+        if(k>=HOME_INFO.length){homeCard.remove(id);p.sendTitle("§a§lHave fun decorating!","§fyour room, your rules",4,50,10);p.playSound(p.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,.8f,1.3f);}
+        else showHome(p);
+        return;
+    }
     if(n==3||n==6||n==7){
         int k=card.getOrDefault(id,0)+1;card.put(id,k);
         if(k>=cards(n).length){if(n==7)done(p);else go(p,n+1);}else showCard(p);
@@ -195,6 +227,12 @@ final class Tutorial {
     for(Player p:h.users.keySet()){
         Hop.Run r=h.users.get(p);if(r==null)continue;
         UUID id=p.getUniqueId();
+        if(homeCard.containsKey(id)){
+            if(!r.flat){homeCard.remove(id);continue;}
+            p.sendActionBar(net.kyori.adventure.text.Component.text("§e§l▶ Press SHIFT to continue §7• room tour "+(homeCard.get(id)+1)+"/"+HOME_INFO.length));
+            if(h.t-cardAt.getOrDefault(id,h.t)>=CARD_MAX){cardAt.put(id,h.t-20);next(p);}
+            continue;
+        }
         if(!h.chosen(p)){picker(p);continue;}
         int n=step(p);
         if(n==0&&!r.mirror&&r.match==null&&!r.flat){start(p);continue;}

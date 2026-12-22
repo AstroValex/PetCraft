@@ -57,7 +57,7 @@ final class Cafe {
  // ------------------------------------------------------------ build
  void build(){
     // clear the plot (trees, flowers) and lay the patio
-    for(int x=X0-3;x<=X1+3;x++)for(int z=Z0-3;z<=Z1+6;z++){
+    for(int x=X0-3;x<=X1+3;x++)for(int z=Z0-3;z<=Z1+8;z++){
         for(int y=0;y<=16;y++)b(x,y,z,AIR);
         b(x,-1,z,z>Z1?((x+z)%2==0?MOSS_BLOCK:GRASS_BLOCK):SPRUCE_PLANKS);
     }
@@ -109,29 +109,24 @@ final class Cafe {
     for(int x:new int[]{JX-1,JX+1})d(x,0,JZ-1,"minecraft:note_block[instrument=harp,note=0,powered=false]");
     for(int x=JX-2;x<=JX+1;x++)for(int z=JZ;z<=JZ+2;z++)d(x,0,z,b2(x,z));
     b(JX,0,JZ,JUKEBOX);
-    // tables with cherry chairs (right-click a chair to sit)
-    int[][] tables={{26,-19},{33,-19},{26,-14},{33,-14},{36,-21}};
-    for(int[] t:tables){
-        d(t[0],0,t[1],"minecraft:spruce_fence[east=false,north=false,south=false,waterlogged=false,west=false]");
-        d(t[0],1,t[1],"minecraft:spruce_pressure_plate[powered=false]");
-        d(t[0]-1,0,t[1],"minecraft:cherry_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]");
-        d(t[0]+1,0,t[1],"minecraft:cherry_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]");
+    // proper café furniture (the same pieces you can put in your room): round tea tables with armchairs
+    seats.clear();
+    for(int[] t:TABLES){
+        furn(t[0],0,t[1],4,0);
+        furn(t[0]-1,0,t[1],13,-90);seat(t[0]-1,t[1],13,-90);
+        furn(t[0]+1,0,t[1],13,90);seat(t[0]+1,t[1],13,90);
     }
-    // armchairs by the fire, rug, plants and lights
-    d(X0+3,0,-20,"minecraft:cherry_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]");
-    d(X0+3,0,-18,"minecraft:cherry_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]");
+    // a sofa facing the fireplace, plus rug, plants and lights
+    furn(X0+3,0,-19,84,90);for(int z=-20;z<=-18;z++)seat(X0+3,z,84,90);
     for(int x=X0+2;x<=X0+4;x++)for(int z=-21;z<=-17;z++)if(h.w.getBlockAt(x,100,z).isEmpty())d(x,0,z,(x+z)%2==0?"minecraft:red_carpet":"minecraft:orange_carpet");
     d(X0+3,0,-19,"minecraft:white_carpet");
     for(int[] pl:new int[][]{{X0+1,Z1-1},{X1-1,Z1-1},{X0+1,Z0+3},{X1-1,-15}})d(pl[0],0,pl[1],"minecraft:potted_flowering_azalea_bush");
     for(int[] l:new int[][]{{26,-19},{33,-19},{26,-14},{33,-14},{29,-22},{X0+3,-19},{JX,-23}})d(l[0],4,l[1],"minecraft:lantern[hanging=true,waterlogged=false]");
-    // outside: sign, patio tables, string lights posts
-    for(int[] t:new int[][]{{24,Z1+3},{36,Z1+3}}){
-        d(t[0],0,t[1],"minecraft:oak_fence[east=false,north=false,south=false,waterlogged=false,west=false]");
-        d(t[0],1,t[1],"minecraft:oak_fence[east=false,north=false,south=false,waterlogged=false,west=false]");
-        for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++)b(t[0]+dx,2,t[1]+dz,(dx+dz)%2==0?RED_WOOL:WHITE_WOOL);
-        d(t[0]-1,0,t[1],"minecraft:cherry_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]");
-        d(t[0]+1,0,t[1],"minecraft:cherry_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]");
-    }
+    furn(37,0,-13,5,180);furn(X0+2,0,-12,117,0);furn(X1-1,0,-17,58,90);furn(X0+2,0,-24,50,0);   // lamps and plants
+    // outside: bistro tables with stools, and garden sofas facing the patio
+    for(int[] t:PATIO){furn(t[0],0,t[1],32,0);furn(t[0]-1,0,t[1],16,-90);seat(t[0]-1,t[1],16,-90);furn(t[0]+1,0,t[1],16,90);seat(t[0]+1,t[1],16,90);}
+    furn(X0-1,0,Z1+5,84,-90);for(int z=Z1+4;z<=Z1+6;z++)seat(X0-1,z,84,-90);
+    furn(X1+1,0,Z1+5,84,90);for(int z=Z1+4;z<=Z1+6;z++)seat(X1+1,z,84,90);
     for(int x=29;x<=31;x++)b(x,-1,Z1+1,STRIPPED_SPRUCE_WOOD);
     // NPCs and signs
     // Bean stands at the open end of the counter, in full view, facing the room
@@ -144,8 +139,8 @@ final class Cafe {
     {var t2=menuBoard.getTransformation();t2.getScale().set(.42f);menuBoard.setTransformation(t2);}menuBoard.setBrightness(new Display.Brightness(15,15));h.props.add(menuBoard);
     // regulars sitting around, chatting and sipping
     guests.clear();
-    for(double[] g:new double[][]{{25.5,-18.5},{34.5,-13.5},{23.5,-7.5},{37.5,-7.5}}){
-        LivingEntity guest=h.bots.spawn(new Location(h.w,g[0],100.5,g[1],g[0]<30?-90:90,0),new String[]{"Pip","Clover","Juniper","Maple Jr."}[guests.size()]);
+    for(double[] g:new double[][]{{25.5,-18.5},{34.5,-13.5},{23.5,Z1+3.5},{37.5,Z1+7.5}}){
+        LivingEntity guest=h.bots.spawn(new Location(h.w,g[0],100.4,g[1],g[0]<30?-90:90,0),new String[]{"Pip","Clover","Juniper","Maple Jr."}[guests.size()]);
         h.bots.hold(guest,"sit");h.props.add(guest);guests.add(guest);
         final int drink=guests.size()%DRINKS.length;
         ItemDisplay mug=h.w.spawn(new Location(h.w,g[0]+(g[0]<30?.9:-.9),101.15,g[1]),ItemDisplay.class,e->{e.setPersistent(false);e.setItemStack(mugItem(drink));});
@@ -167,10 +162,8 @@ final class Cafe {
  void decorate(){
     // ---- inside: pastry case on the counter, flowers on every table, hanging plants and chains of lanterns
     for(int x=28;x<=31;x++){d(x,1,Z0+2,"minecraft:white_stained_glass_pane[east=true,west=true,north=false,south=false,waterlogged=false]");}
-    for(int[] t:new int[][]{{26,-19},{33,-19},{26,-14},{33,-14},{36,-21}})
-        d(t[0],1,t[1],new String[]{"minecraft:potted_pink_tulip","minecraft:potted_allium","minecraft:potted_cornflower","minecraft:potted_lily_of_the_valley","minecraft:potted_blue_orchid"}[Math.floorMod(t[0]+t[1],5)]);
-    for(int[] t:new int[][]{{26,-19},{33,-19},{26,-14},{33,-14}})for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++)
-        if(h.w.getBlockAt(t[0]+dx,100,t[1]+dz).isEmpty())d(t[0]+dx,0,t[1]+dz,(dx+dz)%2==0?"minecraft:light_gray_carpet":"minecraft:white_carpet");
+    for(int[] t:TABLES)for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++)
+        if(h.w.getBlockAt(t[0]+dx,100,t[1]+dz).isEmpty())d(t[0]+dx,0,t[1]+dz,Math.abs(dx)+Math.abs(dz)==2?"minecraft:brown_carpet":"minecraft:white_carpet");
     for(int x=X0+2;x<X1-1;x+=3)for(int z:new int[]{-22,-16,-12}){
         if(!h.w.getBlockAt(x,104,z).isEmpty())continue;
         d(x,4,z,rng.nextInt(3)==0?"minecraft:cave_vines[age=0,berries=true]":"minecraft:cave_vines[age=0,berries=false]");
@@ -180,8 +173,7 @@ final class Cafe {
     for(int z=Z0+4;z<Z1-1;z+=2)if(h.w.getBlockAt(X1-1,104,z).isEmpty())d(X1-1,4,z,z%4==0?"minecraft:soul_lantern[hanging=true,waterlogged=false]":"minecraft:lantern[hanging=true,waterlogged=false]");
     // reading nook by the fire: bookshelves, a cushion bench and a little side table
     for(int z=-16;z<=-13;z++){d(X0+1,0,z,"minecraft:bookshelf");d(X0+1,1,z,z%2==0?"minecraft:potted_fern":"minecraft:candle[candles=2,lit=true,waterlogged=false]");}
-    for(int z=-23;z<=-22;z++)d(X0+1,0,z,"minecraft:cherry_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]");
-    d(X0+2,0,-24,"minecraft:spruce_fence[east=false,north=false,south=false,waterlogged=false,west=false]");d(X0+2,1,-24,"minecraft:candle[candles=1,lit=true,waterlogged=false]");
+    for(int z=-23;z<=-22;z++){furn(X0+1,0,z,15,-90);seat(X0+1,z,15,-90);}
     // ---- outside: window boxes, flower beds, trellis arch, fountain, string-light posts, benches
     for(int x=X0;x<=X1;x++){
         if(x>=29&&x<=31)continue;
@@ -194,33 +186,51 @@ final class Cafe {
         if(up.equals("rose_bush")||up.equals("peony")||up.equals("lilac"))d(x,1,z,"minecraft:"+up+"[half=upper]");}
     for(int y=0;y<=3;y++){d(28,y,Z1+4,"minecraft:stripped_cherry_log[axis=y]");d(32,y,Z1+4,"minecraft:stripped_cherry_log[axis=y]");}
     for(int x=28;x<=32;x++){b(x,4,Z1+4,FLOWERING_AZALEA_LEAVES);if(x>28&&x<32)d(x,3,Z1+4,"minecraft:glow_lichen[down=false,up=true,north=false,south=false,east=false,west=false,waterlogged=false]");}
-    for(int x=29;x<=31;x++)for(int z=Z1+1;z<=Z1+6;z++)b(x,-1,z,(x+z)%2==0?STRIPPED_SPRUCE_WOOD:SPRUCE_PLANKS);
-    int fx=30,fz=Z1+6;
-    for(int dx=-2;dx<=2;dx++)for(int dz=-2;dz<=2;dz++){if(fz+dz<=Z1+4)continue;double r=Math.hypot(dx,dz);
-        if(r<2.6)b(fx+dx,-1,fz+dz,r<1.6?WATER:MOSSY_STONE_BRICKS);if(r>=1.6&&r<2.6)d(fx+dx,0,fz+dz,"minecraft:mossy_stone_brick_slab[type=bottom,waterlogged=false]");}
-    b(fx,-2,fz,SEA_LANTERN);d(fx,0,fz,"minecraft:mossy_stone_brick_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]");d(fx,1,fz,"minecraft:potted_flowering_azalea_bush");
-    for(int[] pst:new int[][]{{X0-2,Z1+2},{X1+2,Z1+2},{X0-2,Z1+6},{X1+2,Z1+6},{25,Z1+7},{35,Z1+7}}){
+    // a clear welcome path straight to the door, lined with planters and lanterns (nothing in the way)
+    for(int x=29;x<=31;x++)for(int z=Z1+1;z<=Z1+8;z++)b(x,-1,z,(x+z)%2==0?STRIPPED_SPRUCE_WOOD:SPRUCE_PLANKS);
+    for(int z=Z1+5;z<=Z1+8;z+=3)for(int x:new int[]{28,32}){d(x,0,z,"minecraft:potted_flowering_azalea_bush");}
+    // keep the way in open from the lobby side too: clear bushes right in front of the path
+    for(int x=28;x<=32;x++)for(int z=Z1+9;z<=Z1+12;z++)for(int y=0;y<=3;y++){var bl=h.w.getBlockAt(x,100+y,z);String n=bl.getType().name();
+        if(n.contains("LEAVES")||n.contains("AZALEA")||n.endsWith("_BUSH")||n.contains("TULIP")||n.contains("FLOWER")||n.equals("SHORT_GRASS")||n.equals("FERN"))bl.setType(AIR,false);}
+    for(int x:new int[]{28,32})d(x,0,Z1+7,"minecraft:lantern[hanging=false,waterlogged=false]");
+    for(int[] pst:new int[][]{{X0-2,Z1+2},{X1+2,Z1+2},{X0-2,Z1+8},{X1+2,Z1+8}}){
         for(int y=0;y<=3;y++)d(pst[0],y,pst[1],"minecraft:spruce_fence[east=false,north=false,south=false,waterlogged=false,west=false]");
         d(pst[0],4,pst[1],"minecraft:lantern[hanging=false,waterlogged=false]");
     }
     // string lights: little glowing bulbs swinging between the posts
-    for(double[] run:new double[][]{{X0-2,Z1+2,X1+2,Z1+2},{X0-2,Z1+6,X1+2,Z1+6}}){
+    for(double[] run:new double[][]{{X0-2,Z1+2,X1+2,Z1+2},{X0-2,Z1+8,X1+2,Z1+8}}){
         int n=(int)(run[2]-run[0]);
         for(int k=1;k<n;k+=2){double tt=k/(double)n,sag=Math.sin(Math.PI*tt)*.9;
             final Material bulb=new Material[]{YELLOW_STAINED_GLASS,ORANGE_STAINED_GLASS,PINK_STAINED_GLASS,LIGHT_BLUE_STAINED_GLASS}[k/2%4];
             ItemDisplay li=h.w.spawn(new Location(h.w,run[0]+(run[2]-run[0])*tt+.5,104.2-sag,run[1]+.5),ItemDisplay.class,e->{e.setPersistent(false);e.setItemStack(new ItemStack(bulb));e.setBrightness(new Display.Brightness(15,15));});
             var tr=li.getTransformation();tr.getScale().set(.22f);li.setTransformation(tr);h.props.add(li);}
     }
-    for(int[] bn:new int[][]{{X0-1,Z1+4,0},{X1+1,Z1+4,1}})for(int dz=-1;dz<=1;dz++)
-        d(bn[0],0,bn[1]+dz,"minecraft:cherry_stairs[facing="+(bn[2]==0?"west":"east")+",half=bottom,shape=straight,waterlogged=false]");
     for(int x=X0-3;x<=X1+3;x++)for(int z=Z1+7;z<=Z1+9;z++)if(h.w.getBlockAt(x,100,z).isEmpty()&&h.w.getBlockAt(x,99,z).getType()==GRASS_BLOCK&&rng.nextInt(3)==0)
         d(x,0,z,new String[]{"minecraft:pink_tulip","minecraft:white_tulip","minecraft:allium","minecraft:blue_orchid","minecraft:oxeye_daisy","minecraft:lily_of_the_valley","minecraft:short_grass"}[rng.nextInt(7)]);
+ }
+ static final int[][] TABLES={{26,-19},{33,-19},{26,-14},{33,-14},{36,-20}};
+ static final int[][] PATIO={{24,Z1+3},{36,Z1+3},{24,Z1+7},{36,Z1+7}};
+ final Map<Entity,Location> seats=new HashMap<>();
+ /** A room-furniture model standing on the café floor (yaw = the way it faces). */
+ void furn(int x,int y,int z,int piece,float yaw){
+    ItemDisplay d=h.w.spawn(new Location(h.w,x+.5,100+y,z+.5,yaw,0),ItemDisplay.class,e->{e.setPersistent(false);});
+    ItemStack it=new ItemStack(PAPER);var meta=it.getItemMeta();meta.setItemModel(new NamespacedKey("petcraft","furn_"+piece));
+    var data=meta.getCustomModelDataComponent();data.setStrings(List.of("on"));meta.setCustomModelDataComponent(data);it.setItemMeta(meta);
+    d.setItemStack(it);d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+    var tr=d.getTransformation();tr.getTranslation().set(0f,.5f,0f);tr.getRightRotation().rotationY((float)Math.PI);d.setTransformation(tr);
+    d.setBrightness(new Display.Brightness(13,15));d.setViewRange(1f);h.props.add(d);
+ }
+ /** A clickable seat on a chair or sofa cushion. */
+ void seat(int x,int z,int piece,float yaw){
+    Interaction i=h.w.spawn(new Location(h.w,x+.5,100,z+.5),Interaction.class,e->{e.setPersistent(false);e.setInteractionWidth(.9f);e.setInteractionHeight(.9f);e.setResponsive(true);});
+    seats.put(i,new Location(h.w,x+.5,100+Nest.cushionHeight(piece)+.41,z+.5,yaw,0));h.props.add(i);
  }
  static String b2(int x,int z){return (x+z)%2==0?"minecraft:purple_carpet":"minecraft:magenta_carpet";}
 
  // ------------------------------------------------------------ interaction
  boolean click(Player p,Entity e){
     if(e==barista){menu(p);return true;}
+    if(seats.containsKey(e)){Hop.Run r=h.users.get(p);if(r==null)return true;if(r.seat!=null){h.stand(r);return true;}h.mountSeat(p,r,seats.get(e).clone());return true;}
     if(e==cat){
         p.playSound(cat.getLocation(),Sound.ENTITY_CAT_PURR,1,1);p.spawnParticle(Particle.HEART,cat.getLocation().add(0,.6,0),4,.3,.2,.3,0);
         h.toast(p,"§eMocha purrs happily");return true;

@@ -53,6 +53,13 @@ final class Arcade {
         boards[i].setPersistent(false);boards[i].setBillboard(Display.Billboard.CENTER);h.props.add(boards[i]);
         boards[i].setBackgroundColor(Color.fromARGB(235,19,32,47));boards[i].setBrightness(new Display.Brightness(15,15));var tr=boards[i].getTransformation();tr.getScale().set(1.65f);boards[i].setTransformation(tr);
     }
+    // a crowd of animal fans along both sidelines of the pitch; they jump up when someone scores
+    fans.clear();
+    for(int side:new int[]{-1,1})for(int x=-90;x<=-37;x+=4){
+        int z=side<0?-23:24,y=h.w.getHighestBlockYAt(x,z);if(y>112||y<98)continue;
+        Location fl=new Location(h.w,x+.5,y+1,z+.5,side<0?0:180,0);
+        LivingEntity fan=h.bots.spawn(fl,"Fan");fan.setCustomNameVisible(false);h.bots.hold(fan,(x/4)%3==0?"idle":"sit");h.props.add(fan);fans.add(fan);
+    }
     Location gl=h.at(Carnival.GX+4,0,Carnival.GZ-14);gl.setYaw(180);   // right by the tunnel entrance so you see Nova first
     nova=h.bots.spawn(gl,"§dNova the Star Fox","FOX",1,Hop.look("Astral tiara","Starweaver robes","Comet cape"),1.5f);
     h.props.add(nova);
@@ -60,6 +67,17 @@ final class Arcade {
     boards[3].setBillboard(Display.Billboard.CENTER);boards[3].setBrightness(new Display.Brightness(15,15));h.props.add(boards[3]);
  } 
  /** Nova turns to whoever comes near, waves when they arrive, and her crystals sparkle. */
+ final List<LivingEntity> fans=new ArrayList<>();int fansCheer;
+ /** Fans bob along all the time and leap and spin when a goal goes in. */
+ void fanTick(){
+    if(fans.isEmpty()||h.t%3!=0)return;
+    boolean cheer=h.t<fansCheer;
+    for(int i=0;i<fans.size();i++){LivingEntity f=fans.get(i);if(!f.isValid())continue;
+        Location l=f.getLocation();double base=Math.floor(l.getY()+.01);
+        double up=cheer?Math.abs(Math.sin(h.t*.4+i))*.9:((h.t/3+i*7)%40==0?.35:0);
+        l.setY(base+up);if(cheer)l.setYaw(l.getYaw()+25);f.teleport(l);
+        if(cheer&&h.t%12==i%12)h.w.spawnParticle(Particle.NOTE,l.clone().add(0,1.2,0),1,.2,.2,.2,1);}
+ }
  void novaTick(){
     if(nova==null||!nova.isValid()||h.t%3!=0)return;
     if(novaHome==null)novaHome=nova.getLocation().clone();
@@ -116,7 +134,7 @@ final class Arcade {
         Location rl=referee.getLocation();rl.setYaw(-90+(float)(30*Math.sin(h.t*.03)));referee.setRotation(rl.getYaw(),0);
     }
     schedulePitch();
-    novaTick();
+    novaTick();fanTick();
     if(h.t%10==0)pitchBoard.setText("§a§l"+label(0)+"\n§fRight-click referee • join / leave");
     for(int i=0;i<names.length;i++){
         if(i>0){
@@ -263,6 +281,7 @@ final class Arcade {
                 h.w.playSound(flare,Sound.ENTITY_FIREWORK_ROCKET_BLAST,1,1.2f);
             }
             celebrateUntil=h.t+60;begin=resumeAt(h.t);scoreboard();
+            h.arcade.fansCheer=h.t+80;
             for(Player p:team)p.sendTitle(won(score,other)?"§6"+(score>other?"RED WINS":"BLUE WINS"):x>0?"§cRED GOAL!":"§bBLUE GOAL!",tally(),2,50,6);
             velocity.zero();l=h.at(cx,.6,0);
         }else{
