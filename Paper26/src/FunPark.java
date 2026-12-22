@@ -217,7 +217,7 @@ final class FunPark {
  }
  void rlglDecor(){
     Location l=at(-47,0,FINISH+3);l.setYaw(0);
-    Rabbit bun=h.npc(l,Rabbit.class,4.5,"§d§lMiss Blossom");bun.setRabbitType(Rabbit.Type.WHITE);doll=bun;parts.add(doll);
+    doll=h.bots.spawn(l,"§d§lMiss Blossom","RABBIT",1,Hop.look("Flower crown","Heart cheeks"),4.5f);parts.add(doll);
     light=0;lightUntil=0;
  }
  boolean onTrack(Location l){double x=lx(l),z=lz(l);return x>=RX0-.2&&x<=RX1+1.2&&z>START-3&&z<FINISH+5;}

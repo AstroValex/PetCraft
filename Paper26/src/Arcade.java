@@ -23,8 +23,8 @@ final class Arcade {
  final int[] start={0,0,0,0};
  final TextDisplay[] boards=new TextDisplay[4];
  Arcade(Hop plugin){h=plugin;}
- ArmorStand referee;TextDisplay pitchBoard;
- final ArmorStand[] hosts=new ArmorStand[4];
+ LivingEntity referee;TextDisplay pitchBoard;
+ final LivingEntity[] hosts=new LivingEntity[4];
  LivingEntity nova;Location novaHome;int novaWave;
  final ItemDisplay[] trophies=new ItemDisplay[4];
  boolean joinHost(Player p,Entity target){
@@ -33,26 +33,18 @@ final class Arcade {
     return false;
  }
  void setup(){
-    referee=h.actor(h.at(-29,0,0),ArmorStand.class,1.16);referee.setRotation(-90,0);referee.setArms(true);referee.setBasePlate(false);
-    var eq=referee.getEquipment();
-    eq.setHelmet(new ItemStack(PLAYER_HEAD));eq.setChestplate(kit(LEATHER_CHESTPLATE,Color.fromRGB(255,190,38)));
-    eq.setLeggings(kit(LEATHER_LEGGINGS,Color.fromRGB(26,37,65)));eq.setBoots(kit(LEATHER_BOOTS,Color.WHITE));
-    eq.setItemInMainHand(new ItemStack(YELLOW_BANNER));eq.setItemInOffHand(new ItemStack(GOAT_HORN));
-    referee.setCustomName("§eCoach Sunny • join Pawball");referee.setCustomNameVisible(true);h.props.add(referee);
+    // Game hosts are dressed-up animals using the same wardrobe cosmetics players can wear.
+    Location rl=h.at(-29,0,0);rl.setYaw(-90);
+    referee=h.bots.spawn(rl,"§eCoach Sunny • join Pawball","WOLF",3,Hop.look("Sky bow","Cozy hoodie","Champion medal"),1.5f);h.props.add(referee);
     pitchBoard=h.w.spawn(h.at(-29,3,0),TextDisplay.class);pitchBoard.setBillboard(Display.Billboard.CENTER);pitchBoard.setPersistent(false);h.props.add(pitchBoard);
     var scale=pitchBoard.getTransformation();scale.getScale().set(1.7f);pitchBoard.setTransformation(scale);
     for(int i=1;i<3;i++){
         int x=h.land.gx(i);
-        ArmorStand host=hosts[i]=h.actor(h.at(x,0,14),ArmorStand.class,1.26);
-        h.props.add(host);host.setArms(true);host.setBasePlate(false);
-        host.getEquipment().setHelmet(new ItemStack(i==1?PIGLIN_HEAD:CARVED_PUMPKIN));
-        host.getEquipment().setItemInMainHand(new ItemStack(i==1?COOKIE:SNOWBALL));
-        host.setCustomName(i==1?"§6Chef Crumble":"§bCoach Flurry");host.setCustomNameVisible(true);
-        for(Material m:new Material[]{LEATHER_CHESTPLATE,LEATHER_LEGGINGS,LEATHER_BOOTS}){
-            var it=new ItemStack(m);var meta=(org.bukkit.inventory.meta.LeatherArmorMeta)it.getItemMeta();
-            meta.setColor(m==LEATHER_LEGGINGS?Color.WHITE:new Color[]{Color.LIME,Color.ORANGE,Color.AQUA}[i]);
-            it.setItemMeta(meta);host.getEquipment().setItem(m.getEquipmentSlot(),it);
-        }
+        Location hl=h.at(x,0,14);
+        LivingEntity host=hosts[i]=i==1
+            ?h.bots.spawn(hl,"§6Chef Crumble","PIG",0,Hop.look("Sugar chef","Polka bowtie"),1.6f)
+            :h.bots.spawn(hl,"§bCoach Flurry","FOX",1,Hop.look("Pompom beanie","Ski goggles","Polar parka"),1.6f);
+        h.props.add(host);
         var prize=trophies[i]=h.w.spawn(h.at(x-1,1,15),ItemDisplay.class);
         var token=new ItemStack(new Material[]{SLIME_BALL,COOKIE,BLUE_ICE}[i]);
         if(i<2){var meta=token.getItemMeta();meta.setItemModel(new NamespacedKey("petcraft",i==0?"football":"cookie"));token.setItemMeta(meta);}
@@ -62,8 +54,7 @@ final class Arcade {
         boards[i].setBackgroundColor(Color.fromARGB(235,19,32,47));boards[i].setBrightness(new Display.Brightness(15,15));var tr=boards[i].getTransformation();tr.getScale().set(1.65f);boards[i].setTransformation(tr);
     }
     Location gl=h.at(Carnival.GX,0,Carnival.GZ+2);gl.setYaw(180);
-    Fox fox=h.npc(gl,Fox.class,1.5,"§dNova the Star Fox");fox.setFoxType(Fox.Type.SNOW);
-    fox.getEquipment().setItemInMainHand(new ItemStack(NETHER_STAR));nova=fox;
+    nova=h.bots.spawn(gl,"§dNova the Star Fox","FOX",1,Hop.look("Astral tiara","Starweaver robes","Comet cape"),1.5f);
     h.props.add(nova);
     boards[3]=h.w.spawn(h.at(Carnival.GX,3.9,Carnival.GZ+2),TextDisplay.class);boards[3].setPersistent(false);
     boards[3].setBillboard(Display.Billboard.CENTER);boards[3].setBrightness(new Display.Brightness(15,15));h.props.add(boards[3]);
@@ -122,8 +113,7 @@ final class Arcade {
  }
  void tick(){
     if(h.t%4==0){
-        referee.setRightArmPose(new org.bukkit.util.EulerAngle(-1.9,.1,.63*Math.sin(h.t*.14)));
-        referee.setHeadPose(new org.bukkit.util.EulerAngle(.12*Math.sin(h.t*.09),.48*Math.sin(h.t*.05),0));
+        Location rl=referee.getLocation();rl.setYaw(-90+(float)(30*Math.sin(h.t*.03)));referee.setRotation(rl.getYaw(),0);
     }
     schedulePitch();
     novaTick();
@@ -134,7 +124,6 @@ final class Arcade {
         if(i<3&&h.users.keySet().stream().anyMatch(p->p.getWorld()==h.w&&p.getLocation().distanceSquared(h.at(84,0,14))<3600)){
             double phase=h.t*.105+i;Location l=h.at(h.land.gx(i)-1,.48+Math.abs(Math.sin(phase))*1.33,15);
             l.setYaw(h.t*4%360);trophies[i].teleport(l);
-            hosts[i].setRightArmPose(new org.bukkit.util.EulerAngle(-2.45,0,.55*Math.sin(phase)));
             if(h.t%8==0)h.w.spawnParticle(i==2?Particle.SNOWFLAKE:Particle.WAX_ON,l,4,.3,.24,.3,.01);
         }
         }
@@ -218,7 +207,7 @@ final class Arcade {
             p.removePotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING);
             h.travel(p,spawn(p));h.bar(p);p.getInventory().setHeldItemSlot(0);h.pet(p,r);r.recharge=80;r.ready=begin;
             if(type==1){}
-            else p.sendTitle("§6"+names[i],type==0?(n%2==0?"Red • score in blue":"Blue • score in red"):type==3?"Quests • wands • knockouts":"You are "+(p==hunter?"the freezer":"a runner"),3,55,5);
+            else p.sendTitle("§6"+names[i],type==0?(n%2==0?"Red • score in blue":"Blue • score in red"):type==3?"Quests • random loot • 3 balloons":"You are "+(p==hunter?"the freezer":"a runner"),3,55,5);
         }
         if(type==3){brawl=new Brawl(this,h);brawl.start();}
         if(type==1)cookies.start();
@@ -326,13 +315,9 @@ final class Arcade {
     }
     LivingEntity addBot(int sideNo){
         int i=helpers.size();
-        int species=new Random().nextInt(7);
         Location l=h.at(cx,0,type==1?33:4);
-        LivingEntity m=switch(species){
-            case 0->h.actor(l,Fox.class,.91);case 1->h.actor(l,Cat.class,1.15);case 2->h.actor(l,Rabbit.class,1.35);
-            case 3->h.actor(l,Wolf.class,.85);case 4->h.actor(l,Pig.class,.75);case 5->h.actor(l,Frog.class,1.1);default->h.actor(l,Chicken.class,1.2);
-        };
-        m.setCustomName((type==0?(sideNo==0?"§c":"§b"):"§a")+nicknames.get(i%nicknames.size())+" §7[AI]");m.setCustomNameVisible(true);
+        // bots look like real players' animals, cosmetics and all, and are always tagged [BOT]
+        LivingEntity m=h.bots.spawn(l,(type==0?(sideNo==0?"§c":"§b"):"§a")+nicknames.get(i%nicknames.size()));
         helpers.add(m);parts.add(m);npcSide.put(m,sideNo);m.teleport(botHome(i));return m;
     }
     Location botHome(int i){

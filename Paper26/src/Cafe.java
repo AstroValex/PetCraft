@@ -130,7 +130,7 @@ final class Cafe {
     for(int x=29;x<=31;x++)b(x,-1,Z1+1,STRIPPED_SPRUCE_WOOD);
     // NPCs and signs
     Location bl=new Location(h.w,28.5,100,Z0+1.5,0,0);
-    Rabbit bean=h.npc(bl,Rabbit.class,1.6,"§6Bean the Barista Bunny • right-click");bean.setRabbitType(Rabbit.Type.BROWN);barista=bean;h.props.add(barista);
+    barista=h.bots.spawn(bl,"§6Bean the Barista Bunny • right-click","RABBIT",0,Hop.look("Polka bowtie","Cozy hoodie","Bamboo hat"),1.4f);h.props.add(barista);
     cat=h.actor(new Location(h.w,X0+3.5,100.06,-16.5),Cat.class,.9);cat.setCatType(Cat.Type.RED);cat.setLyingDown(true);
     cat.setCustomName("§eMocha • café cat");cat.setCustomNameVisible(false);h.props.add(cat);
     board=h.w.spawn(new Location(h.w,JX+.5,102.6,JZ+.5),TextDisplay.class,e->{e.setPersistent(false);});
