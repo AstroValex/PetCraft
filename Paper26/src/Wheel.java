@@ -29,6 +29,7 @@ final class Wheel {
 
  // ------------------------------------------------------------------ menus
  List<Option> main(Player p){
+    h.tutorial.event(p,"wheel");
     List<Option> o=new ArrayList<>();
     o.add(new Option("Great Tree","Lobby • shop • daily bunny","furn_117",CHERRY_SAPLING,()->{h.lobby(p);h.travel(p,h.at(0,0,21));}));
     o.add(new Option("My Room","#"+h.commons.number(p)+" • decorate your loft","furn_6",RED_BED,()->h.home(p,p)));
@@ -37,7 +38,8 @@ final class Wheel {
     o.add(new Option("Friends",h.group(p).size()+" in party • invites & homes","icon_40",NAME_TAG,()->openFriends(p),null,true,-1));
     o.add(new Option("Canopy Terrace","Balcony above the village","furn_11",AMETHYST_BLOCK,()->h.lookout(p)));
     o.add(new Option("Moonbean Café","Drinks • lo-fi • chill with friends","mug_0",MILK_BUCKET,()->{h.lobby(p);Location c=new Location(h.w,30.5,100,-7.5,180,0);h.travel(p,c);}));
-    o.add(new Option("Sunny Fun Park","Red light green light • glide jump • bowling • pinball","furn_79",SUNFLOWER,()->h.funpark.go(p)));
+    o.add(new Option("Sunny Fair","Carnival games by the café and Skywheel","furn_79",SUNFLOWER,()->h.funpark.go(p)));
+    if(h.stat(p,"tutorial")>=99)o.add(new Option("Tutorial","Replay the tour with Lumi",null,BOOK,()->{close(p);h.tutorial.start(p);}));
     o.add(new Option("Wardrobe","Outfits • "+h.stat(p,"acorns")+" Acorns","icon_0",LEATHER_CHESTPLATE,()->h.closet.open(p),null,true,-1));
     return o;
  }

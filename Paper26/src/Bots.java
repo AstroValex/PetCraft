@@ -61,7 +61,9 @@ final class Bots {
  void tick(){
     for(Iterator<Map.Entry<LivingEntity,Look>> it=looks.entrySet().iterator();it.hasNext();){
         var e=it.next();LivingEntity m=e.getKey();Look k=e.getValue();
-        if(!m.isValid()||!k.d.isValid()){k.d.remove();it.remove();continue;}
+        // Only forget a bot once it is really gone; a freshly spawned mob in a just-loaded chunk is briefly "not valid".
+        if(m.isDead()||k.d.isDead()){k.d.remove();it.remove();continue;}
+        if(!m.isValid())continue;
         Location l=m.getLocation();
         double moved=k.last==null||k.last.getWorld()!=l.getWorld()?0:Math.hypot(l.getX()-k.last.getX(),l.getZ()-k.last.getZ());
         boolean air=k.last!=null&&l.getY()-k.last.getY()>.05;
@@ -74,7 +76,7 @@ final class Bots {
         Location at=l.clone();at.setYaw(0);at.setPitch(0);k.d.teleport(at);
         var tr=k.d.getTransformation();
         tr.getLeftRotation().set(new org.joml.Quaternionf().rotationY((float)Math.toRadians(-l.getYaw())));
-        tr.getScale().set(k.size);tr.getTranslation().set(0,0,0);
+        tr.getScale().set(k.size);tr.getTranslation().set(0,0,0);tr.getRightRotation().rotationY((float)Math.PI);
         k.d.setInterpolationDelay(0);k.d.setTransformation(tr);
     }
  }

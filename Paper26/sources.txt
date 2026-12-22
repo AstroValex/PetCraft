@@ -36,3 +36,4 @@ src/Themes.java
 src/Cafe.java
 src/FunPark.java
 src/Bots.java
+src/Tutorial.java

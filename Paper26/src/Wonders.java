@@ -15,7 +15,7 @@ final class Wonders {
  record Wonder(int id,int x,int y,int z,int kind,int biome,int seed){}
  private static List<Wonder> list,legacy;
  /** Current wonders: identical ids to the original plan, minus islets that would crowd a grove landmark. */
- static synchronized List<Wonder> all(){if(list==null)list=planned().stream().filter(w->w.kind!=ISLET||clearSky(w.x+6,w.z)).toList();return list;}
+ static synchronized List<Wonder> all(){if(list==null)list=planned().stream().filter(w->w.kind!=ISLET).toList();return list;}
  /** The original plan, kept for removing geometry from already-generated chunks. */
  static synchronized List<Wonder> planned(){if(legacy==null)legacy=plan();return legacy;}
  static boolean clearSky(int x,int z){
@@ -42,7 +42,7 @@ final class Wonders {
     for(Wonder w:all()){
         if(Math.abs(w.x-x0-8)>30||Math.abs(w.z-z0-8)>30)continue;
         switch(w.kind){
-            case ISLET->islet(p,w);
+            case ISLET->{}           // sky islets were removed; their chests moved into the trees
             case BOUNCE->{}          // bounce gardens were removed
             case SPECIAL->special(p,w);
             default->rainbow(p,w);
@@ -225,7 +225,7 @@ final class Wonders {
  /** Remove precisely the old generated staircase and island, preserve chest claim IDs,
   * and install the low deck on already-generated chunks. New chunks use the same blueprint. */
  void polishIslets(Chunk ch){
-    var tags=ch.getPersistentDataContainer();var key=new NamespacedKey(h,"high_islets_v3");
+    var tags=ch.getPersistentDataContainer();var key=new NamespacedKey(h,"no_islets_v4");
     if(tags.has(key,org.bukkit.persistence.PersistentDataType.BYTE))return;
     int x0=ch.getX()*16,z0=ch.getZ()*16;
     Set<Wonder> keep=new HashSet<>(all());
@@ -291,7 +291,7 @@ final class Wonders {
  }
  void polishChunk(Chunk ch){
     if(Math.abs(ch.getX())>20||Math.abs(ch.getZ())>20)return;
-    polishIslets(ch);polishLotus(ch);polishBounce(ch);
+    polishIslets(ch);polishLotus(ch);polishBounce(ch);polishTreeChests(ch);h.caves.polishChests(ch);
     var key=new NamespacedKey(h,"natural_wonders_v1");
     var tags=ch.getPersistentDataContainer();
     if(tags.has(key,org.bukkit.persistence.PersistentDataType.BYTE))return;
@@ -323,17 +323,56 @@ final class Wonders {
     }
     tags.set(key,org.bukkit.persistence.PersistentDataType.BYTE,(byte)1);
  }
+ // ------------------------------------------------------------------ tree chests
+ /** Treasure chests hidden on little branch shelves high on tree trunks around the island, a jump boost
+  *  or double jump up. {id, x, y (chest), z, side dx, side dz} */
+ private static List<int[]> trees;
+ static synchronized List<int[]> treeChests(){
+    if(trees!=null)return trees;
+    List<int[]> out=new ArrayList<>();
+    for(int a=-31;a<=31;a++)for(int b=-31;b<=31;b++){
+        int n=Wilds.hash(a,b),x=a*10+2+n%6,z=b*10+2+(n/9)%6;
+        if(!Wilds.anchor(x,z,n))continue;
+        int y=Wilds.height(x,z),k=Wilds.area(x,z);
+        if(Wilds.arch(x,z,n,y)||n%19==3&&k!=3&&Wilds.height(x+3,z)==y)continue;
+        if(k==2||k==3||k==4&&n%4==0||k==1&&n%3==0)continue;
+        if(Wilds.hash(n,a*7+b)%9!=0)continue;
+        boolean near=false;for(int[] o:out)if(Math.hypot(o[1]-x,o[3]-z)<40)near=true;
+        if(near)continue;
+        int side=Wilds.hash(x,z*3)%4,dx=Wilds.rx(side,1,0),dz=Wilds.rz(side,1,0);
+        out.add(new int[]{out.size(),x+dx,y+6,z+dz,dx,dz});
+    }
+    trees=out;return out;
+ }
+ void polishTreeChests(Chunk ch){
+    var tags=ch.getPersistentDataContainer();var key=new NamespacedKey(h,"tree_chests_v1");
+    if(tags.has(key,org.bukkit.persistence.PersistentDataType.BYTE))return;
+    for(int[] t:treeChests()){
+        if(t[1]>>4!=ch.getX()||t[3]>>4!=ch.getZ())continue;
+        Block trunk=ch.getWorld().getBlockAt(t[1]-t[4],t[2],t[3]-t[5]);
+        String m=trunk.getType().name();
+        if(!(m.endsWith("_LOG")||m.endsWith("_WOOD")||m.endsWith("_STEM")||m.contains("HYPHAE")))continue;
+        Block shelf=ch.getWorld().getBlockAt(t[1],t[2]-1,t[3]),chest=shelf.getRelative(0,1,0);
+        shelf.setType(STRIPPED_SPRUCE_WOOD,false);
+        var data=(org.bukkit.block.data.type.Chest)Bukkit.createBlockData(CHEST);
+        data.setFacing(t[4]>0?org.bukkit.block.BlockFace.EAST:t[4]<0?org.bukkit.block.BlockFace.WEST:t[5]>0?org.bukkit.block.BlockFace.SOUTH:org.bukkit.block.BlockFace.NORTH);
+        chest.setBlockData(data,false);
+        Block lamp=shelf.getRelative(0,-1,0);if(lamp.isEmpty()){lamp.setBlockData(Bukkit.createBlockData("minecraft:lantern[hanging=true,waterlogged=false]"),false);}
+        Block above=chest.getRelative(0,1,0);if(above.getType().name().endsWith("_LEAVES"))above.setType(AIR,false);
+    }
+    tags.set(key,org.bukkit.persistence.PersistentDataType.BYTE,(byte)1);
+ }
  boolean click(Player p,Block b){
     if(b.getType()!=CHEST)return false;
-    for(Wonder w:all())if(w.kind==ISLET&&b.getX()==w.x+6&&b.getZ()==w.z&&b.getY()==chestY(w)){
-        String key="islet."+w.id;int today=h.adventure.day();
-        if(h.stat(p,key)==today){p.sendTitle("§bSky islet","§fAlready opened today • it refills at midnight UTC",4,50,10);return true;}
-        boolean first=h.stat(p,key)==0;h.put(p,key,today);if(first)h.put(p,"isletsFound",h.stat(p,"isletsFound")+1);
-        int prize=first?20:8;h.earn(p,prize);h.saveConfig();
-        long total=all().stream().filter(o->o.kind==ISLET).count();
-        p.playSound(b.getLocation(),Sound.BLOCK_CHEST_OPEN,1,1.1f);
-        p.sendTitle("§bSky islet",(first?"§eNew islet! ":"§f")+"+"+prize+" Acorns • "+h.stat(p,"isletsFound")+"/"+total+" islets",5,60,10);
-        h.life.react(p,"§b☁ Up here!");
+    for(int[] t:treeChests())if(b.getX()==t[1]&&b.getY()==t[2]&&b.getZ()==t[3]){
+        String key="treeChest."+t[0];int today=h.adventure.day();
+        if(h.stat(p,key)==today){p.sendTitle("§aTreetop chest","§fAlready opened today • it refills at midnight UTC",4,50,10);return true;}
+        boolean first=h.stat(p,key)==0;h.put(p,key,today);if(first)h.put(p,"vaultsFound",h.stat(p,"vaultsFound")+1);
+        int prize=first?25:10;h.earn(p,prize);h.saveConfig();
+        p.playSound(b.getLocation(),Sound.BLOCK_CHEST_OPEN,1,1.1f);p.playSound(b.getLocation(),Sound.ENTITY_PLAYER_LEVELUP,.6f,1.6f);
+        p.spawnParticle(Particle.WAX_OFF,b.getLocation().add(.5,1,.5),40,.4,.4,.4,.4);
+        p.sendTitle("§aTreetop chest",(first?"§eNew find! ":"§f")+"+"+prize+" Acorns • "+h.stat(p,"vaultsFound")+"/"+h.caves.chestTotal()+" chests",5,60,10);
+        h.life.react(p,"§a★ Up in the tree!");
         return true;
     }
     return false;
