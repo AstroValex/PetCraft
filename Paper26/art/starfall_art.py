@@ -242,8 +242,41 @@ def build_mugs(out: Path):
         (mdl / f'mug_{i}.json').write_text(json.dumps(model))
         (items / f'mug_{i}.json').write_text(json.dumps({'model': {'type': 'minecraft:model', 'model': f'petcraft:item/mug_{i}'}}))
 
+def box(f, t, tex, sides=('north', 'south', 'east', 'west', 'up', 'down')):
+    return {'from': f, 'to': t, 'faces': {k: {'texture': tex} for k in sides}}
+
+def save(out: Path, name, textures, elements, display=None):
+    mdl = out / 'assets/petcraft/models/item'; items = out / 'assets/petcraft/items'
+    model = {'textures': textures | {'particle': list(textures.values())[0]}, 'elements': elements,
+             'display': display or {'fixed': {'scale': [1, 1, 1]}, 'gui': {'rotation': [25, 45, 0], 'scale': [.9, .9, .9]}, 'ground': {'scale': [.7, .7, .7]}}}
+    (mdl / f'{name}.json').write_text(json.dumps(model))
+    (items / f'{name}.json').write_text(json.dumps({'model': {'type': 'minecraft:model', 'model': f'petcraft:item/{name}'}}))
+
+def build_props(out: Path):
+    """Round party balloons on a string, a glossy bowling ball and striped bowling pins."""
+    for name, col in (('red', 'red'), ('yellow', 'yellow'), ('blue', 'light_blue'), ('green', 'lime'), ('pink', 'pink'), ('purple', 'purple')):
+        t = {'b': f'minecraft:block/{col}_concrete', 's': 'minecraft:block/white_wool', 'h': 'minecraft:block/white_concrete'}
+        el = [box([5, 4, 5], [11, 15, 11], '#b'), box([4, 6, 4], [12, 13, 12], '#b'), box([6, 15, 6], [10, 16, 10], '#b'),
+              box([6, 3, 6], [10, 4, 10], '#b'), box([7, 2, 7], [9, 3, 9], '#b'),
+              box([7.75, -14, 7.75], [8.25, 2, 8.25], '#s'), box([9, 11, 3.9], [10.5, 13, 4], '#h', ('north',))]
+        save(out, f'balloon_{name}', t, el)
+    t = {'b': 'minecraft:block/purple_concrete', 'k': 'minecraft:block/black_concrete', 'g': 'minecraft:block/magenta_concrete'}
+    el = [box([4, 4, 4], [12, 12, 12], '#b'), box([5, 3, 5], [11, 13, 11], '#b'), box([3, 5, 5], [13, 11, 11], '#b'), box([5, 5, 3], [11, 11, 13], '#b'),
+          box([6, 12.9, 6], [7, 13.05, 7], '#k', ('up',)), box([9, 12.9, 6], [10, 13.05, 7], '#k', ('up',)), box([7.5, 12.9, 9], [8.5, 13.05, 10], '#k', ('up',)),
+          box([6, 8, 2.95], [8, 10, 3], '#g', ('north',))]
+    save(out, 'bowling_ball', t, el)
+    t = {'w': 'minecraft:block/white_concrete', 'r': 'minecraft:block/red_concrete'}
+    el = [box([6, 0, 6], [10, 3, 10], '#w'), box([5.5, 3, 5.5], [10.5, 8, 10.5], '#w'), box([6.5, 8, 6.5], [9.5, 10, 9.5], '#w'),
+          box([6.4, 10, 6.4], [9.6, 11, 9.6], '#r'), box([6.5, 11, 6.5], [9.5, 11.6, 9.5], '#w'), box([6.4, 11.6, 6.4], [9.6, 12.2, 9.6], '#r'),
+          box([6, 12.2, 6], [10, 15, 10], '#w'), box([6.5, 15, 6.5], [9.5, 16, 9.5], '#w')]
+    save(out, 'bowling_pin', t, el)
+    t = {'b': 'minecraft:block/iron_block', 'h': 'minecraft:block/white_concrete', 'd': 'minecraft:block/light_gray_concrete'}
+    el = [box([5, 5, 5], [11, 11, 11], '#b'), box([6, 4, 6], [10, 12, 10], '#b'), box([4, 6, 6], [12, 10, 10], '#b'), box([6, 6, 4], [10, 10, 12], '#b'),
+          box([6.5, 9.5, 4.9], [8, 11, 5], '#h', ('north',)), box([9.5, 6.5, 11], [11, 8, 11.1], '#d', ('south',))]
+    save(out, 'pinball', t, el)
+
 def build(out: Path):
-    build_skins(out); build_wands(out); build_mugs(out)
+    build_skins(out); build_wands(out); build_mugs(out); build_props(out)
 
 if __name__ == '__main__':
     import sys

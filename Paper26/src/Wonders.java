@@ -337,6 +337,7 @@ final class Wonders {
         if(Wilds.arch(x,z,n,y)||n%19==3&&k!=3&&Wilds.height(x+3,z)==y)continue;
         if(k==2||k==3||k==4&&n%4==0||k==1&&n%3==0)continue;
         if(Wilds.hash(n,a*7+b)%9!=0)continue;
+        if(x>=-6&&x<=34&&z>=-76&&z<=-26||x>=40&&x<=110&&z>=-70&&z<=-14)continue; // fair lawns are cleared
         boolean near=false;for(int[] o:out)if(Math.hypot(o[1]-x,o[3]-z)<40)near=true;
         if(near)continue;
         int side=Wilds.hash(x,z*3)%4,dx=Wilds.rx(side,1,0),dz=Wilds.rz(side,1,0);

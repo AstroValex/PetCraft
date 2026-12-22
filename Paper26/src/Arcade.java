@@ -53,10 +53,10 @@ final class Arcade {
         boards[i].setPersistent(false);boards[i].setBillboard(Display.Billboard.CENTER);h.props.add(boards[i]);
         boards[i].setBackgroundColor(Color.fromARGB(235,19,32,47));boards[i].setBrightness(new Display.Brightness(15,15));var tr=boards[i].getTransformation();tr.getScale().set(1.65f);boards[i].setTransformation(tr);
     }
-    Location gl=h.at(Carnival.GX,0,Carnival.GZ+2);gl.setYaw(180);
+    Location gl=h.at(Carnival.GX+4,0,Carnival.GZ-14);gl.setYaw(180);   // right by the tunnel entrance so you see Nova first
     nova=h.bots.spawn(gl,"§dNova the Star Fox","FOX",1,Hop.look("Astral tiara","Starweaver robes","Comet cape"),1.5f);
     h.props.add(nova);
-    boards[3]=h.w.spawn(h.at(Carnival.GX,3.9,Carnival.GZ+2),TextDisplay.class);boards[3].setPersistent(false);
+    boards[3]=h.w.spawn(h.at(Carnival.GX+4,3.6,Carnival.GZ-14),TextDisplay.class);boards[3].setPersistent(false);
     boards[3].setBillboard(Display.Billboard.CENTER);boards[3].setBrightness(new Display.Brightness(15,15));h.props.add(boards[3]);
  } 
  /** Nova turns to whoever comes near, waves when they arrive, and her crystals sparkle. */
@@ -69,8 +69,8 @@ final class Arcade {
     if(near!=null){l.setDirection(near.getLocation().toVector().subtract(l.toVector()).setY(0));
         if(h.t>=novaWave){novaWave=h.t+(best<16?60:200);h.w.playSound(l,Sound.BLOCK_AMETHYST_BLOCK_CHIME,.6f,1.5f);h.w.spawnParticle(Particle.HEART,l.clone().add(0,1.3,0),1,.2,.1,.2,0);}}
     int since=h.t-(novaWave-(best<16?60:200));if(since>=0&&since<12)l.add(0,Math.sin(since*Math.PI/12)*.45,0);
-    else l.setYaw(180+(float)(25*Math.sin(h.t*.02)));
-    l.setY(novaHome.getY()+.06*Math.sin(h.t*.1));nova.teleport(l);
+    else if(near==null)l.setYaw(180+(float)(25*Math.sin(h.t*.02)));
+    if(Math.abs(l.getYaw()-nova.getLocation().getYaw())>2||Math.abs(l.getY()-nova.getLocation().getY())>.01)nova.teleport(l);
     if(h.t%9==0){
         Location hand=l.clone().add(0,1.1,0).add(l.getDirection().rotateAroundY(-1.2).multiply(.45));
         h.w.spawnParticle(Particle.END_ROD,hand,1,.05,.05,.05,.01);
@@ -279,7 +279,7 @@ final class Arcade {
     void celebrate(){
         feast=h.t+90;
         int i=0;
-        int fx=LivingRoom.BASKET_X-8,fz=LivingRoom.BASKET_Z-1;
+        int fx=LivingRoom.BASKET_X-1,fz=LivingRoom.BASKET_Z-1;   // everyone piles into the picnic basket to eat
         for(Player p:team){
             Location l=h.at(cx+fx+(i%3)*1.0,0,fz+(i/3)*1.0);h.travel(p,l);i++;
             p.playSound(l,Sound.ENTITY_PLAYER_LEVELUP,1,1.35f);p.sendTitle("§6Cookie feast!","§fFour cookies saved",4,55,8);
@@ -450,6 +450,13 @@ final class Arcade {
             int seconds=Math.max(0,(end-Math.max(h.t,begin)+19)/20);
             String line=type==0?"§cRED "+score+"    §9BLUE "+other:type==1?"§6"+score+" / 4 cookies":"§b"+frozenTotal()+" / "+runnerTotal()+" frozen";
             for(var board:clocks)board.setText("§f§l"+String.format("%d:%02d",seconds/60,seconds%60)+"\n"+line);
+            if(type==0||type==2)for(Player p:team){
+                List<String> lines=new ArrayList<>();
+                lines.add("§fTime §e"+String.format("%d:%02d",seconds/60,seconds%60));
+                if(type==0){lines.add("§c■ RED §f"+score);lines.add("§9■ BLUE §f"+other);lines.add("§7First to 3 goals");lines.add("§7You are "+(side.getOrDefault(p,0)==0?"§cRED":"§9BLUE"));}
+                else{lines.add("§b❄ Frozen §f"+frozenTotal()+" / "+runnerTotal());lines.add(p==hunter?"§bYou are the freezer!":"§fRun! A teammate can thaw you");}
+                h.sidebar(p,type==0?"§a§l⚽ PAWBALL":"§b§l❄ FREEZE TAG",lines);
+            }
         }
         if(h.t<begin)return;
         if(feast>0){feastTick();return;}
@@ -464,7 +471,7 @@ final class Arcade {
         if(feast==0&&(h.t>=end||type==2&&frozenTotal()>=runnerTotal()))finish(true);
     }
     void leave(Player p){
-        int oldSide=side.getOrDefault(p,0);if(cookies!=null)cookies.leave(p);team.remove(p);side.remove(p);frozen.remove(p);h.users.get(p).match=null;
+        int oldSide=side.getOrDefault(p,0);h.clearSidebar(p);if(cookies!=null)cookies.leave(p);team.remove(p);side.remove(p);frozen.remove(p);h.users.get(p).match=null;
         if(type==3){brawl.leave(p);return;}
         if(!team.isEmpty()){
             LivingEntity replacement=addBot(oldSide);
@@ -476,7 +483,7 @@ final class Arcade {
         done=true;live.remove(this);for(Entity d:parts)d.remove();if(cookies!=null)cookies.finish();if(brawl!=null)brawl.end();
         for(Player p:team){
             boolean win=type==3?brawl.winner==p:type==0?(side.get(p)==0?score>other:other>score):type==1?score>=goal():(p==hunter)==(frozenTotal()>=runnerTotal());
-            h.users.get(p).match=null;h.exit(p);Location back=entrance(type);back.setYaw(180);h.travel(p,back);h.bar(p);p.getInventory().setHeldItemSlot(0);h.pet(p,h.users.get(p));
+            h.users.get(p).match=null;h.clearSidebar(p);h.exit(p);Location back=entrance(type);back.setYaw(180);h.travel(p,back);h.bar(p);p.getInventory().setHeldItemSlot(0);h.pet(p,h.users.get(p));
             if(training){p.sendTitle("§6Practice complete",type==3?"Starfall complete":type==2?frozenTotal()+" / "+runnerTotal()+" frozen":type==0?tally():score+" / 4 delivered",3,45,5);continue;}
             h.life.fun(p);if(reward){if(win)h.life.win(p,type);int earned=win?25:10;h.earn(p,earned);p.sendTitle(win?"§6Victory":"§bRound over",(type==0?tally()+" §f• ":"")+"+"+earned+" Acorns",3,45,5);}
             else h.toast(p,"Match ended • too few players");

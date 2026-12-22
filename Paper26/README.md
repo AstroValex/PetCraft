@@ -1,4 +1,16 @@
-# PetCraft 5.6.0 for Paper 26.3
+# PetCraft 5.7.0 for Paper 26.3
+
+## What's new in 5.7.0
+- **Mega Pinball** on the big west lawn north of the café (also in the Arcade wheel): a giant table with a raised deck that hangs over the bottom like a real pinball apron. Hold right-click to pull the plunger and let go to fire the ball up the side lane. Left/right click work the flippers, which now swing smoothly and can't let the ball slip through. Pop bumpers flash, slingshots kick, three rollover lanes raise a multiplier up to 5×, combos double points, floating +score pops, chasing rainbow lights, a spinning star, a giant backglass score and a short ball save.
+- **Sunny Fair**: the snack huts are replaced by a garden lounge (fountain, flower beds, azaleas, lantern posts, benches) and bushes and lights around the lawn. Seesaws have no seats any more: stand on an end and when a friend lands on the other end you fly up. Bowling has real striped pins and a purple ball that rolls, and all the boards and signs are bigger.
+- **Skywheel**: wooden style, and it no longer flickers or disappears.
+- **Side dashboard**: Starfall, Cookie Chaos, Pawball and Freeze Tag show scores and names on the right side of the screen instead of top bars. In Starfall each player has colour-coded balloon lives.
+- **Starfall**: hot/warm/cool/cold only (no arrows). Before the fight you can push each other (no damage). Falling off pops a balloon. Press Q to drop an item, and every item says what it does. The treasure map is a real map of the island with an X, and the chest is buried in the ground. Real balloon models. Nova stands by the entrance and no longer flickers.
+- **Cookie Chaos**: the robot only chases whoever has the cookie, and winners feast inside the basket.
+- **Attic**: the stairs now come up along the side wall through a little dormer, so the back wall is free for a bed. It's dimmer (no lights), you can't walk out over the balcony, it says "The Attic" when you go up, and walls and floor up there can have their own finish.
+- **Furniture**: beds are bigger, desks smaller, and the decorating wheel shows each piece from the front. Benches by the balcony fire pit.
+- **Tutorial**: a strict 7-step tour: walk, power, every hotbar slot, the travel wheel and its choices, Lumi, Acorns and the shop, and how lands, chests, music boxes and games unlock cosmetics. Wheel choices are locked and tree raids skip you until it's done.
+- **Moonbean Café**: Bean stands at the end of the counter in full view, with a chalkboard menu. New lo-fi engine with eight songs (A-A-B-A form, walking bass, swing, bossa and waltz grooves). Fire crackle, chatter and laughs, clinking mugs, the espresso machine and the milk steamer (only heard inside). Regulars chat at the tables. Flowers on every table, hanging berry vines, string lights, a reading nook, window boxes, a flower trellis, a fountain and benches outside.
 
 ## What's new in 5.6.0
 - **Sunny Fair** (between the café and the Skywheel, also on the wheel): the fun park moved down to the lawn as a small, colourful carnival with striped snack tents, bunting, balloons, Red Light Green Light, the Glide Jump, bowling, pinball and seesaws.

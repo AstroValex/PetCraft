@@ -52,6 +52,7 @@ final class Wheel {
         o.add(new Option(Arcade.names[i],in?"§cClick to leave the queue":"20s matchmaking • AI fills gaps",models[i],icons[i],()->h.arcade.queue(p,n)));
     }
     o.add(new Option("Fairground","Skywheel & stalls","furn_11",FIREWORK_STAR,()->{h.lobby(p);h.travel(p,h.at(84,2,-5));}));
+    o.add(new Option("Mega Pinball","Giant pinball table • beat the high score","furn_79",ENDER_PEARL,()->{h.lobby(p);Location l=h.at(13,5,-33);l.setYaw(180);h.travel(p,l);}));
     o.add(new Option("Lantern sprint","Race the glowing rings with Ember","furn_49",LANTERN,()->{
         if(!h.festival.free(p)){h.toast(p,"Leave the queue, seat or flight mode first");return;}
         h.festival.begin(p,null);
@@ -461,6 +462,7 @@ final class Wheel {
     if(i==-2)return true;
     if(i<0){back(p);return true;}
     Option o=s.options.get(i);
+    if(!o.label().startsWith("More")&&h.tutorial.blockClick(p,o.label()))return true;
     if(!o.stay())close(p);
     if(!r.flat)p.playSound(p.getLocation(),Sound.ENTITY_EXPERIENCE_ORB_PICKUP,.5f,1.4f);
     o.go().run();

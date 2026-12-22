@@ -22,16 +22,21 @@ final class Cafe {
  static final int X0=21,X1=39,Z0=-27,Z1=-11;           // walls
  static final int JX=37,JZ=-25;                        // music box
  // ------------------------------------------------------------ songs
- record Song(String name,int step,int[] roots,int[][] chords,long seed,Sound lead){}
- static final int[] MAJ7={0,4,7,11},MIN7={0,3,7,10},DOM7={0,4,7,10};
+ /** A lo-fi tune: 8-bar A and B progressions (root semitone + chord type per bar) played A A B A,
+  *  a motif melody built from the seed, a groove (0 lo-fi hip hop, 1 bossa nova, 2 slow jazz waltz). */
+ record Song(String name,int step,int[] a,int[] b,long seed,Sound lead,Sound comp,int groove){}
+ static final int[][] CHORD={{0,4,7,11},{0,3,7,10},{0,4,7,10},{0,3,7,10,14},{0,4,7,11,14},{0,5,7,10}};
+ // bars encoded as root*10+type, roots in semitones from F#
  static final Song[] SONGS={
-    new Song("Moonbean Morning",5,new int[]{11,10,8,6},new int[][]{MAJ7,MIN7,MIN7,MAJ7},11,Sound.BLOCK_NOTE_BLOCK_BELL),
-    new Song("Rainy Window",6,new int[]{3,8,1,6},new int[][]{MIN7,MIN7,DOM7,MAJ7},23,Sound.BLOCK_NOTE_BLOCK_FLUTE),
-    new Song("Cinnamon Steam",5,new int[]{8,1,6,6},new int[][]{MIN7,DOM7,MAJ7,MAJ7},37,Sound.BLOCK_NOTE_BLOCK_CHIME),
-    new Song("Late Night Latte",6,new int[]{9,8,6,4},new int[][]{MAJ7,MIN7,MIN7,MAJ7},41,Sound.BLOCK_NOTE_BLOCK_IRON_XYLOPHONE),
-    new Song("Sleepy Cat Waltz",6,new int[]{1,5,10,6},new int[][]{MAJ7,MIN7,MIN7,MAJ7},53,Sound.BLOCK_NOTE_BLOCK_BELL),
-    new Song("Lantern Glow",5,new int[]{6,4,3,11},new int[][]{MAJ7,DOM7,MIN7,MAJ7},67,Sound.BLOCK_NOTE_BLOCK_FLUTE)};
- static final int LOOPS=5;
+    new Song("Moonbean Morning",6,new int[]{114,103,81,62,114,103,81,22},new int[]{51,22,113,113,31,82,71,22},11,Sound.BLOCK_NOTE_BLOCK_BELL,Sound.BLOCK_NOTE_BLOCK_HARP,0),
+    new Song("Rainy Window",6,new int[]{33,83,12,64,33,83,12,25},new int[]{64,52,33,83,64,52,12,12},23,Sound.BLOCK_NOTE_BLOCK_FLUTE,Sound.BLOCK_NOTE_BLOCK_HARP,0),
+    new Song("Cinnamon Steam",5,new int[]{64,41,93,22,64,41,93,22},new int[]{114,43,93,22,113,22,64,64},37,Sound.BLOCK_NOTE_BLOCK_CHIME,Sound.BLOCK_NOTE_BLOCK_GUITAR,1),
+    new Song("Late Night Latte",6,new int[]{93,22,64,64,93,22,44,42},new int[]{13,63,113,42,93,22,64,25},41,Sound.BLOCK_NOTE_BLOCK_IRON_XYLOPHONE,Sound.BLOCK_NOTE_BLOCK_HARP,0),
+    new Song("Sleepy Cat Waltz",7,new int[]{14,61,93,52,14,61,52,52},new int[]{103,33,81,14,103,33,52,14},53,Sound.BLOCK_NOTE_BLOCK_BELL,Sound.BLOCK_NOTE_BLOCK_HARP,2),
+    new Song("Lantern Glow",5,new int[]{64,104,33,82,64,104,82,82},new int[]{14,113,104,33,14,113,82,25},67,Sound.BLOCK_NOTE_BLOCK_FLUTE,Sound.BLOCK_NOTE_BLOCK_GUITAR,1),
+    new Song("Pancake Sunday",6,new int[]{0,91,51,72,0,91,51,72},new int[]{51,62,0,91,51,72,0,0},71,Sound.BLOCK_NOTE_BLOCK_PLING,Sound.BLOCK_NOTE_BLOCK_HARP,0),
+    new Song("Starlit Terrace",6,new int[]{24,111,81,13,24,111,81,72},new int[]{51,103,91,72,24,111,72,24},83,Sound.BLOCK_NOTE_BLOCK_CHIME,Sound.BLOCK_NOTE_BLOCK_GUITAR,1)};
+ static final int BARS=32;   // A A B A
  int song=0,songStart;final Deque<Integer> queue=new ArrayDeque<>();
  // ------------------------------------------------------------ drinks
  static final String[] DRINKS={"Moon Latte","Mocha","Matcha Latte","Hot Cocoa","Strawberry Milk","Caramel Frappé","Chamomile Tea"};
@@ -42,7 +47,7 @@ final class Cafe {
  final Map<Player,Integer> brewing=new HashMap<>();final Map<Player,Integer> order=new HashMap<>();
  final Map<Player,BossBar> bars=new HashMap<>();
  final Map<Player,Integer> sitSince=new HashMap<>();
- LivingEntity barista;Cat cat;TextDisplay board;
+ LivingEntity barista;Cat cat;TextDisplay board;final List<LivingEntity> guests=new ArrayList<>();
  final Random rng=new Random();
 
  void b(int x,int y,int z,Material m){h.block(x,y,z,m);}
@@ -129,8 +134,24 @@ final class Cafe {
     }
     for(int x=29;x<=31;x++)b(x,-1,Z1+1,STRIPPED_SPRUCE_WOOD);
     // NPCs and signs
-    Location bl=new Location(h.w,28.5,100,Z0+1.5,0,0);
-    barista=h.bots.spawn(bl,"§6Bean the Barista Bunny • right-click","RABBIT",0,Hop.look("Polka bowtie","Cozy hoodie","Bamboo hat"),1.4f);h.props.add(barista);
+    // Bean stands at the open end of the counter, in full view, facing the room
+    Location bl=new Location(h.w,34.5,100,-23.5,0,0);
+    barista=h.bots.spawn(bl,"§6Bean the Barista Bunny • right-click to order","RABBIT",0,Hop.look("Polka bowtie","Cozy hoodie","Bamboo hat"),1.4f);h.props.add(barista);
+    TextDisplay menuBoard=h.w.spawn(new Location(h.w,29.5,103.3,Z0+1.1),TextDisplay.class,e->{e.setPersistent(false);});
+    StringBuilder mb=new StringBuilder("§6§l☕ MENU ☕\n");for(int i=0;i<DRINKS.length;i++)mb.append("§f").append(DRINKS[i]).append(" §7• ").append(DRINK_TIPS[i]).append("\n");
+    mb.append("§e☆ talk to Bean to order ☆");
+    menuBoard.setText(mb.toString());menuBoard.setBackgroundColor(Color.fromARGB(235,28,36,30));menuBoard.setShadowed(true);menuBoard.setLineWidth(260);
+    {var t2=menuBoard.getTransformation();t2.getScale().set(.42f);menuBoard.setTransformation(t2);}menuBoard.setBrightness(new Display.Brightness(15,15));h.props.add(menuBoard);
+    // regulars sitting around, chatting and sipping
+    guests.clear();
+    for(double[] g:new double[][]{{25.5,-18.5},{34.5,-13.5},{23.5,-7.5},{37.5,-7.5}}){
+        LivingEntity guest=h.bots.spawn(new Location(h.w,g[0],100.5,g[1],g[0]<30?-90:90,0),new String[]{"Pip","Clover","Juniper","Maple Jr."}[guests.size()]);
+        h.bots.hold(guest,"sit");h.props.add(guest);guests.add(guest);
+        final int drink=guests.size()%DRINKS.length;
+        ItemDisplay mug=h.w.spawn(new Location(h.w,g[0]+(g[0]<30?.9:-.9),101.15,g[1]),ItemDisplay.class,e->{e.setPersistent(false);e.setItemStack(mugItem(drink));});
+        var tm=mug.getTransformation();tm.getScale().set(.35f);mug.setTransformation(tm);h.props.add(mug);
+    }
+    decorate();
     cat=h.actor(new Location(h.w,X0+3.5,100.06,-16.5),Cat.class,.9);cat.setCatType(Cat.Type.RED);cat.setLyingDown(true);
     cat.setCustomName("§eMocha • café cat");cat.setCustomNameVisible(false);h.props.add(cat);
     board=h.w.spawn(new Location(h.w,JX+.5,102.6,JZ+.5),TextDisplay.class,e->{e.setPersistent(false);});
@@ -141,6 +162,59 @@ final class Cafe {
     sign.setBackgroundColor(Color.fromARGB(220,40,25,15));sign.setShadowed(true);sign.setBrightness(new Display.Brightness(15,15));h.props.add(sign);
     for(int x=X0+1;x<X1;x+=4)for(int z=Z0+2;z<Z1;z+=4)if(h.w.getBlockAt(x,103,z).isEmpty())d(x,3,z,"minecraft:light[level=12,waterlogged=false]");
     songStart=h.t;
+ }
+ /** Flowers, hanging plants, string lights, a pastry case, window boxes and a garden patio. */
+ void decorate(){
+    // ---- inside: pastry case on the counter, flowers on every table, hanging plants and chains of lanterns
+    for(int x=28;x<=31;x++){d(x,1,Z0+2,"minecraft:white_stained_glass_pane[east=true,west=true,north=false,south=false,waterlogged=false]");}
+    for(int[] t:new int[][]{{26,-19},{33,-19},{26,-14},{33,-14},{36,-21}})
+        d(t[0],1,t[1],new String[]{"minecraft:potted_pink_tulip","minecraft:potted_allium","minecraft:potted_cornflower","minecraft:potted_lily_of_the_valley","minecraft:potted_blue_orchid"}[Math.floorMod(t[0]+t[1],5)]);
+    for(int[] t:new int[][]{{26,-19},{33,-19},{26,-14},{33,-14}})for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++)
+        if(h.w.getBlockAt(t[0]+dx,100,t[1]+dz).isEmpty())d(t[0]+dx,0,t[1]+dz,(dx+dz)%2==0?"minecraft:light_gray_carpet":"minecraft:white_carpet");
+    for(int x=X0+2;x<X1-1;x+=3)for(int z:new int[]{-22,-16,-12}){
+        if(!h.w.getBlockAt(x,104,z).isEmpty())continue;
+        d(x,4,z,rng.nextInt(3)==0?"minecraft:cave_vines[age=0,berries=true]":"minecraft:cave_vines[age=0,berries=false]");
+        if(h.w.getBlockAt(x,103,z).isEmpty()&&rng.nextBoolean())d(x,3,z,"minecraft:cave_vines_plant[berries=true]");
+    }
+    for(int x=X0+1;x<X1;x+=2)if(h.w.getBlockAt(x,104,Z1-1).isEmpty())d(x,4,Z1-1,x%4==1?"minecraft:lantern[hanging=true,waterlogged=false]":"minecraft:iron_chain[axis=y]");
+    for(int z=Z0+4;z<Z1-1;z+=2)if(h.w.getBlockAt(X1-1,104,z).isEmpty())d(X1-1,4,z,z%4==0?"minecraft:soul_lantern[hanging=true,waterlogged=false]":"minecraft:lantern[hanging=true,waterlogged=false]");
+    // reading nook by the fire: bookshelves, a cushion bench and a little side table
+    for(int z=-16;z<=-13;z++){d(X0+1,0,z,"minecraft:bookshelf");d(X0+1,1,z,z%2==0?"minecraft:potted_fern":"minecraft:candle[candles=2,lit=true,waterlogged=false]");}
+    for(int z=-23;z<=-22;z++)d(X0+1,0,z,"minecraft:cherry_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]");
+    d(X0+2,0,-24,"minecraft:spruce_fence[east=false,north=false,south=false,waterlogged=false,west=false]");d(X0+2,1,-24,"minecraft:candle[candles=1,lit=true,waterlogged=false]");
+    // ---- outside: window boxes, flower beds, trellis arch, fountain, string-light posts, benches
+    for(int x=X0;x<=X1;x++){
+        if(x>=29&&x<=31)continue;
+        if(h.w.getBlockAt(x,100,Z1+1).isEmpty())d(x,0,Z1+1,"minecraft:spruce_trapdoor[facing=south,half=top,open=false,powered=false,waterlogged=false]");
+        if(h.w.getBlockAt(x,101,Z1+1).isEmpty())d(x,1,Z1+1,new String[]{"minecraft:pink_tulip","minecraft:allium","minecraft:azure_bluet","minecraft:oxeye_daisy","minecraft:cornflower"}[Math.floorMod(x,5)]);
+    }
+    for(int z=Z0;z<=Z1;z++)for(int x:new int[]{X0-1,X1+1})if(h.w.getBlockAt(x,100,z).isEmpty()){b(x,-1,z,MOSS_BLOCK);
+        d(x,0,z,Math.floorMod(z,4)==0?"minecraft:rose_bush[half=lower]":new String[]{"minecraft:peony[half=lower]","minecraft:lilac[half=lower]","minecraft:flowering_azalea","minecraft:azalea"}[Math.floorMod(z,4)]);
+        String up=h.w.getBlockAt(x,100,z).getType().name().toLowerCase(Locale.ROOT);
+        if(up.equals("rose_bush")||up.equals("peony")||up.equals("lilac"))d(x,1,z,"minecraft:"+up+"[half=upper]");}
+    for(int y=0;y<=3;y++){d(28,y,Z1+4,"minecraft:stripped_cherry_log[axis=y]");d(32,y,Z1+4,"minecraft:stripped_cherry_log[axis=y]");}
+    for(int x=28;x<=32;x++){b(x,4,Z1+4,FLOWERING_AZALEA_LEAVES);if(x>28&&x<32)d(x,3,Z1+4,"minecraft:glow_lichen[down=false,up=true,north=false,south=false,east=false,west=false,waterlogged=false]");}
+    for(int x=29;x<=31;x++)for(int z=Z1+1;z<=Z1+6;z++)b(x,-1,z,(x+z)%2==0?STRIPPED_SPRUCE_WOOD:SPRUCE_PLANKS);
+    int fx=30,fz=Z1+6;
+    for(int dx=-2;dx<=2;dx++)for(int dz=-2;dz<=2;dz++){if(fz+dz<=Z1+4)continue;double r=Math.hypot(dx,dz);
+        if(r<2.6)b(fx+dx,-1,fz+dz,r<1.6?WATER:MOSSY_STONE_BRICKS);if(r>=1.6&&r<2.6)d(fx+dx,0,fz+dz,"minecraft:mossy_stone_brick_slab[type=bottom,waterlogged=false]");}
+    b(fx,-2,fz,SEA_LANTERN);d(fx,0,fz,"minecraft:mossy_stone_brick_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]");d(fx,1,fz,"minecraft:potted_flowering_azalea_bush");
+    for(int[] pst:new int[][]{{X0-2,Z1+2},{X1+2,Z1+2},{X0-2,Z1+6},{X1+2,Z1+6},{25,Z1+7},{35,Z1+7}}){
+        for(int y=0;y<=3;y++)d(pst[0],y,pst[1],"minecraft:spruce_fence[east=false,north=false,south=false,waterlogged=false,west=false]");
+        d(pst[0],4,pst[1],"minecraft:lantern[hanging=false,waterlogged=false]");
+    }
+    // string lights: little glowing bulbs swinging between the posts
+    for(double[] run:new double[][]{{X0-2,Z1+2,X1+2,Z1+2},{X0-2,Z1+6,X1+2,Z1+6}}){
+        int n=(int)(run[2]-run[0]);
+        for(int k=1;k<n;k+=2){double tt=k/(double)n,sag=Math.sin(Math.PI*tt)*.9;
+            final Material bulb=new Material[]{YELLOW_STAINED_GLASS,ORANGE_STAINED_GLASS,PINK_STAINED_GLASS,LIGHT_BLUE_STAINED_GLASS}[k/2%4];
+            ItemDisplay li=h.w.spawn(new Location(h.w,run[0]+(run[2]-run[0])*tt+.5,104.2-sag,run[1]+.5),ItemDisplay.class,e->{e.setPersistent(false);e.setItemStack(new ItemStack(bulb));e.setBrightness(new Display.Brightness(15,15));});
+            var tr=li.getTransformation();tr.getScale().set(.22f);li.setTransformation(tr);h.props.add(li);}
+    }
+    for(int[] bn:new int[][]{{X0-1,Z1+4,0},{X1+1,Z1+4,1}})for(int dz=-1;dz<=1;dz++)
+        d(bn[0],0,bn[1]+dz,"minecraft:cherry_stairs[facing="+(bn[2]==0?"west":"east")+",half=bottom,shape=straight,waterlogged=false]");
+    for(int x=X0-3;x<=X1+3;x++)for(int z=Z1+7;z<=Z1+9;z++)if(h.w.getBlockAt(x,100,z).isEmpty()&&h.w.getBlockAt(x,99,z).getType()==GRASS_BLOCK&&rng.nextInt(3)==0)
+        d(x,0,z,new String[]{"minecraft:pink_tulip","minecraft:white_tulip","minecraft:allium","minecraft:blue_orchid","minecraft:oxeye_daisy","minecraft:lily_of_the_valley","minecraft:short_grass"}[rng.nextInt(7)]);
  }
  static String b2(int x,int z){return (x+z)%2==0?"minecraft:purple_carpet":"minecraft:magenta_carpet";}
 
@@ -159,7 +233,7 @@ final class Cafe {
     for(int i=0;i<SONGS.length;i++){int n=i;
         boolean playing=i==song,queued=queue.contains(i);
         o.add(new Wheel.Option(SONGS[i].name(),playing?"§a♫ Playing now":queued?"§7Already in the queue":"§fQueue it next",null,
-            new Material[]{MUSIC_DISC_CAT,MUSIC_DISC_CHIRP,MUSIC_DISC_MALL,MUSIC_DISC_STRAD,MUSIC_DISC_FAR,MUSIC_DISC_BLOCKS}[i],()->{
+            new Material[]{MUSIC_DISC_CAT,MUSIC_DISC_CHIRP,MUSIC_DISC_MALL,MUSIC_DISC_STRAD,MUSIC_DISC_FAR,MUSIC_DISC_BLOCKS,MUSIC_DISC_WAIT,MUSIC_DISC_MELLOHI}[i],()->{
             if(playing||queued){h.toast(p,"§7That one's already on");return;}
             if(queue.size()>=4){h.toast(p,"§7The queue is full • try again soon");return;}
             queue.add(n);for(Player a:h.users.keySet())if(inside(a.getLocation()))h.toast(a,"§d♫ "+p.getName()+" queued "+SONGS[n].name());
@@ -230,6 +304,7 @@ final class Cafe {
     for(Player p:h.users.keySet())if(p.getWorld()==h.w&&inside(p.getLocation()))in.add(p);
     hud(in);
     music(in);
+    ambience(in);
     // brewing and drinks
     for(var e:new ArrayList<>(brewing.entrySet())){
         Player p=e.getKey();
@@ -275,7 +350,7 @@ final class Cafe {
     for(var e:new ArrayList<>(bars.entrySet()))if(!in.contains(e.getKey())){e.getValue().removeAll();bars.remove(e.getKey());}
     if(h.t%10!=0)return;
     int next=queue.isEmpty()?(song+1)%SONGS.length:queue.peek();
-    int total=SONGS[song].step()*8*8*LOOPS,age=h.t-songStart;
+    int total=SONGS[song].step()*beats(SONGS[song])*BARS,age=h.t-songStart;
     String title="§6☕ Moonbean Café   §d♫ "+SONGS[song].name()+"   §7Next: §f"+SONGS[next].name();
     for(Player p:in){
         BossBar b=bars.computeIfAbsent(p,k->{BossBar n=Bukkit.createBossBar("",BarColor.PINK,BarStyle.SOLID);n.addPlayer(k);return n;});
@@ -286,42 +361,111 @@ final class Cafe {
     q.append("\n§8right-click to queue a song");
     board.setText(q.toString());
  }
+ static int beats(Song s){return s.groove()==2?6:8;}
+ static int root(int bar){return bar/10;}
+ static int[] chord(int bar){return CHORD[bar%10];}
+ /** The motif: for each of 16 eighths (two bars) -1 = rest, otherwise an index into the chord tones. */
+ static int[] motif(long seed,int len){
+    Random r=new Random(seed);int[] m=new int[len*2];
+    for(int k=0;k<m.length;k++)m[k]=r.nextInt(10)<(k%2==0?6:3)?r.nextInt(5):-1;
+    m[0]=Math.max(0,m[0]);m[m.length-1]=-1;m[m.length-2]=-1;
+    return m;
+ }
  void music(List<Player> in){
-    Song s=SONGS[song];int step=s.step(),bar=step*8,age=h.t-songStart;
-    if(age>=bar*8*LOOPS){
+    Song s=SONGS[song];int step=s.step(),per=beats(s),bar=step*per,age=h.t-songStart;
+    if(age>=bar*BARS){
         song=queue.isEmpty()?(song+1)%SONGS.length:queue.poll();songStart=h.t;
         for(Player p:in)h.toast(p,"§d♫ Now playing • "+SONGS[song].name());
         return;
     }
     if(in.isEmpty())return;
     int barNo=age/bar,pos=age%bar;
-    int eighth=-1;
-    for(int e=0;e<8;e++)if(pos==e*step+(e%2==1?1:0)){eighth=e;break;}
-    if(eighth<0)return;
-    int chord=(barNo/2)%4,root=s.roots()[chord];int[] tones=s.chords()[chord];
-    Random mel=new Random(s.seed()*1000+barNo%8*31+eighth);
+    int e=-1;
+    for(int k=0;k<per;k++)if(pos==k*step+(k%2==1&&s.groove()!=2?1:0)){e=k;break;}   // swung eighths
+    if(e<0)return;
+    int section=barNo/8,inBar=barNo%8;boolean bSection=section==2,lastA=section==3,fill=inBar==7;
+    int code=(bSection?s.b():s.a())[inBar],nextCode=(bSection?s.b():s.a())[(inBar+1)%8];
+    int root=root(code),nextRoot=root(nextCode);int[] tones=chord(code);
+    int[] mot=motif(s.seed()*7+(bSection?3:0),per);
+    int slot=(inBar%2)*per+e;
+    int idx=mot[slot];
+    if(inBar>=4&&inBar<6&&idx>=0)idx=(idx+1)%tones.length;               // answer phrase
+    if(inBar>=6&&slot>per)idx=-1;                                          // breathe at the end of the phrase
     for(Player p:in){
         Location l=p.getLocation();
-        if(eighth==0||eighth==5)p.playSound(l,Sound.BLOCK_NOTE_BLOCK_BASEDRUM,SoundCategory.RECORDS,.3f,Nest.pitch(2));
-        if(eighth==2||eighth==6)p.playSound(l,Sound.BLOCK_NOTE_BLOCK_SNARE,SoundCategory.RECORDS,.13f,Nest.pitch(20));
-        if(eighth%2==1)p.playSound(l,Sound.BLOCK_NOTE_BLOCK_HAT,SoundCategory.RECORDS,.07f,Nest.pitch(16));
-        if(eighth==0)p.playSound(l,Sound.BLOCK_NOTE_BLOCK_BASS,SoundCategory.RECORDS,.55f,Nest.pitch(root));
-        if(eighth==5)p.playSound(l,Sound.BLOCK_NOTE_BLOCK_BASS,SoundCategory.RECORDS,.4f,Nest.pitch((root+7)%12));
-        // soft electric-piano chord, broken into a little arpeggio
-        if(eighth==0||eighth==3||eighth==6){
-            int a=tones[eighth/3%4],b2=tones[(eighth/3+2)%4];
-            p.playSound(l,Sound.BLOCK_NOTE_BLOCK_HARP,SoundCategory.RECORDS,.28f,Nest.pitch(wrap(root+a+12)));
-            p.playSound(l,Sound.BLOCK_NOTE_BLOCK_HARP,SoundCategory.RECORDS,.22f,Nest.pitch(wrap(root+b2+12)));
+        // --- drums
+        switch(s.groove()){
+            case 0->{
+                if(e==0||e==5||e==3&&inBar%2==1)p.playSound(l,Sound.BLOCK_NOTE_BLOCK_BASEDRUM,SoundCategory.RECORDS,.32f,Nest.pitch(1));
+                if(e==2||e==6)p.playSound(l,Sound.BLOCK_NOTE_BLOCK_SNARE,SoundCategory.RECORDS,.15f,Nest.pitch(18));
+                p.playSound(l,Sound.BLOCK_NOTE_BLOCK_HAT,SoundCategory.RECORDS,e%2==1?.05f:.08f,Nest.pitch(e%2==1?14:17));
+                if(fill&&e>=5)p.playSound(l,Sound.BLOCK_NOTE_BLOCK_SNARE,SoundCategory.RECORDS,.08f+.03f*(e-5),Nest.pitch(14+e));
+            }
+            case 1->{
+                if(e==0||e==3||e==4||e==7)p.playSound(l,Sound.BLOCK_NOTE_BLOCK_BASEDRUM,SoundCategory.RECORDS,.22f,Nest.pitch(3));
+                boolean clave=inBar%2==0?(e==0||e==3||e==6):(e==2||e==4);
+                if(clave)p.playSound(l,Sound.BLOCK_NOTE_BLOCK_HAT,SoundCategory.RECORDS,.12f,Nest.pitch(22));
+                p.playSound(l,Sound.BLOCK_NOTE_BLOCK_SNARE,SoundCategory.RECORDS,.035f,Nest.pitch(24));   // shaker
+            }
+            default->{
+                if(e==0)p.playSound(l,Sound.BLOCK_NOTE_BLOCK_BASEDRUM,SoundCategory.RECORDS,.28f,Nest.pitch(1));
+                if(e==2||e==4)p.playSound(l,Sound.BLOCK_NOTE_BLOCK_HAT,SoundCategory.RECORDS,.06f,Nest.pitch(16));
+                if(e==3)p.playSound(l,Sound.BLOCK_NOTE_BLOCK_SNARE,SoundCategory.RECORDS,.06f,Nest.pitch(20));
+            }
         }
-        if(eighth==1&&barNo%2==1)p.playSound(l,Sound.BLOCK_NOTE_BLOCK_PLING,SoundCategory.RECORDS,.12f,Nest.pitch(wrap(root+tones[1]+12)));
-        // sparse dreamy melody from chord tones
-        if(mel.nextInt(10)<(eighth%2==0?5:2)&&barNo%8!=7){
-            int t=tones[mel.nextInt(4)];
-            p.playSound(l,s.lead(),SoundCategory.RECORDS,.32f,Nest.pitch(wrap(root+t+12+(mel.nextInt(3)==0?0:0))));
+        // --- bass: root, fifth and a walking note into the next chord
+        int bassNote=-99;
+        if(s.groove()==2){if(e==0)bassNote=root;if(e==3)bassNote=root+7;}
+        else if(s.groove()==1){if(e==0)bassNote=root;if(e==3||e==4)bassNote=root+7;if(e==7)bassNote=nextRoot;}
+        else{if(e==0)bassNote=root;if(e==4)bassNote=root+(inBar%2==0?7:12);if(e==6)bassNote=nextRoot+(nextRoot>root?-1:1);}
+        if(bassNote!=-99)p.playSound(l,Sound.BLOCK_NOTE_BLOCK_BASS,SoundCategory.RECORDS,e==0?.6f:.42f,Nest.pitch(wrap(bassNote)));
+        // --- chords: a soft electric-piano voicing (lo-fi), syncopated guitar (bossa) or a waltz oom-pah-pah
+        boolean comp=s.groove()==1?(e==1||e==3||e==6):s.groove()==2?(e==2||e==4):(e==0||e==3&&inBar%2==0||e==5);
+        if(comp){
+            float v=e==0?.24f:.17f;
+            for(int k=1;k<Math.min(4,tones.length);k++)p.playSound(l,s.comp(),SoundCategory.RECORDS,v,Nest.pitch(wrap(root+tones[k]+(k==3&&tones.length>4?tones[4]-tones[3]:0)+6)));
         }
-        if(eighth==4&&mel.nextInt(3)==0)p.playSound(l,Sound.BLOCK_FIRE_AMBIENT,SoundCategory.RECORDS,.06f,1.6f);   // vinyl crackle
+        if(s.groove()==0&&e==7&&inBar%2==1)p.playSound(l,Sound.BLOCK_NOTE_BLOCK_HARP,SoundCategory.RECORDS,.12f,Nest.pitch(wrap(root+tones[tones.length-1]+12)));
+        // --- melody (and a bell an octave up on the last A for lift)
+        if(idx>=0&&!(section==0&&inBar<2&&barNo==0&&e==0&&false)){
+            int note=wrap(root+tones[idx%tones.length]+12);
+            p.playSound(l,s.lead(),SoundCategory.RECORDS,.3f,Nest.pitch(note));
+            if(lastA)p.playSound(l,Sound.BLOCK_NOTE_BLOCK_BELL,SoundCategory.RECORDS,.1f,Nest.pitch(note));
+            if(bSection&&e%4==0)p.playSound(l,Sound.BLOCK_NOTE_BLOCK_CHIME,SoundCategory.RECORDS,.07f,Nest.pitch(wrap(note-5)));
+        }
+        if(e==4&&new Random(barNo*31L+s.seed()).nextInt(3)==0)p.playSound(l,Sound.BLOCK_FIRE_AMBIENT,SoundCategory.RECORDS,.05f,1.7f);   // vinyl crackle
     }
-    if(eighth==0&&barNo%2==0)for(Player p:in)p.spawnParticle(Particle.NOTE,new Location(h.w,JX+.5,101.3,JZ+.5),2,.3,.2,.3,1);
+    if(e==0&&barNo%2==0)for(Player p:in)p.spawnParticle(Particle.NOTE,new Location(h.w,JX+.5,101.3,JZ+.5),2,.3,.2,.3,1);
+ }
+ /** The room's murmur: fire crackle, chatter and giggles, mugs clinking, the espresso machine and milk steamer. */
+ void ambience(List<Player> in){
+    if(in.isEmpty())return;
+    Location fire=new Location(h.w,X0+1.5,100.5,-18.5),bar=new Location(h.w,26.5,101,Z0+2.5);
+    int[][] tables={{26,-19},{33,-19},{26,-14},{33,-14},{36,-21}};
+    int[] t=tables[rng.nextInt(tables.length)];Location at=new Location(h.w,t[0]+.5,101,t[1]+.5);
+    for(Player p:in){
+        if(h.t%13==0)p.playSound(fire,Sound.BLOCK_CAMPFIRE_CRACKLE,SoundCategory.AMBIENT,.9f,.8f+rng.nextFloat()*.3f);
+        if(h.t%17==0&&rng.nextInt(2)==0)p.playSound(at,Sound.ENTITY_VILLAGER_AMBIENT,SoundCategory.AMBIENT,.1f,1.5f+rng.nextFloat()*.4f);
+        if(h.t%41==0&&rng.nextInt(3)==0)p.playSound(at,Sound.ENTITY_VILLAGER_CELEBRATE,SoundCategory.AMBIENT,.1f,1.6f+rng.nextFloat()*.3f);   // a little laugh
+        if(h.t%53==0&&rng.nextInt(2)==0)p.playSound(at,Sound.BLOCK_AMETHYST_BLOCK_CHIME,SoundCategory.AMBIENT,.25f,1.8f);                // clink
+        if(h.t%67==0&&rng.nextInt(2)==0)p.playSound(at,Sound.ENTITY_GENERIC_DRINK,SoundCategory.AMBIENT,.15f,1.3f);
+        if(h.t%97==0)p.playSound(bar,Sound.BLOCK_FIRE_EXTINGUISH,SoundCategory.AMBIENT,.12f,1.9f);                                     // milk steamer
+        if(h.t%113==0)p.playSound(bar,Sound.BLOCK_BREWING_STAND_BREW,SoundCategory.AMBIENT,.35f,1.1f);                                 // espresso
+        if(h.t%151==0)p.playSound(at,Sound.ITEM_BOOK_PAGE_TURN,SoundCategory.AMBIENT,.3f,1f);
+    }
+    if(h.t%6==0)h.w.spawnParticle(Particle.SMALL_FLAME,fire.clone().add(0,.3,0),1,.2,.1,.2,.003);
+    if(h.t%40==0&&!guests.isEmpty()){
+        LivingEntity g=guests.get(rng.nextInt(guests.size()));
+        if(g.isValid()){
+            String[] lines={"§fthis latte is so good ☕","§fhaha no way!","§fcheers! 🍪","§flove this song ♫","§fone more cocoa?","§fsooo cozy","§fdid you find the music boxes?","§fwanna race later?"};
+            String line=lines[rng.nextInt(lines.length)];
+            TextDisplay bub=h.w.spawn(g.getLocation().add(0,1.5,0),TextDisplay.class,e2->{e2.setPersistent(false);e2.setBillboard(Display.Billboard.CENTER);e2.setText(line);e2.setBackgroundColor(Color.fromARGB(200,255,250,240));e2.setBrightness(new Display.Brightness(15,15));e2.setSeeThrough(false);});
+            bub.setText("§8"+line.substring(2));
+            var tr=bub.getTransformation();tr.getScale().set(.5f);bub.setTransformation(tr);
+            Bukkit.getScheduler().runTaskLater(h,bub::remove,60);
+            g.getWorld().spawnParticle(Particle.HEART,g.getLocation().add(0,1.1,0),1,.1,.1,.1,0);
+        }
+    }
  }
  static int wrap(int n){while(n>24)n-=12;while(n<0)n+=12;return n;}
 }

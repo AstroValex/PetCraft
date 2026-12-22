@@ -48,15 +48,15 @@ final class Village implements Listener {
     for(int d:new int[]{-1,1}){
         for(int j=0;j<=29;j++){
             int x=84+d*(15-j/2);
-            box(x-1,j,-14,x+1,j,-12,DARK_PRISMARINE);
-            b(x,j,-11,j%4==0?SEA_LANTERN:OXIDIZED_COPPER);
+            box(x-1,j,-14,x+1,j,-12,STRIPPED_DARK_OAK_WOOD);
+            b(x,j,-11,j%4==0?OCHRE_FROGLIGHT:DARK_OAK_LOG);
         }
         box(84+15*d-2,0,-16,84+15*d+2,2,-11,DEEPSLATE_BRICKS);
         int x=84+6*d;
         box(x,-1,-6,x,2,-1,STRIPPED_SPRUCE_LOG);
         for(int z=-6;z<=-1;z++)b(x,3,z,z%4==0?OCHRE_FROGLIGHT:SPRUCE_FENCE);
     }
-    box(82,27,-14,86,31,-12,OXIDIZED_COPPER);
+    box(82,27,-14,86,31,-12,STRIPPED_SPRUCE_WOOD);
     box(83,28,-12,85,30,-10,OCHRE_FROGLIGHT);
     box(79,0,-6,89,1,-3,WARPED_PLANKS);
     box(80,0,-2,88,0,-2,SPRUCE_PLANKS);
@@ -75,33 +75,34 @@ final class Village implements Listener {
  }
  void beam(double a,double radius,float x,float y,float z,boolean radial,Material m){
     BlockDisplay d=h.w.spawn(h.at(84,29,-10),BlockDisplay.class);
-    d.setBlock(m.createBlockData());d.setPersistent(false);d.setInterpolationDuration(3);d.setViewRange(1.6f);
+    d.setBlock(m.createBlockData());d.setPersistent(false);d.setInterpolationDuration(3);d.setViewRange(4f);
+    d.setDisplayWidth(60);d.setDisplayHeight(60);   // cull box covers the whole wheel, so beams never pop out of view
     d.setBrightness(new Display.Brightness(14,15));h.props.add(d);
     beams.add(new Beam(d,a,radius,x,y,z,radial));
  }
  void makeWheel(){
-    for(int i=0;i<48;i++)beam(angle(0,0)+2*Math.PI*(i+.5)/48,25.85,3.47f,.69f,.7f,false,i%4==0?SEA_LANTERN:i%2==0?CYAN_CONCRETE:WARPED_PLANKS);
+    for(int i=0;i<48;i++)beam(angle(0,0)+2*Math.PI*(i+.5)/48,25.85,3.47f,.69f,.7f,false,i%4==0?OCHRE_FROGLIGHT:i%2==0?STRIPPED_OAK_WOOD:SPRUCE_PLANKS);
     for(int i=0;i<8;i++){
-        beam(angle(0,i),12.95,25.9f,.34f,.38f,true,i%2==0?OCHRE_FROGLIGHT:CHERRY_PLANKS);
+        beam(angle(0,i),12.95,25.9f,.34f,.38f,true,i%2==0?STRIPPED_SPRUCE_WOOD:DARK_OAK_PLANKS);
         var rig=h.new Rig();Location l=cabin(i);
-        Material paint=new Material[]{RED_CONCRETE,LIGHT_BLUE_CONCRETE,YELLOW_CONCRETE,PINK_CONCRETE}[i%4];
-        rig.add(l,OXIDIZED_COPPER,0,-.16,-1.55,.49,.48,1.55);
+        Material paint=new Material[]{CHERRY_PLANKS,BIRCH_PLANKS,OAK_PLANKS,SPRUCE_PLANKS}[i%4];
+        rig.add(l,DARK_OAK_PLANKS,0,-.16,-1.55,.49,.48,1.55);
         rig.add(l,paint,0,-.68,0,3.3,.6,2.6);
         for(int s:new int[]{-1,1})rig.add(l,paint,s*1.46,-.1,0,.3,.96,2.6);
         rig.add(l,CHERRY_PLANKS,0,.04,-.97,3,.83,.23);
         for(int s:new int[]{-1,1}){
-            rig.add(l,DARK_PRISMARINE,s*1.45,.72,-.98,.15,1.39,.15);
+            rig.add(l,STRIPPED_DARK_OAK_WOOD,s*1.45,.72,-.98,.15,1.39,.15);
             rig.add(l,RED_WOOL,s*.64,.15,-.12,1.23,.08,1.12);
         }
         rig.add(l,paint,0,2.08,0,3.55,.18,2.82);
-        rig.add(l,WHITE_WOOL,0,2.26,0,2.85,.17,2.25);
+        rig.add(l,DARK_OAK_PLANKS,0,2.26,0,2.85,.17,2.25);
         rig.add(l,OCHRE_FROGLIGHT,0,2.43,0,1.25,.14,1.25);
         rig.add(l,OCHRE_FROGLIGHT,0,-.52,1.31,.72,.34,.08);
         rig.add(l,SPRUCE_PLANKS,0,-.16,-.12,2.56,.31,1.15);
         taps[i]=h.w.spawn(l.clone().add(0,-.56,.58),Interaction.class,e->{
             e.setInteractionWidth(3.25f);e.setInteractionHeight(1.7f);e.setPersistent(false);e.setResponsive(true);
         });h.props.add(taps[i]);
-        for(Display d:rig.parts){d.setTeleportDuration(2);d.setViewRange(1.5f);h.props.add(d);}cabins.add(rig);
+        for(Display d:rig.parts){d.setTeleportDuration(2);d.setViewRange(3f);d.setDisplayWidth(5);d.setDisplayHeight(5);d.setBrightness(new Display.Brightness(13,15));h.props.add(d);}cabins.add(rig);
     }
     spin();
  }
