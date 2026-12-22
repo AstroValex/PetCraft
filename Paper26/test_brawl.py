@@ -53,7 +53,7 @@ class ArenaCheck {
      assert BrawlArena.bushAt(b[1],b[3]-1,b[2])>=0;
      per[b[0]]++;
    }
-   assert BrawlArena.PADS.size()==6&&BrawlArena.ISLETS.size()==6;
+   assert BrawlArena.PADS.isEmpty()&&BrawlArena.ISLETS.size()==6;   // no star pads any more, islets are decoration
    for(int i=0;i<6;i++)assert per[i]>=12:"garden "+i+" has "+per[i]+" bushes";
    assert seen.size()>2500:"walkable "+seen.size();
    for(String s:BrawlArena.PAL)assert s.startsWith("minecraft:")&&(!s.contains("leaves")||s.contains("persistent=true")):s;

@@ -13,10 +13,10 @@ import static org.bukkit.Material.*;
 
 /** Starfall Showdown: a Hunger Games-style round on Starfall Isle.
  *  Quest (3½ minutes, nobody can be hurt): Twinkle, a giant wizard frog on the Starwell in the middle, asks
- *  each player for a different lost item. Follow the arrow, left-click bushes to
+ *  each player for a different lost item. Look above Twinkle, left-click bushes to
  *  search them (2 second cooldown per search), and bring the item back. Twinkle hands you a totally random
  *  prize: a weapon, armor of any tier, healing or poison potions, a speed potion or a squeaky rubber duck.
- *  Twice Twinkle draws everyone a treasure map to a chest hidden at the same distance from everyone.
+ *  Twice a treasure firework goes off over a chest buried at the same distance from everyone.
  *  Then Twinkle floats away and the fight begins: plain weapons and armor, no magic and no knockback powers.
  *  Everyone has three balloon lives; losing one respawns you at your camp with everything you had.
  *  Last animal with balloons left wins. */
@@ -25,14 +25,14 @@ final class Brawl {
  static final int QUEST=20*210,FAREWELL=100,FIGHT=20*180,LIVES=3,MAXHP=20,SEARCH_CD=40,CLOUD=16,BAG=5;
  record Loot(String name,Material mat,int kind,int value,int cd){}   // kind 0 weapon,1 armor,2 heal,3 poison,4 speed,5 duck,6 slowness
  static final Loot[] LOOT={
-    new Loot("Wooden Sword",WOODEN_SWORD,0,4,12),new Loot("Stone Sword",STONE_SWORD,0,5,12),new Loot("Golden Sword",GOLDEN_SWORD,0,5,8),
-    new Loot("Iron Sword",IRON_SWORD,0,6,12),new Loot("Diamond Sword",DIAMOND_SWORD,0,7,12),new Loot("Netherite Sword",NETHERITE_SWORD,0,8,12),
-    new Loot("Stone Axe",STONE_AXE,0,7,22),new Loot("Iron Axe",IRON_AXE,0,8,22),new Loot("Diamond Axe",DIAMOND_AXE,0,9,24),
-    new Loot("Trident",TRIDENT,0,7,16),new Loot("Mace",MACE,0,9,28),new Loot("Wooden Shovel",WOODEN_SHOVEL,0,2,8),
+    new Loot("Wooden Sword",WOODEN_SWORD,0,2,12),new Loot("Stone Sword",STONE_SWORD,0,3,12),new Loot("Golden Sword",GOLDEN_SWORD,0,3,9),
+    new Loot("Iron Sword",IRON_SWORD,0,3,12),new Loot("Diamond Sword",DIAMOND_SWORD,0,4,12),new Loot("Netherite Sword",NETHERITE_SWORD,0,4,11),
+    new Loot("Stone Axe",STONE_AXE,0,4,22),new Loot("Iron Axe",IRON_AXE,0,4,20),new Loot("Diamond Axe",DIAMOND_AXE,0,5,22),
+    new Loot("Trident",TRIDENT,0,4,16),new Loot("Mace",MACE,0,5,26),new Loot("Wooden Shovel",WOODEN_SHOVEL,0,1,8),
     new Loot("Leather Armor",LEATHER_CHESTPLATE,1,1,0),new Loot("Golden Armor",GOLDEN_CHESTPLATE,1,2,0),new Loot("Chainmail Armor",CHAINMAIL_CHESTPLATE,1,3,0),
     new Loot("Iron Armor",IRON_CHESTPLATE,1,4,0),new Loot("Diamond Armor",DIAMOND_CHESTPLATE,1,5,0),new Loot("Netherite Armor",NETHERITE_CHESTPLATE,1,6,0),
     new Loot("Healing Potion",POTION,2,8,0),new Loot("Strong Healing Potion",POTION,2,16,0),new Loot("Golden Apple",GOLDEN_APPLE,2,10,0),new Loot("Cookie",COOKIE,2,3,0),
-    new Loot("Poison Splash",SPLASH_POTION,3,7,0),new Loot("Speed Potion",POTION,4,200,0),new Loot("Slowness Splash",SPLASH_POTION,6,120,0),
+    new Loot("Poison Splash",SPLASH_POTION,3,4,0),new Loot("Speed Potion",POTION,4,200,0),new Loot("Slowness Splash",SPLASH_POTION,6,120,0),
     new Loot("Rubber Duck",YELLOW_DYE,5,0,0)};
  static final int[] RARE={4,5,8,10,16,17,19,20};
  static final double[] GUARD={0,.12,.18,.22,.28,.36,.44};
@@ -139,17 +139,21 @@ final class Brawl {
     speech=h.w.spawn(at(0,5.2,0),TextDisplay.class,e->{e.setPersistent(false);e.setBillboard(Display.Billboard.CENTER);e.setBrightness(new Display.Brightness(15,15));
         e.setBackgroundColor(Color.fromARGB(220,25,18,45));e.setShadowed(true);e.setAlignment(TextDisplay.TextAlignment.CENTER);});
     var st=speech.getTransformation();st.getScale().set(1.3f);speech.setTransformation(st);
-    speech.setText("§e§lTwinkle\n§fBring me what I ask for,\n§fand I'll give you a surprise! ✦");m.parts.add(speech);
+    speech.setText("§e§lTwinkle\n§fFind the item floating above me,\n§fbring it back for a surprise! ✦");m.parts.add(speech);
     for(Fighter f:order){
         quest(f);balloons(f);
         if(f.body instanceof Player p){
             p.setPlayerTime(6000,false);p.setHealth(Math.min(p.getMaxHealth(),MAXHP));items(p);
-            p.sendTitle("§d§lStarfall Showdown","§fTwinkle in the middle needs your help!",4,60,10);
-            p.sendMessage("§d✦ Starfall » §fHow to play:");
-            p.sendMessage("§e 1. §fFollow the §earrow§f at the top of your screen to the right bush.");
-            p.sendMessage("§e 2. §aLeft-click§f a bush to search it (one search every 2 seconds). §aRight-click§f uses your animal power.");
-            p.sendMessage("§e 3. §fBring the item to §eTwinkle§f in the middle for a random prize: weapons, armor, potions… or a rubber duck.");
-            p.sendMessage("§c ⚔ §fWhen time's up everyone fights. You have §c3 balloon lives§f; last animal with balloons wins!");
+            p.sendTitle("§d§lStarfall Showdown","§fWatch the steps on your screen!",4,50,10);
+            p.sendMessage("§8§m                                        ");
+            p.sendMessage("§d§l  ✦ STARFALL • HOW TO PLAY ✦");
+            p.sendMessage("§e  ① §fLook above §eTwinkle§f (the big frog in the middle): that's the item you need.");
+            p.sendMessage("§e  ② §aLeft-click bushes§f to search. The right side of your screen says §c§lHOT§f / §6warm§f / §ecool§f / §bcold§f.");
+            p.sendMessage("§e  ③ §fBring the item back to Twinkle for a §6random prize§f (weapon, armor, potion…).");
+            p.sendMessage("§e  ④ §fSee a §6firework§f? A treasure chest is buried right there!");
+            p.sendMessage("§c  ⑤ §fWhen time's up: §c§lFIGHT§f! Everyone has §c3 balloons§f. Last one with balloons wins.");
+            p.sendMessage("§7     Q drops an item • E lets you rearrange your hotbar");
+            p.sendMessage("§8§m                                        ");
         }
     }
  }
@@ -202,21 +206,42 @@ final class Brawl {
         case 6->"§7Right-click to throw • slows who it hits";
         default->"§eRight-click • quack!";
     };
-    ItemStack it=h.item(p,l.mat(),"§f"+l.name()+" §7• "+effect(l),null,line,"§7Press Q to drop it");
+    ItemStack it=h.item(p,l.mat(),"§f"+l.name()+" §7• "+effect(l),null,line,"§7Press Q to drop it • rearrange in your inventory (E)");
+    {var meta=it.getItemMeta();meta.getPersistentDataContainer().set(LOOT_KEY,org.bukkit.persistence.PersistentDataType.INTEGER,id);it.setItemMeta(meta);}
     if(it.getItemMeta() instanceof org.bukkit.inventory.meta.PotionMeta pm){
         pm.setColor(switch(l.kind()){case 2->Color.fromRGB(255,60,90);case 3->Color.fromRGB(60,160,40);case 4->Color.fromRGB(120,220,255);default->Color.GRAY;});
         it.setItemMeta(pm);
     }
     return it;
  }
+ static final NamespacedKey LOOT_KEY=new NamespacedKey("petcraft","loot");
+ static int lootId(ItemStack it){
+    if(it==null||!it.hasItemMeta())return -1;
+    Integer v=it.getItemMeta().getPersistentDataContainer().get(LOOT_KEY,org.bukkit.persistence.PersistentDataType.INTEGER);
+    return v==null?-1:v;
+ }
+ /** After you move things around in your inventory, the bag follows the new hotbar order. */
+ void resync(Player p){
+    Fighter f=fighters.get(p);if(f==null)return;
+    var inv=p.getInventory();List<Integer> bag=new ArrayList<>();
+    for(int s=2;s<2+BAG;s++){int id=lootId(inv.getItem(s));if(id>=0)bag.add(id);}
+    for(int s=0;s<inv.getSize();s++){if(s>=2&&s<2+BAG)continue;int id=lootId(inv.getItem(s));if(id>=0){if(bag.size()<BAG)bag.add(id);inv.setItem(s,null);}}
+    int cur=lootId(p.getItemOnCursor());if(cur>=0){if(bag.size()<BAG)bag.add(cur);p.setItemOnCursor(null);}
+    f.bag.clear();f.bag.addAll(bag);items(p);
+ }
+ /** Anyone can grab a dropped prize. */
+ boolean pickup(Player p,Item it){
+    Fighter f=fighters.get(p);int id=lootId(it.getItemStack());
+    if(f==null||id<0||f.out)return false;
+    if(f.bag.size()>=BAG){if(h.t%20==0)h.toast(p,"§7Your bag is full • press Q to drop something");return true;}
+    f.bag.add(id);it.remove();items(p);
+    p.playSound(p.getLocation(),Sound.ENTITY_ITEM_PICKUP,1,1.2f);h.toast(p,"§aPicked up "+LOOT[id].name()+" §7("+effect(LOOT[id])+"§7)");
+    return true;
+ }
  void items(Player p){
     Fighter f=fighters.get(p);if(f==null)return;
     var inv=p.getInventory();
-    if(treasure!=null&&!fighting()&&mapView!=null){
-        ItemStack map=new ItemStack(FILLED_MAP);var mm=(org.bukkit.inventory.meta.MapMeta)map.getItemMeta();
-        mm.setMapView(mapView);mm.setDisplayName("§6🗺 Treasure Map");mm.setLore(List.of("§fThe red X marks a chest buried in the ground","§7Stand on it to dig it up"));map.setItemMeta(mm);
-        inv.setItem(1,map);
-    }else inv.setItem(1,null);
+    inv.setItem(1,null);
     for(int s=0;s<BAG;s++)inv.setItem(2+s,s<f.bag.size()?lootItem(p,f.bag.get(s)):null);
     inv.setItem(7,f.armor==0?h.item(p,GRAY_DYE,"§7No armor",null,"§fTwinkle might give you some"):h.item(p,LOOT[11+f.armor].mat(),"§b🛡 "+ARMOR_NAMES[f.armor]+" Armor",null,"§fBlocks "+(int)(GUARD[f.armor]*100)+"% of every hit"));
  }
@@ -234,7 +259,8 @@ final class Brawl {
  void balloonTick(Fighter f){
     Location l=f.body.getLocation();
     for(int i=0;i<LIVES;i++){ItemDisplay d=f.balloons[i];if(d==null)continue;
-        double a=i*2.1+h.t*.03;d.teleport(l.clone().add(Math.cos(a)*.4,(f.body instanceof Player?2.0:1.6)+.1*Math.sin(h.t*.1+i),Math.sin(a)*.4));}
+        double a=i*2.1+h.t*.03,back=Math.toRadians(l.getYaw());
+        d.teleport(l.clone().add(Math.sin(back)*.5+Math.cos(a)*.45,(f.body instanceof Player?2.7:2.3)+.12*Math.sin(h.t*.1+i),-Math.cos(back)*.5+Math.sin(a)*.45));}
  }
  void hurt(Fighter t,Fighter from,double dmg,String how){
     if(t.out||!fighting()||h.t<t.invuln)return;
@@ -274,9 +300,17 @@ final class Brawl {
  /** Back at your camp, or somewhere on what's left of the island once it has crumbled. */
  Location respawn(Fighter t){
     if(radius>=40)return camp(t.home,4.5);
-    double a=rng.nextDouble()*Math.PI*2,r=Math.max(2,radius-4)*rng.nextDouble();
-    int x=(int)Math.round(Math.cos(a)*r),z=(int)Math.round(Math.sin(a)*r);
-    return at(x,BrawlArena.ground(x,z),z);
+    // pick a real, still-standing solid column well inside the remaining island (never water or a gap)
+    List<int[]> safe=new ArrayList<>();
+    for(int[] c:COLUMNS){
+        if(c[2]>=Math.max(3,radius-3)*10)continue;
+        var top=h.w.getBlockAt(m.cx+c[0],100+c[3],c[1]);
+        if(!top.getType().isSolid()||!top.getRelative(0,1,0).isPassable()||!top.getRelative(0,2,0).isPassable())continue;
+        safe.add(c);
+    }
+    if(safe.isEmpty())return at(0,BrawlArena.ground(0,0)+1,0);
+    int[] c=safe.get(rng.nextInt(safe.size()));
+    return at(c[0],c[3]+1,c[1]);
  }
 
  // -------------------------------------------------------------- input
@@ -327,10 +361,10 @@ final class Brawl {
  /** Q drops the item in your paw (you can toss junk like the rubber duck). */
  void drop(Player p,int slot){
     Fighter f=fighters.get(p);if(f==null||slot<2||slot-2>=f.bag.size())return;
-    Loot l=LOOT[f.bag.get(slot-2)];
-    Item it=h.w.dropItem(p.getEyeLocation(),new ItemStack(l.mat()));it.setPickupDelay(Integer.MAX_VALUE);it.setVelocity(p.getLocation().getDirection().multiply(.3));
-    Bukkit.getScheduler().runTaskLater(h,it::remove,30);
-    f.bag.remove(slot-2);items(p);h.toast(p,"§7Dropped "+l.name());
+    int id=f.bag.get(slot-2);Loot l=LOOT[id];
+    Item it=h.w.dropItem(p.getEyeLocation(),lootItem(p,id));it.setPickupDelay(30);it.setVelocity(p.getLocation().getDirection().multiply(.35));
+    it.setCustomName("§f"+l.name()+" §7• "+effect(l));it.setCustomNameVisible(true);it.setUnlimitedLifetime(true);m.parts.add(it);
+    f.bag.remove(slot-2);items(p);h.toast(p,"§7Dropped "+l.name()+" • anyone can pick it up");
  }
  void consume(Fighter f,int slot){f.bag.remove(slot-2);if(f.body instanceof Player p)items(p);}
  void throwSplash(Fighter f,Location start,Vector dir,Loot l){
@@ -373,7 +407,7 @@ final class Brawl {
     h.w.spawnParticle(Particle.BLOCK,l,20,.8,.5,.8,0,bd);
     h.w.playSound(l,Sound.BLOCK_AZALEA_LEAVES_HIT,1,.9f+rng.nextFloat()*.3f);
     if(k==f.bush)found(f);
-    else if(f.body instanceof Player p)h.toast(p,"§7"+JUNK[rng.nextInt(JUNK.length)]+" • follow the arrow");
+    else if(f.body instanceof Player p)h.toast(p,"§7"+JUNK[rng.nextInt(JUNK.length)]+" • watch hot / cold");
  }
  Location bushLoc(int k){int[] b=BrawlArena.BUSHES.get(k);return at(b[1],b[3]-1,b[2]);}
  void found(Fighter f){
@@ -422,10 +456,10 @@ final class Brawl {
     return l.kind()==5?"A Rubber Duck! Good luck with that 🦆":l.name()+"!";
  }
 
- // -------------------------------------------------------------- treasure maps
- /** A chest hidden at a spot about the same distance from every animal. */
+ // -------------------------------------------------------------- treasure fireworks
+ /** A chest is buried at a spot about the same distance from every animal, and a firework shoots up from it. */
  void drawMap(){
-    if(treasure!=null)treasure.remove();
+    if(treasure!=null)treasure.remove();unbury();
     List<Location> where=order.stream().filter(f->!f.out).map(f->f.body.getLocation()).toList();
     double best=1e9;int bx=0,bz=0;
     for(int tries=0;tries<400;tries++){
@@ -442,31 +476,24 @@ final class Brawl {
     buried=treasureLoc.clone().subtract(0,1,0).getBlock();buriedWas=buried.getBlockData();
     buried.setBlockData(Bukkit.createBlockData("minecraft:chest[facing=north]"),false);
     treasure=h.w.spawn(treasureLoc.clone().add(0,-.4,0),ItemDisplay.class,e->{e.setPersistent(false);e.setItemStack(new ItemStack(AIR));});
-    m.parts.add(treasure);
-    mapView=Bukkit.createMap(h.w);mapView.getRenderers().clear();mapView.setTrackingPosition(false);mapView.setUnlimitedTracking(false);
-    final int cx=bx,cz=bz;
-    mapView.addRenderer(new org.bukkit.map.MapRenderer(){
-        boolean drawn;
-        public void render(org.bukkit.map.MapView v,org.bukkit.map.MapCanvas c,Player who){
-            if(drawn)return;drawn=true;
-            while(c.getCursors().size()>0)c.getCursors().removeCursor(c.getCursors().getCursor(0));
-            for(int px=0;px<128;px++)for(int pz=0;pz<128;pz++){
-                int x=(int)Math.round((px-64)*.8),z=(int)Math.round((pz-64)*.8);
-                c.setPixelColor(px,pz,islandColor(x,z));
-            }
-            int mx=(int)Math.round(cx/.8)+64,mz=(int)Math.round(cz/.8)+64;
-            for(int d=-3;d<=3;d++){
-                for(int w=0;w<2;w++){set(c,mx+d+w,mz+d);set(c,mx+d+w,mz-d);}
-            }
-        }
-        void set(org.bukkit.map.MapCanvas c,int x,int z){if(x>=0&&z>=0&&x<128&&z<128)c.setPixelColor(x,z,new java.awt.Color(200,30,30));}
-    });
+    m.parts.add(treasure);fireAt=h.t;
+    firework();
     for(Fighter f:order)if(f.body instanceof Player p&&!f.out){
-        p.sendTitle("§6🗺 Treasure map!","§fLook at your map (slot 2) • the red X is a buried chest",4,70,10);
-        p.playSound(p.getLocation(),Sound.ITEM_BOOK_PAGE_TURN,1,1);items(p);
+        p.sendTitle("§6🎆 The hidden treasure firework went off!","§fRun to where it shot up • a chest is buried there",4,70,10);
+        p.playSound(p.getLocation(),Sound.ENTITY_FIREWORK_ROCKET_LAUNCH,1,1);
     }
  }
- org.bukkit.block.Block buried;BlockData buriedWas;org.bukkit.map.MapView mapView;
+ int fireAt;
+ void firework(){
+    if(treasureLoc==null)return;
+    Firework fw=h.w.spawn(treasureLoc.clone().add(0,.5,0),Firework.class,e->{
+        var meta=e.getFireworkMeta();meta.setPower(2);
+        meta.addEffect(FireworkEffect.builder().with(FireworkEffect.Type.BALL_LARGE).withColor(Color.ORANGE,Color.YELLOW).withFade(Color.RED).withTrail().withFlicker().build());
+        e.setFireworkMeta(meta);e.setPersistent(false);});
+    fw.setShotAtAngle(false);
+    h.w.spawnParticle(Particle.FIREWORK,treasureLoc.clone().add(0,.5,0),20,.2,.2,.2,.05);
+ }
+ org.bukkit.block.Block buried;BlockData buriedWas;
  static java.awt.Color islandColor(int x,int z){
     if(Math.abs(x)>BrawlArena.R||Math.abs(z)>BrawlArena.R)return new java.awt.Color(150,200,240);
     String top="minecraft:air";
@@ -485,6 +512,7 @@ final class Brawl {
  void unbury(){if(buried!=null&&buriedWas!=null){buried.setBlockData(buriedWas,false);buried=null;}}
  void treasureTick(){
     if(treasure==null)return;
+    if(h.t-fireAt>=160){fireAt=h.t;firework();for(Player p:m.team)h.toast(p,"§6🎆 Another treasure firework! The chest is still buried there");}
     if(h.t%20==0)for(Player p:m.team)if(p.getLocation().distanceSquared(treasureLoc)<16)p.spawnParticle(Particle.WAX_ON,treasureLoc.clone().add(0,.2,0),2,.2,.05,.2,0);
     for(Fighter f:order){
         if(f.out||f.body.getLocation().distanceSquared(treasureLoc)>2.2)continue;
@@ -621,12 +649,11 @@ final class Brawl {
         int left=Math.max(0,(m.begin+QUEST-h.t+19)/20);
         title="§d§l✦ STARFALL ✦";
         lines.add("§7Quest time §f"+String.format("%d:%02d",left/60,left%60));
-        boolean map=false;
         Location target=f.carrying?center():bushLoc(f.bush);
         String goal=f.carrying?"§aBring it to Twinkle":"§fFind: §d"+WANTS[f.want];
         lines.add(goal);
-        lines.add("  "+warmth(p,target)+(!map&&!f.carrying&&BrawlArena.sky(f.bush)?" §7(up on a floating islet • jump on a star pad!)":""));
-        if(treasure!=null)lines.add("§6🗺 Treasure buried! Check your map");
+        lines.add("  "+warmth(p,target));
+        if(treasure!=null)lines.add("§6🎆 Treasure! Run to the firework");
         lines.add("§e✦ "+f.items+" prizes  §b🛡 "+ARMOR_NAMES[f.armor]);
         h.toast(p,"§fLeft-click: search ("+(h.t<f.searchAt?"§7sniffing…":"§aready")+"§f)   Right-click: power   "+warmth(p,target));
     }else if(phase==1){title="§e§l👋 GET READY";lines.add("§fTwinkle is leaving…");h.toast(p,hearts(f));}
@@ -663,9 +690,9 @@ final class Brawl {
     if(finishAt>0){if(h.t>=finishAt)m.finish(true);return;}
     int age=h.t-m.begin;
     if(phase==0){
-        if(age==70)for(Player p:m.team)p.sendTitle("§a① Follow the arrow","§fat the top of your screen",3,45,8);
-        if(age==130)for(Player p:m.team)p.sendTitle("§a② Left-click bushes","§fto search • right-click is your power",3,45,8);
-        if(age==190)for(Player p:m.team)p.sendTitle("§a③ Bring it to Twinkle","§fin the middle for a surprise prize",3,45,8);
+        String[][] steps={{"§e① Look above Twinkle","§fthat floating item is what you need to find"},{"§a② Left-click bushes","§fwatch §c§lHOT§f / §bcold§f on the right side"},
+            {"§6③ Bring it to Twinkle","§ffor a random prize: weapon, armor or potion"},{"§6④ Fireworks = treasure","§fa chest is buried where it shoots up"},{"§c⑤ Then FIGHT!","§fyou have 3 balloons • last one standing wins"}};
+        for(int k=0;k<steps.length;k++)if(age==60+k*70)for(Player p:m.team){p.sendTitle(steps[k][0],steps[k][1],3,55,8);p.playSound(p.getLocation(),Sound.BLOCK_NOTE_BLOCK_PLING,.8f,1.2f+k*.1f);}
         for(int c:maps)if(h.t==c)drawMap();
         if(keeper!=null&&keeper.isValid()&&h.t%5==0){
             Player near=null;double best=400;
@@ -682,7 +709,7 @@ final class Brawl {
     for(Fighter f:new ArrayList<>(order)){
         if(f.out){if(f.body instanceof Player p&&h.t%20==0)h.toast(p,"§7Out of balloons • watching");continue;}
         Location l=f.body.getLocation();
-        if(l.getY()<92){f.hp=0;pop(f);continue;}   // falling off always pops a balloon
+        if(l.getY()<92&&h.t>=f.invuln-40){f.hp=0;pop(f);continue;}   // falling off always pops a balloon
         if(f.poison>h.t&&h.t%20==0){Fighter by=f.poisonFrom>=0&&f.poisonFrom<order.size()?order.get(f.poisonFrom):null;
             h.w.spawnParticle(Particle.ENTITY_EFFECT,l.clone().add(0,.8,0),6,.3,.4,.3,1,Color.fromRGB(60,160,40));hurt(f,by,1,"poison");if(f.out)continue;}
         if(h.t<f.invuln&&h.t%4==0)h.w.spawnParticle(Particle.END_ROD,l.clone().add(0,.9,0),2,.4,.5,.4,.01);

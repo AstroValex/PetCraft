@@ -526,7 +526,7 @@ public class Hop extends JavaPlugin implements Listener {
  }
  long flipUntil;
  boolean flipped(){return flipUntil>System.currentTimeMillis();}
- static final String PACK="a204f1c82bc7de41e62d2e2d9ef8acfe53dd9413";
+ static final String PACK="6991b710b0d0d014877024fb7fdee9c3220ee1d6";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
  final Set<UUID> dressed=new HashSet<>();
  // Custom models are invisible to clients until the pack resolves successfully.
@@ -824,7 +824,6 @@ public class Hop extends JavaPlugin implements Listener {
     }
     bag.setItem(2,item(p,COMPASS,"§bTravel • tree, home & arcade",null));
     bag.setItem(1,item(p,FISHING_ROD,"§bFishing • cast into water","fishing_rod"));
-    bag.setItem(3,item(p,BUNDLE,"§dBackpack • My Outfit","bundle"));
     bag.setItem(8,chart.item());
     life.shortcut(p);
 
@@ -1062,7 +1061,7 @@ public class Hop extends JavaPlugin implements Listener {
     else {
         // Snap big pieces inward so they can sit flush in corners and against walls.
         double xr=Nest.reach(i,r.rotation,true),zr=Nest.reach(i,r.rotation,false);
-        int lim=(int)Math.floor(7.5-xr+1e-6),lo=(int)Math.ceil(24.5+zr-1e-6),hi=(int)Math.floor((lvl==1?33.5:39.5)-zr+1e-6);
+        int lim=(int)Math.floor((lvl==1?(Nest.small(i)||Nest.rug(i)?6.5:5.5):7.5)-xr+1e-6),lo=(int)Math.ceil(24.5+zr-1e-6),hi=(int)Math.floor((lvl==1?33.5:39.5)-zr+1e-6);
         int cu=Math.max(-lim,Math.min(lim,u)),cv=Math.max(lo,Math.min(hi,v));
         if((cu!=u||cv!=v)&&Math.abs(cu-u)<=2&&Math.abs(cv-v)<=2){u=cu;v=cv;id=v*20+u+8+off;b=w.getBlockAt(Wilds.rx(r.side,u,v),fy,Wilds.rz(r.side,u,v));}
     }
@@ -1753,7 +1752,6 @@ public class Hop extends JavaPlugin implements Listener {
 
     if(slot==2){wheel.open(p);return;}
     if(slot==8&&!r.flat){toast(p,"Hold the map to read it • compass to travel");return;}
-    if(slot==3){studio(p,true);return;}
     Location l=p.getLocation();int x=l.getBlockX(),z=l.getBlockZ();
     if(r.flat){toast(p,"Use the brush to decorate • door to exit");return;}
     if(r.home==null&&r.match==null){
@@ -1924,7 +1922,15 @@ public class Hop extends JavaPlugin implements Listener {
  }
  @EventHandler public void click(InventoryClickEvent e){
     if(!(e.getWhoClicked() instanceof Player p))return;
-    Run r=users.get(p);if(r==null)return;e.setCancelled(true);
+    Run r=users.get(p);if(r==null)return;
+    // Starfall: prizes can be rearranged on the hotbar (slots 3-7), nothing else moves
+    if(r.match!=null&&r.match.type==3&&r.match.brawl!=null&&r.panel==null&&e.getClickedInventory()==p.getInventory()){
+        int slot=e.getSlot(),key=e.getHotbarButton();
+        boolean bag=slot>=2&&slot<=6||slot>=9&&slot<=35,keyOk=key<0||key>=2&&key<=6;
+        boolean safe=e.getClick()!=org.bukkit.event.inventory.ClickType.DROP&&e.getClick()!=org.bukkit.event.inventory.ClickType.CONTROL_DROP&&e.getClick()!=org.bukkit.event.inventory.ClickType.SWAP_OFFHAND;
+        if(bag&&keyOk&&safe){Bukkit.getScheduler().runTask(this,()->r.match.brawl.resync(p));return;}
+    }
+    e.setCancelled(true);
     Inventory inv=e.getView().getTopInventory();
     if(!inv.equals(r.panel)||e.getRawSlot()<0||e.getRawSlot()>=inv.getSize())return;
     var action=r.buttons.get(e.getRawSlot());if(action==null)return;
@@ -1944,6 +1950,15 @@ public class Hop extends JavaPlugin implements Listener {
  @EventHandler public void place(org.bukkit.event.block.BlockPlaceEvent e){if(e.getBlock().getWorld()==w&&!building.contains(e.getPlayer().getUniqueId()))e.setCancelled(true);}
  @EventHandler public void dig(org.bukkit.event.block.BlockBreakEvent e){if(e.getBlock().getWorld()==w&&!building.contains(e.getPlayer().getUniqueId()))e.setCancelled(true);}
  @EventHandler public void drag(InventoryDragEvent e){if(users.containsKey(e.getWhoClicked()))e.setCancelled(true);}
+ @EventHandler public void closed(org.bukkit.event.inventory.InventoryCloseEvent e){
+    if(!(e.getPlayer() instanceof Player p))return;Run r=users.get(p);
+    if(r!=null&&r.match!=null&&r.match.type==3&&r.match.brawl!=null)Bukkit.getScheduler().runTask(this,()->r.match.brawl.resync(p));
+ }
+ @EventHandler public void pickup(EntityPickupItemEvent e){
+    if(!(e.getEntity() instanceof Player p)||!users.containsKey(p))return;
+    e.setCancelled(true);Run r=users.get(p);
+    if(r.match!=null&&r.match.type==3&&r.match.brawl!=null)r.match.brawl.pickup(p,e.getItem());
+ }
  @EventHandler public void drop(PlayerDropItemEvent e){
     if(!users.containsKey(e.getPlayer()))return;e.setCancelled(true);
     Run r=users.get(e.getPlayer());
@@ -2014,7 +2029,6 @@ public class Hop extends JavaPlugin implements Listener {
     w.spawnParticle(Particle.CRIT,target.getLocation().add(0,.5,0),6,.2,.2,.2,.05);
  }
  @EventHandler public void hunger(FoodLevelChangeEvent e){if(users.containsKey(e.getEntity()))e.setCancelled(true);}
- @EventHandler public void pickup(EntityPickupItemEvent e){if(users.containsKey(e.getEntity()))e.setCancelled(true);}
  void toggleView(Player p){
     Run r=users.get(p);boolean hide=stat(p,"showAnimal")!=0;
     put(p,"showAnimal",hide?0:1);r.clipped=hide;visibility(p,p);
@@ -2178,6 +2192,7 @@ public class Hop extends JavaPlugin implements Listener {
         }
         boolean clip=!r.mirror&&stat(p,"showAnimal")==0;
         if(clip!=r.clipped){r.clipped=clip;visibility(p,p);}
+        if(t%10==0){int acorns=stat(p,"acorns");if(p.getLevel()!=acorns)p.setLevel(acorns);if(p.getExp()!=0)p.setExp(0);}   // Acorns show as the green number above the hotbar
         if(r.flat){nest.seatedTick(p,r);if(t%3==0)nest.roomMotion(r);if(t%5==0){nest.drapeMotion(p,r);nest.atticTitle(p);}}
         Location pose=body(p);
         r.walking=r.last!=null&&l.distanceSquared(r.last)>.0025;trail(p,r,l);r.last=l;

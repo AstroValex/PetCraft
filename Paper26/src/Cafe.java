@@ -46,7 +46,7 @@ final class Cafe {
  final Map<Player,Cup> cups=new HashMap<>();
  final Map<Player,Integer> brewing=new HashMap<>();final Map<Player,Integer> order=new HashMap<>();
  final Map<Player,BossBar> bars=new HashMap<>();
- final Map<Player,Integer> sitSince=new HashMap<>();
+ final Map<Player,Integer> sitSince=new HashMap<>(),sipAt=new HashMap<>();
  LivingEntity barista;Cat cat;TextDisplay board;final List<LivingEntity> guests=new ArrayList<>();
  final Random rng=new Random();
 
@@ -265,7 +265,7 @@ final class Cafe {
     Cup old=cups.remove(p);if(old!=null)old.mug().remove();
     ItemDisplay mug=h.w.spawn(p.getLocation().add(0,1,0),ItemDisplay.class,e->{e.setPersistent(false);});
     mug.setItemStack(h.dressed.contains(p.getUniqueId())?mugItem(n):new ItemStack(DRINK_ICONS[n]));mug.setTeleportDuration(2);
-    var tr=mug.getTransformation();tr.getScale().set(.42f);mug.setTransformation(tr);
+    var tr=mug.getTransformation();tr.getScale().set(.3f);mug.setTransformation(tr);mug.setTeleportDuration(1);
     cups.put(p,new Cup(mug,n,h.t+20*90));
     barista.swingOffHand();
     p.sendTitle("","§6Here's your "+DRINKS[n]+" ☕ §7(left-click to sip)",3,45,8);
@@ -286,6 +286,7 @@ final class Cafe {
  /** Left-click with a drink: sip, and clink with anyone nearby who also has one. */
  void sip(Player p){
     Cup c=cups.get(p);if(c==null)return;
+    if(h.t-sipAt.getOrDefault(p,-99)<16)return;sipAt.put(p,h.t);
     Location l=c.mug().getLocation();
     p.playSound(l,Sound.ENTITY_GENERIC_DRINK,.5f,1.3f);p.spawnParticle(Particle.CLOUD,l.clone().add(0,.2,0),3,.05,.05,.05,.01);
     for(var e:cups.entrySet()){
@@ -315,8 +316,11 @@ final class Cafe {
     for(var e:new ArrayList<>(cups.entrySet())){
         Player p=e.getKey();Cup c=e.getValue();
         if(!p.isOnline()||h.t>c.until()||p.getWorld()!=h.w||h.users.get(p)==null||h.users.get(p).match!=null){c.mug().remove();cups.remove(p);continue;}
+        // held in front of the animal's paws; a sip lifts it to the snout and tips it up
         Location l=p.getLocation();double yaw=Math.toRadians(l.getYaw());
-        Location at=l.clone().add(-Math.cos(yaw)*.55-Math.sin(yaw)*.25,.85,-Math.sin(yaw)*.55+Math.cos(yaw)*.25);at.setYaw(l.getYaw());
+        int s=h.t-sipAt.getOrDefault(p,-99);boolean sipping=s<16;double lift=sipping?Math.sin(Math.PI*s/16):0;
+        double fwd=.34-.08*lift,up=.42+.22*lift;
+        Location at=l.clone().add(-Math.sin(yaw)*fwd,up,Math.cos(yaw)*fwd);at.setYaw(l.getYaw()+180);at.setPitch((float)(-50*lift));
         c.mug().teleport(at);
         if(h.t%10==0)h.w.spawnParticle(Particle.WHITE_SMOKE,at.clone().add(0,.3,0),1,.02,.05,.02,.005);
     }
