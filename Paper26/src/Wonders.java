@@ -289,9 +289,25 @@ final class Wonders {
     if(!near.isEmpty())h.restoreColumns(ch,(x,z)->near.stream().anyMatch(w->Math.hypot(w.x-x,w.z-z)<7.2),60,140);
     tags.set(key,org.bukkit.persistence.PersistentDataType.BYTE,(byte)1);
  }
+ /** Tidy old trees: moss carpets left floating beside trunks on slopes are removed,
+  *  and the three-block gap under each mushroom cap is filled back in with stem. */
+ void polishTrees(Chunk ch){
+    var tags=ch.getPersistentDataContainer();var key=new NamespacedKey(h,"tidy_trees_v1");
+    if(tags.has(key,org.bukkit.persistence.PersistentDataType.BYTE))return;
+    for(int u=0;u<16;u++)for(int v=0;v<16;v++)for(int y=140;y>=90;y--){
+        Block b=ch.getBlock(u,y,v);Material m=b.getType();
+        if(m==MOSS_CARPET){Material below=ch.getBlock(u,y-1,v).getType();if(below.isAir()||!below.isSolid())b.setType(AIR,false);}
+        else if(m==MUSHROOM_STEM&&ch.getBlock(u,y-1,v).getType().isAir()){
+            for(int k=2;k<=5;k++){Material d=ch.getBlock(u,y-k,v).getType();
+                if(d==MUSHROOM_STEM){for(int j=1;j<k;j++)ch.getBlock(u,y-j,v).setType(MUSHROOM_STEM,false);break;}
+                if(!d.isAir())break;}
+        }
+    }
+    tags.set(key,org.bukkit.persistence.PersistentDataType.BYTE,(byte)1);
+ }
  void polishChunk(Chunk ch){
     if(Math.abs(ch.getX())>20||Math.abs(ch.getZ())>20)return;
-    polishIslets(ch);polishLotus(ch);polishBounce(ch);polishTreeChests(ch);h.caves.polishChests(ch);
+    polishIslets(ch);polishLotus(ch);polishBounce(ch);polishTreeChests(ch);h.caves.polishChests(ch);polishTrees(ch);
     var key=new NamespacedKey(h,"natural_wonders_v1");
     var tags=ch.getPersistentDataContainer();
     if(tags.has(key,org.bukkit.persistence.PersistentDataType.BYTE))return;

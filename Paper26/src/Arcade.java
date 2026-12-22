@@ -139,11 +139,15 @@ final class Arcade {
     // players: the closest on each team chases the ball, the others hold a shape around it
     for(int team=0;team<2;team++){
         LivingEntity chaser=null;double best=1e9;
-        for(int k=team*3;k<team*3+3;k++){LivingEntity b=demoBots.get(k);double d=b.getLocation().distanceSquared(h.at(dbx,0,dbz));if(d<best){best=d;chaser=b;}}
+        for(int k=team*3;k<team*3+3;k++){if(k%3==2)continue;LivingEntity b=demoBots.get(k);double d=b.getLocation().distanceSquared(h.at(dbx,0,dbz));if(d<best){best=d;chaser=b;}}
         for(int k=team*3;k<team*3+3;k++){LivingEntity b=demoBots.get(k);if(!b.isValid())continue;
             Location l=b.getLocation();double tx,tz;
-            if(b==chaser){tx=dbx+(team==0?-.6:.6);tz=dbz;}
-            else{int slot=k%3;tx=dbx+(team==0?-6-slot*2:6+slot*2);tz=Math.max(-PZ+2,Math.min(PZ-2,dbz*.5+(slot-1)*7));}
+            int slot=k%3;double mid=(PX0+PX1)/2,goal=team==0?PX0+2:PX1-2;
+            if(demoResetAt>0){tx=mid+(team==0?-1:1)*(slot==1?14:6);tz=(slot-1)*7;}                       // back to their own half for kick-off
+            else if(b==chaser){tx=dbx+(team==0?-.6:.6);tz=dbz;}
+            else if(slot==2){tx=goal+(dbx-goal)*.35;tz=Math.max(-PZ+2,Math.min(PZ-2,dbz*.4));}            // the keeper-ish defender stays home
+            else{tx=team==0?Math.max(PX0+4,Math.min(dbx-5-slot*3,mid+12)):Math.min(PX1-4,Math.max(dbx+5+slot*3,mid-12));
+                tz=Math.max(-PZ+2,Math.min(PZ-2,dbz*.5+(slot==0?-6:6)));}
             double dx=tx-l.getX()+.5,dz=tz-l.getZ()+.5,d=Math.hypot(dx,dz),sp=b==chaser?.24:.14;
             if(d>.15){l.add(dx/d*Math.min(sp,d),0,dz/d*Math.min(sp,d));l.setYaw((float)Math.toDegrees(Math.atan2(-dx,dz)));}
             b.teleport(l);

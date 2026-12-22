@@ -70,7 +70,7 @@ final class Tutorial {
     {"§a§lTurn it","§eLeft-click§f to turn it","0","decor_turn"},
     {"§a§lPlace it","§eRight-click§f the floor to place it","0","decor_place"},
     {"§c§lRemove it","§fHold the §cshears§f and right-click a piece","1","decor_remove"},
-    {"§d§lYour attic","§fWalk up the §dstairs§f in the back-left corner","-1","attic"},
+    {"§d§lYour attic","§fWalk up the §dstairs§f along the left wall","-1","attic"},
     {"§6§l🔓 Unlock more","§fPlay and explore to level up • §a✦ NEW§f pieces appear in the wheel","-1","F"}};
  final Map<UUID,Integer> homeCard=new HashMap<>();
  boolean homeTour(Player p){return homeCard.containsKey(p.getUniqueId());}
@@ -164,7 +164,11 @@ final class Tutorial {
  void next(Player p){
     int n=step(p);UUID id=p.getUniqueId();
     if(h.t-cardAt.getOrDefault(id,-99)<40)return;   // every card stays up at least 2 seconds
-    if(homeCard.containsKey(id)){roomEvent(p,"F");return;}
+    if(homeCard.containsKey(id)){
+        int k=homeCard.get(id);
+        // a hands-on step only lets you skip once you've had a fair go at it (so nobody gets stuck)
+        if(k<HOME_STEPS.length&&!HOME_STEPS[k][3].equals("F")&&h.t-cardAt.getOrDefault(id,h.t)>=600){homeCard.put(id,k+1);showHome(p);return;}
+        roomEvent(p,"F");return;}
     if(n==3||n==6||n==7){
         int k=card.getOrDefault(id,0)+1;card.put(id,k);
         if(k>=cards(n).length){if(n==7)done(p);else go(p,n+1);}else showCard(p);
@@ -228,7 +232,8 @@ final class Tutorial {
         if(homeCard.containsKey(id)){
             if(!r.flat){homeCard.remove(id);h.put(p,"homeTour",1);continue;}
             int k=Math.min(homeCard.get(id),HOME_STEPS.length-1);
-            p.sendActionBar(net.kyori.adventure.text.Component.text("§e§l▶ §r"+HOME_STEPS[k][1]+(HOME_STEPS[k][3].equals("F")?" §7• §eF§7 to finish":"")+" §8("+(k+1)+"/"+HOME_STEPS.length+")"));
+            boolean stuck=!HOME_STEPS[k][3].equals("F")&&h.t-cardAt.getOrDefault(id,h.t)>=600;
+            p.sendActionBar(net.kyori.adventure.text.Component.text("§e§l▶ §r"+HOME_STEPS[k][1]+(HOME_STEPS[k][3].equals("F")?" §7• §eF§7 to finish":stuck?" §7• stuck? §eF§7 to skip":"")+" §8("+(k+1)+"/"+HOME_STEPS.length+")"));
             if(HOME_STEPS[k][3].equals("attic")){   // sparkles show the way to the stairs
                 Location st=new Location(h.w,Wilds.rx(r.side,-7,28)+.5,167.5,Wilds.rz(r.side,-7,28)+.5);
                 p.spawnParticle(Particle.HAPPY_VILLAGER,st,6,.3,.4,.3,0);

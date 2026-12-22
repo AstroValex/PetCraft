@@ -1,4 +1,15 @@
-# PetCraft 5.12.0 for Paper 26.3
+# PetCraft 5.13.0 for Paper 26.3
+
+## What's new in 5.13.0
+- **Mega Pinball, real parts**: you stand on the green podium with an open view (no glass in front). Real pop bumpers with glass caps that flash, white slingshots with red rubber, white guide rails on rubber posts, tapered flippers on gold pivots, a chrome ball, flasher domes and a chrome plunger rod.
+- **Painted playfield**: deep painted colours with a big paw print, bumper rings, lane and shot arrows. Only the insert lights animate, no flashing checkerboard.
+- **Backglass story world**: a little animated scene (moon, twinkling stars, hills, trees and a meadow) with a slim score line. Each chapter changes it: trees light up for every target, a burrow appears, a minecart rides a rail, an egg wobbles and cracks, and a disco ball spins for the star party. Marquee bulbs chase around the frame.
+- **Bowling**: click to roll works with an empty hand and wherever you look. A dark pit, black curtain and lit "STRIKE ZONE" hood behind the pins.
+- **Seesaw**: the low end rests on the ground and the high end is a real step up. Jump on the high end to drop and launch your friend.
+- **Soccer exhibition**: the bots keep to their own halves and line up for kick-off after each goal.
+- **Island**: floating moss beside trees is gone, and the gap under mushroom caps is filled in.
+- **Room**: the decorate wheel only shows pieces you can use. The room tour lets you skip a step after 30 seconds if you get stuck. Staff: `/pet newplayer` replays the whole new-player experience.
+
 
 ## What's new in 5.12.0
 - **Mega Pinball, the big one**:
