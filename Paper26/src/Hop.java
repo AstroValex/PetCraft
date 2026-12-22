@@ -526,7 +526,7 @@ public class Hop extends JavaPlugin implements Listener {
  }
  long flipUntil;
  boolean flipped(){return flipUntil>System.currentTimeMillis();}
- static final String PACK="9370c6321dc51b26fc710dd5a981a7f3fdc6d056";
+ static final String PACK="1d1cf2b8a6c56db3345799ee2d70d71ba8d4a3cf";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
  final Set<UUID> dressed=new HashSet<>();
  // Custom models are invisible to clients until the pack resolves successfully.
@@ -2112,6 +2112,14 @@ public class Hop extends JavaPlugin implements Listener {
         if(target==null||!users.containsKey(target)){sender.sendMessage("§e/pet reset [online player]");return true;}
         resetPet(target);if(sender!=target)sender.sendMessage("§aPet selector reopened for "+target.getName());return true;
     }
+    if(args.length>0&&args[0].equalsIgnoreCase("newplayer")){
+        // staff test: replay the whole first-time experience (animal picker, island tour, room tour). Progress stays.
+        if(!(sender instanceof Player who?designer(who):sender.isOp())){sender.sendMessage("§cOnly staff can do that.");return true;}
+        Player target=args.length==1&&sender instanceof Player self?self:args.length==2?Bukkit.getPlayerExact(args[1]):null;
+        if(target==null||!users.containsKey(target)){sender.sendMessage("§e/pet newplayer [online player]");return true;}
+        put(target,"tutorial",0);put(target,"homeTour",0);
+        resetPet(target);target.sendMessage("§aStarting fresh like a new player • your progress, room and Acorns are safe.");return true;
+    }
     if(args.length>0&&args[0].equalsIgnoreCase("recolor")&&sender instanceof Player p&&users.containsKey(p)){
         Run r=users.get(p);
         if(!chosen(p)||r.match!=null||r.ride>=0||r.mirror){p.sendMessage("§eChoose an animal or leave the game and fitting room first.");return true;}
@@ -2168,7 +2176,7 @@ public class Hop extends JavaPlugin implements Listener {
     if(args.length==1&&args[0].equalsIgnoreCase("defend")){
         sender.sendMessage(watch.start()?"Heartwood defense started":"Requires a chosen animal near the plaza and no active event or curse");return true;
     }
-    if(args.length>0){sender.sendMessage("§eUse /pet, /pet animals, /pet recolor, /pet view or /pet pack. Staff: /pet reset, /pet dev <animal> [color].");return true;}
+    if(args.length>0){sender.sendMessage("§eUse /pet, /pet animals, /pet recolor, /pet view or /pet pack. Staff: /pet reset, /pet newplayer, /pet dev <animal> [color].");return true;}
     if(sender instanceof Player p&&users.containsKey(p))book(p);return true;
  }
  void tick(){

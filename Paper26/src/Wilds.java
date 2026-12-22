@@ -377,7 +377,7 @@ final class Wilds extends ChunkGenerator {
     p.blob(x,y+h+1,z,4.2,2.4,4.2,FLOWERING_AZALEA_LEAVES,AZALEA_LEAVES,n);
     p.blob(x+1,y+h+3,z+1,2.6,1.6,2.6,AZALEA_LEAVES,FLOWERING_AZALEA_LEAVES,n+5);
     for(int v=-3;v<=3;v+=2)p.hang(x+v,y+h-1,z+(v==-1||v==1?4:-3),2+(n>>v+3)%4,true);
-    for(int u=-2;u<=3;u++)for(int w=-2;w<=3;w++)if(p.at(x+u,y+1,z+w)==AIR&&(u+w+n)%3==0)p.set(x+u,y+1,z+w,MOSS_CARPET);
+    for(int u=-2;u<=3;u++)for(int w=-2;w<=3;w++)if(p.at(x+u,y+1,z+w)==AIR&&p.at(x+u,y,z+w)!=AIR&&height(x+u,z+w)==y&&(u+w+n)%3==0)p.set(x+u,y+1,z+w,MOSS_CARPET);
  }
  /** Honeyveil: oak with a honey canopy, bee nest and honey drips. */
  static void honey(Paint p,int x,int y,int z,int n){
@@ -414,7 +414,7 @@ final class Wilds extends ChunkGenerator {
         p.blob(cx,cy+1,z,4.4,3.2,4.4,cap,kind==2?SEA_LANTERN:null,n);
         for(int u=-5;u<=5;u++)for(int w=-5;w<=5;w++)for(int j=-3;j<=0;j++){
             double d=Math.hypot(u,w);
-            if(d<3.3&&j>=-3)p.set(cx+u,cy+1+j,z+w,j==0&&d<1?MUSHROOM_STEM:AIR);
+            if(d<3.3&&j>=-3)p.set(cx+u,cy+1+j,z+w,d<1?MUSHROOM_STEM:AIR);
         }
         for(int i=0;i<10;i++){double a=i*Math.PI/5;p.set(cx+(int)Math.round(Math.cos(a)*3),cy+1,z+(int)Math.round(Math.sin(a)*3),kind==2?VERDANT_FROGLIGHT:SHROOMLIGHT);}
         if(kind==2)for(int i=0;i<4;i++)p.hang(cx+(i<2?-3:3),cy,z+(i%2==0?-1:1),2+(n+i)%2,true);

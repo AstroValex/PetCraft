@@ -270,9 +270,21 @@ def build_props(out: Path):
           box([6.4, 10, 6.4], [9.6, 11, 9.6], '#r'), box([6.5, 11, 6.5], [9.5, 11.6, 9.5], '#w'), box([6.4, 11.6, 6.4], [9.6, 12.2, 9.6], '#r'),
           box([6, 12.2, 6], [10, 15, 10], '#w'), box([6.5, 15, 6.5], [9.5, 16, 9.5], '#w')]
     save(out, 'bowling_pin', t, el)
-    t = {'b': 'minecraft:block/iron_block', 'h': 'minecraft:block/white_concrete', 'd': 'minecraft:block/light_gray_concrete'}
-    el = [box([5, 5, 5], [11, 11, 11], '#b'), box([6, 4, 6], [10, 12, 10], '#b'), box([4, 6, 6], [12, 10, 10], '#b'), box([6, 6, 4], [10, 10, 12], '#b'),
-          box([6.5, 9.5, 4.9], [8, 11, 5], '#h', ('north',)), box([9.5, 6.5, 11], [11, 8, 11.1], '#d', ('south',))]
+    # a polished chrome ball: a soft radial shine with a bright highlight and a pink reflection of the table
+    tex = out / 'assets/petcraft/textures/item'; tex.mkdir(parents=True, exist_ok=True)
+    im = Image.new('RGBA', (16, 16))
+    for y in range(16):
+        for x in range(16):
+            d = ((x - 5.5) ** 2 + (y - 5.0) ** 2) ** .5
+            v = max(0, 1 - d / 13)
+            r = g = b = int(95 + 150 * v ** 1.4)
+            if y >= 11: r, g, b = int(r * .9 + 40), int(g * .75), int(b * .9 + 25)
+            if d < 2.2: r = g = b = 255
+            im.putpixel((x, y), (min(255, r), min(255, g), min(255, b), 255))
+    im.save(tex / 'chrome_ball.png')
+    t = {'b': 'petcraft:item/chrome_ball'}
+    el = [box([5, 3, 5], [11, 13, 11], '#b'), box([3, 5, 5], [13, 11, 11], '#b'), box([5, 5, 3], [11, 11, 13], '#b'),
+          box([4, 4, 4], [12, 12, 12], '#b'), box([6, 2.5, 6], [10, 13.5, 10], '#b'), box([2.5, 6, 6], [13.5, 10, 10], '#b'), box([6, 6, 2.5], [10, 10, 13.5], '#b')]
     save(out, 'pinball', t, el)
 
 def build(out: Path):

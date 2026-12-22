@@ -208,6 +208,11 @@ final class Nest {
  void markSeen(Player p,Collection<Integer> pieces){
     Set<Integer> s=seen(p);if(s.addAll(pieces))h.getConfig().set(h.k(p)+"seenPieces",new ArrayList<>(s));
  }
+ /** Only pieces you can use show up: ready to place, or unlocked and buyable. During the room tour, only free ones. */
+ boolean visible(Player p,int i){
+    if(h.freePiece(p,i))return true;
+    return !h.tutorial.homeTour(p)&&available(p,i)&&Plaza.level(h.stat(p,"xp"))>=required[i];
+ }
  List<Integer> catPieces(int c){List<Integer> out=new ArrayList<>();for(int g:CAT_GROUPS[c])if(g>=0)for(int i:catalog[g])out.add(i);return out;}
  void menuPage(Player p,int page){
     if(!h.builder(p)){h.wheel.close(p);return;}
@@ -216,8 +221,9 @@ final class Nest {
     List<Wheel.Option> o=new ArrayList<>();
     for(int k=0;k<CATS.length;k++){
         int cat=k;List<Integer> pieces=catPieces(k);int first=pieces.get(0);
-        long fresh=pieces.stream().filter(i->fresh(p,i,seen)).count();
-        o.add(new Wheel.Option((fresh>0?"§a✦ ":"")+CATS[k],fresh>0?"§a"+fresh+" new!":pieces.size()+" pieces","room_icon_"+first,blocks[first],()->category(p,cat,0),null,true,-1));
+        long fresh=pieces.stream().filter(i->fresh(p,i,seen)).count(),have=pieces.stream().filter(i->visible(p,i)).count();
+        for(int i:pieces)if(visible(p,i)){first=i;break;}
+        o.add(new Wheel.Option((fresh>0?"§a✦ ":"")+CATS[k],fresh>0?"§a"+fresh+" new!":have>0?have+" pieces":"§7level up to unlock","room_icon_"+first,blocks[first],()->category(p,cat,0),null,true,-1));
     }
     h.wheel.open(p,o,"§6§lDecorate §7• §6◆ "+h.stat(p,"acorns"),false);
  }
@@ -233,10 +239,12 @@ final class Nest {
     List<Integer> shownPieces=new ArrayList<>();
     for(int g:CAT_GROUPS[cat]){if(g<0)continue;final int group=g;
         for(int j=0;j<catalog[g].length;j++){int i=catalog[g][j],slot=j;
+            if(!visible(p,i))continue;
             boolean isNew=fresh(p,i,seen);
             String state=isNew?"§a✦ NEW • ready to place":h.freePiece(p,i)?"§aReady to place":!available(p,i)?"§d"+source(i):"§eLevel "+required[i]+" • "+(cost[i]==0?"Free":cost[i]+" Acorns");
             all.add(new Wheel.Option((isNew?"§a✦ ":"")+furniture[i],state+(painting(i)?" • Interior wall":rug(i)?" • Floor":small(i)?" • Floor or tabletop":""),"room_icon_"+i,blocks[i],()->choose(p,group,slot)));
         }}
+    if(all.isEmpty())all.add(new Wheel.Option("§7Nothing yet","Level up and explore to unlock pieces here",null,GRAY_DYE,()->menuPage(p,0),null,true,-1));
     int pages=(all.size()+WHEEL_PAGE-1)/WHEEL_PAGE,shown=Math.floorMod(page,pages);
     List<Wheel.Option> o=new ArrayList<>(all.subList(shown*WHEEL_PAGE,Math.min(all.size(),(shown+1)*WHEEL_PAGE)));
     for(Wheel.Option op:o)for(int i=0;i<furniture.length;i++)if(("room_icon_"+i).equals(op.model()))shownPieces.add(i);
