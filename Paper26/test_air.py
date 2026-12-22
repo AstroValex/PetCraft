@@ -9,9 +9,9 @@ wild='\n'.join(l for l in wild.splitlines() if not l.startswith(' static final M
 wild=wild[:wild.index(' static Material accentPlant')]+wild[wild.index(' static int hash'):]
 plan=o[o.index(' static final int ISLET'):o.index(' static void build(')]
 palette=o[o.index(' static final Material[] TOP'):o.index(' static final BlockData CHEST_S')]
-helpers=o[o.index(' static int isletTop('):o.index(' static void islet(Wilds.Paint')]
+helpers=o[o.index(' static final Map<Integer,Integer> TOPS'):o.index(' static void islet(Wilds.Paint')]
 helpers='\n'.join(l for l in helpers.splitlines() if 'static Location target(' not in l)
-mats=sorted(set(re.findall(r'\b[A-Z][A-Z_]{2,}\b',palette+helpers))-{'TOP','GLOW'})
+mats=sorted(set(re.findall(r'\b[A-Z][A-Z_]{2,}\b',palette+helpers))-{'TOP','GLOW','TOPS','PADS'})
 aliases='\n'.join(' static final Material '+m+'=Material.'+m+';' for m in mats)
 ability=h[h.index(' static double abilityLift('):h.index(' boolean blinkClear(')]
 source="""import java.util.*;
@@ -35,20 +35,32 @@ class AirCheck {
    int count=0;
    for(var i:Wonders.all())if(i.kind()==Wonders.ISLET){
      count++;int x=i.x()+6,z=i.z(),top=Wonders.isletTop(i);
-     assert Wonders.chestY(i)==Wilds.height(x,z)+4;
-     assert Wonders.isletColumn(i,x,z,false).get(top+1)==Material.CHEST;
+     for(int u=-6;u<=6;u++)for(int v=-6;v<=6;v++)assert top-5>Wilds.height(x+u,z+v)+4:"islet touches land "+i;
+     assert Wonders.chestY(i)>=Wilds.height(x,z)+12;
+     assert Wonders.isletColumn(i,x,z,2).get(top+1)==Material.CHEST;
      int access=0;
      for(int[] d:new int[][]{{1,0},{-1,0},{0,1},{0,-1}}){
-       var c=Wonders.isletColumn(i,x+d[0],z+d[1],false);
+       var c=Wonders.isletColumn(i,x+d[0],z+d[1],2);
        if(c.get(top)==Wonders.TOP[i.biome()]&&c.get(top+1)==Material.AIR)access++;
      }
      assert access>0:"blocked chest "+i;
+     // Stepping pads climb from just above the ground to just under the deck, at most two blocks per hop
+     var pads=Wonders.pads(i);int prev=Integer.MIN_VALUE;
+     for(int[] pd:pads){
+       int g=0;for(int[] d:new int[][]{{0,0},{1,0},{-1,0},{0,1},{0,-1}})g=Math.max(g,Wilds.height(pd[0]+d[0],pd[2]+d[1]));
+       assert pd[1]>g:"buried pad "+i;
+       if(prev!=Integer.MIN_VALUE)assert pd[1]-prev<=2||pd[1]-g<=2:"pad jump too high "+i;
+       if(prev==Integer.MIN_VALUE)assert pd[1]-g<=3:"first pad too high "+i;
+       assert Wonders.isletColumn(i,pd[0],pd[2],2).get(pd[1])==Wonders.TOP[i.biome()];
+       prev=pd[1];
+     }
+     assert prev==top-2:"pads stop short "+i;
      int sx=i.x()-8;
-     assert Wonders.isletColumn(i,sx,i.z(),true).get(i.y()+1)==Material.MOSS_BLOCK;
-     assert Wonders.isletColumn(i,sx,i.z(),false).isEmpty();
+     assert Wonders.isletColumn(i,sx,i.z(),0).get(i.y()+1)==Material.MOSS_BLOCK;
+     assert Wonders.isletColumn(i,x,z,1).get(Wonders.lowTop(i)+1)==Material.CHEST;
    }
    assert count>0;
-   System.out.println("Six directional thrust curves, fox bounds and "+count+" low sky chests verified");
+   System.out.println("Six directional thrust curves, fox bounds and "+count+" high sky islets with stepping pads verified");
  }
 }
 enum Material {"""+','.join(mats)+"""}
@@ -60,7 +72,7 @@ with tempfile.TemporaryDirectory() as td:
 power=h[h.index(' void power('):h.index(' void sprint(')]
 assert 'isOnGround()' not in power and 'setPitch(0)' not in power
 assert 'blinkClear(p,offset)' in power and 'if(m==BARRIER||m==BEDROCK)break;' in power
-assert 'low_islets_v2' in o and 'polishIslets(ch)' in o and 'next.containsKey(y)' in o
+assert 'high_islets_v3' in o and 'polishIslets(ch)' in o and 'next.containsKey(y)' in o and 'no_lotus_v1' in o
 assert 'if(b.isEmpty())b.setType(z==w.z?MOSS_BLOCK:ROOTED_DIRT,false)' not in o
 pack=Path('Grove-26-402.zip')
 if pack.exists():

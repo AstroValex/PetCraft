@@ -28,9 +28,39 @@ public class Hop extends JavaPlugin implements Listener {
     wonders.polishChunk(ch);
     int x0=ch.getX()*16,z0=ch.getZ()*16;
     if(Math.max(Math.abs(x0+8),Math.abs(z0+8))<247||Math.max(Math.abs(x0+8),Math.abs(z0+8))>325)return;
-    var key=new NamespacedKey(this,"open_cascades_v1");
     var tags=ch.getPersistentDataContainer();
+    var restore=new NamespacedKey(this,"cascade_restore_v2");
+    if(!tags.has(restore,org.bukkit.persistence.PersistentDataType.BYTE)){
+        restoreCascade(ch);openCascade(ch);
+        tags.set(restore,org.bukkit.persistence.PersistentDataType.BYTE,(byte)1);
+        tags.set(new NamespacedKey(this,"open_cascades_v1"),org.bukkit.persistence.PersistentDataType.BYTE,(byte)1);
+        return;
+    }
+    var key=new NamespacedKey(this,"open_cascades_v1");
     if(tags.has(key,org.bukkit.persistence.PersistentDataType.BYTE))return;
+    openCascade(ch);
+    tags.set(key,org.bukkit.persistence.PersistentDataType.BYTE,(byte)1);
+ }
+ /** Put the land around each waterfall back exactly as the generator made it: clears stray
+  *  water sheets, cobbled patches and flowing water left over from edits near the cascades. */
+ void restoreCascade(Chunk ch){
+    int x0=ch.getX()*16,z0=ch.getZ()*16;
+    boolean any=false;
+    for(int u=0;u<16&&!any;u+=3)for(int v=0;v<16;v+=3)if(cascadeZone(x0+u,z0+v))any=true;
+    if(!any||!(w.getGenerator() instanceof Wilds gen))return;
+    var data=Bukkit.createChunkData(w);
+    gen.generateNoise(w,new Random(0),ch.getX(),ch.getZ(),data);
+    for(int u=0;u<16;u++)for(int v=0;v<16;v++){
+        if(!cascadeZone(x0+u,z0+v))continue;
+        for(int y=40;y<150;y++){
+            var want=data.getBlockData(u,y,v);var b=ch.getBlock(u,y,v);
+            if(!b.getBlockData().equals(want))b.setBlockData(want,false);
+        }
+    }
+ }
+ static boolean cascadeZone(int x,int z){return Wilds.radial(x,z)>=236&&Wilds.channel(x,z)<24;}
+ void openCascade(Chunk ch){
+    int x0=ch.getX()*16,z0=ch.getZ()*16;
     for(int u=0;u<16;u++)for(int v=0;v<16;v++){
         int x=x0+u,z=z0+v;double gap=Wilds.shore(x,z);
         if(gap>=0||gap< -8||Wilds.radial(x,z)<259)continue;
@@ -43,7 +73,6 @@ public class Hop extends JavaPlugin implements Listener {
             for(int y=low;y<=100;y++){var block=ch.getBlock(u,y,v);if(block.getType()==MOSSY_COBBLESTONE||block.getType()==DARK_PRISMARINE||block.getType()==TUFF||block.getType()==SEA_LANTERN)block.setType(AIR,false);}
         }
     }
-    tags.set(key,org.bukkit.persistence.PersistentDataType.BYTE,(byte)1);
  }
  void dreamChunk(org.bukkit.Chunk ch){
     int x0=ch.getX()*16,z0=ch.getZ()*16;
@@ -97,6 +126,7 @@ public class Hop extends JavaPlugin implements Listener {
  final Carnival carnival=new Carnival(this);
  final Themes themes=new Themes(this);
  final Cafe cafe=new Cafe(this);
+ final FunPark funpark=new FunPark(this);
  Plaza plaza=new Plaza(this);
  RootWatch watch=new RootWatch(this);
  Adventure adventure=new Adventure(this);
@@ -482,7 +512,7 @@ public class Hop extends JavaPlugin implements Listener {
  }
  long flipUntil;
  boolean flipped(){return flipUntil>System.currentTimeMillis();}
- static final String PACK="b7c42154235dc18cf4e169301960568ae676bf26";
+ static final String PACK="497b08ba03caf10b21833ab4f3e27ce7b34d5925";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
  final Set<UUID> dressed=new HashSet<>();
  // Custom models are invisible to clients until the pack resolves successfully.
@@ -1252,7 +1282,7 @@ public class Hop extends JavaPlugin implements Listener {
     for(int i=0;i<Arcade.names.length;i++){
         int n=i;
         button(p,10+2*i,new Material[]{SLIME_BALL,COOKIE,PACKED_ICE,AMETHYST_SHARD}[i],"§6"+arcade.label(i),()->arcade.queue(p,n),
-        new String[]{"§f4v4 • attack the ball to shoot","§f4 teammates • save cookies","§f1 freezer • 3 runners","§f6 animals • last one standing"}[i],
+        new String[]{"§f4v4 • attack the ball to shoot","§f4 teammates • save cookies","§f1 freezer • 3 runners","§f6 animals • quests, spells and the Star Rumble"}[i],
         users.get(p).queued==i?"§cLeave queue":"§a20s • AI fills empty places");
     }open(p);
  }
@@ -1693,6 +1723,7 @@ public class Hop extends JavaPlugin implements Listener {
     if(r.match!=null){
         if(slot==8){lobby(p);return;}
         if(r.match.type==3&&slot==1){r.match.brawl.shoot(p);return;}
+        if(r.match.type==3&&slot==2){r.match.brawl.spell(p);return;}
         if(slot==0&&t>=r.match.begin&&r.match.feast==0&&r.match.celebrateUntil==0&&!r.match.frozen.contains(p))power(p,r);
         return;
     }
@@ -1734,6 +1765,7 @@ public class Hop extends JavaPlugin implements Listener {
     var b=e.getClickedBlock();
     if(e.getAction().name().startsWith("RIGHT")){
         if(r.match!=null&&r.match.type==3&&r.match.brawl.loot(p,b))return;
+        if(r.match==null&&!r.flat&&funpark.right(p))return;
         if(p.getInventory().getHeldItemSlot()==Life.HOTBAR&&p.getInventory().getItemInMainHand().getType()==ALLAY_SPAWN_EGG){life.menu(p);return;}
         if(r.mirror&&chosen(p)){if(p.isSneaking())style(p,8);return;}
         
@@ -1833,7 +1865,7 @@ public class Hop extends JavaPlugin implements Listener {
         return;
     }
     if(caves.talk(p,e.getRightClicked()))return;
-    if(makeover.quickBuy(p,e.getRightClicked())||cafe.click(p,e.getRightClicked()))return;
+    if(makeover.quickBuy(p,e.getRightClicked())||cafe.click(p,e.getRightClicked())||funpark.click(p,e.getRightClicked()))return;
     if(commons.guide(p,e.getRightClicked())||festival.click(p,e.getRightClicked())||archive.click(p,e.getRightClicked())||plaza.click(p,e.getRightClicked())||village.board(p,e.getRightClicked())||swings.board(p,e.getRightClicked())||arcade.joinHost(p,e.getRightClicked()))return;
     if(users.get(p).flat){if(!nest.tool(p,users.get(p)))aimDecor(p,false);return;}
     for(int i=0;i<7;i++)if(guides[i]==e.getRightClicked()||caps[i]==e.getRightClicked()){talk(p,i);return;}
@@ -1843,7 +1875,7 @@ public class Hop extends JavaPlugin implements Listener {
         }
     use(p);
  }
- @EventHandler public void swing(PlayerAnimationEvent e){Run r=users.get(e.getPlayer());if(r!=null&&r.match!=null)r.match.hit(e.getPlayer());else if(r!=null){watch.hit(e.getPlayer());cafe.sip(e.getPlayer());}}
+ @EventHandler public void swing(PlayerAnimationEvent e){Run r=users.get(e.getPlayer());if(r!=null&&r.match!=null)r.match.hit(e.getPlayer());else if(r!=null){if(funpark.left(e.getPlayer()))return;watch.hit(e.getPlayer());cafe.sip(e.getPlayer());}}
  @EventHandler public void move(PlayerMoveEvent e){
     if(e instanceof PlayerTeleportEvent||e.getTo()==null)return;
     if(festival.waiting(e.getPlayer())&&e.getFrom().distanceSquared(e.getTo())>0){e.setCancelled(true);return;}
@@ -2031,7 +2063,7 @@ public class Hop extends JavaPlugin implements Listener {
  void tick(){
     t++;if(t%100==0&&dirty){saveConfig();dirty=false;}
     if(t%2==0)arcade.tick();
-    carnival.tick();themes.tick();cafe.tick();
+    carnival.tick();themes.tick();cafe.tick();funpark.tick();
     village.tick();swings.tick();commons.tick();watch.tick();nest.music();if(t%10==0)nest.lighting();makeover.spin();makeover.sanctuaryTick();
     for(Player p:new ArrayList<>(users.keySet())){
         Run r=users.get(p);Location l=p.getLocation();
@@ -2170,7 +2202,7 @@ public class Hop extends JavaPlugin implements Listener {
     initCarry();
     w.addPluginChunkTicket(0,2,this);
     for(int i=-2;i<=7;i++)for(int j=0;j<=1;j++)w.addPluginChunkTicket(i,j,this);
-    land.build();nest.cleanStaleLights();for(Chunk ch:w.getLoadedChunks())polishIslandChunk(ch);adventure.pedestals();festival.start();life.build();arcade.setup();carnival.build();cafe.build();village.start();plaza.start();makeover.decor();makeover.carousel();makeover.park();swings.start();Bukkit.getPluginManager().registerEvents(plaza,this);
+    land.build();nest.cleanStaleLights();for(Chunk ch:w.getLoadedChunks())polishIslandChunk(ch);adventure.pedestals();festival.start();life.build();arcade.setup();carnival.build();cafe.build();funpark.build();village.start();plaza.start();makeover.decor();makeover.carousel();makeover.park();swings.start();Bukkit.getPluginManager().registerEvents(plaza,this);
     Bukkit.getPluginManager().registerEvents(village,this);
     Bukkit.getPluginManager().registerEvents(this,this);Bukkit.getScheduler().runTaskTimer(this,this::tick,1,1);
 

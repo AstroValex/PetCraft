@@ -23,7 +23,7 @@ final class Wheel {
     final List<TextDisplay> labels=new ArrayList<>();
     final List<Entity> hidden=new ArrayList<>();
     List<Option> options;Location center,hold;Vector dir,right,up;TextDisplay title,info;ItemDisplay ring,focus,doll;
-    int hover=-2,opened,confirm=-1;boolean sub,waitSneakRelease,lumi;String heading;double k=1;float spin;Runnable back;
+    int hover=-2,opened,confirm=-1;boolean sub,waitSneakRelease,lumi;String heading;double k=1,dist=DIST;float spin;Runnable back;
  }
  static final double DIST=2.25,RADIUS=.86;static final float RING=2.65f;
 
@@ -37,6 +37,7 @@ final class Wheel {
     o.add(new Option("Friends",h.group(p).size()+" in party • invites & homes","icon_40",NAME_TAG,()->openFriends(p),null,true,-1));
     o.add(new Option("Canopy Terrace","Balcony above the village","furn_11",AMETHYST_BLOCK,()->h.lookout(p)));
     o.add(new Option("Moonbean Café","Drinks • lo-fi • chill with friends","mug_0",MILK_BUCKET,()->{h.lobby(p);Location c=new Location(h.w,30.5,100,-7.5,180,0);h.travel(p,c);}));
+    o.add(new Option("Sunny Fun Park","Red light green light • glide jump • bowling • pinball","furn_79",SUNFLOWER,()->h.funpark.go(p)));
     o.add(new Option("Wardrobe","Outfits • "+h.stat(p,"acorns")+" Acorns","icon_0",LEATHER_CHESTPLATE,()->h.closet.open(p),null,true,-1));
     return o;
  }
@@ -211,21 +212,28 @@ final class Wheel {
     if(old!=null){old.hidden.clear();clear(p,r);}
     State s=new State();s.options=options;s.heading=heading;s.sub=sub;s.opened=h.t;s.back=back;s.lumi=lumi;s.waitSneakRelease=old==null?p.isSneaking():old.waitSneakRelease;r.wheel=s;
     Location eye=p.getEyeLocation();
-    if(old!=null){s.center=old.center;s.dir=old.dir;s.right=old.right;s.up=old.up;s.k=old.k;s.hold=old.hold;s.spin=old.spin;}
+    if(old!=null){s.center=old.center;s.dir=old.dir;s.right=old.right;s.up=old.up;s.k=old.k;s.dist=old.dist;s.hold=old.hold;s.spin=old.spin;}
     else{
         s.hold=p.getLocation();
         double yaw=Math.toRadians(eye.getYaw());
         Vector flat=new Vector(-Math.sin(yaw),0,Math.cos(yaw));
         double lift=Math.max(eye.getY(),p.getLocation().getY()+RING/2+.35);
-        Location raised=new Location(eye.getWorld(),eye.getX(),lift,eye.getZ());
-        // pull the wheel in front of any wall so it is never swallowed by blocks
-        Vector toward=raised.clone().add(flat.clone().multiply(DIST)).toVector().subtract(eye.toVector());
-        double want=toward.length();
-        var hit=eye.getWorld().rayTraceBlocks(eye,toward.clone().normalize(),want+.7,FluidCollisionMode.NEVER,true);
-        double dist=want;
-        if(hit!=null){double d=hit.getHitPosition().distance(eye.toVector());dist=Math.min(want,Math.max(.48,d-.33));}
-        s.k=Math.min(1,dist/want);
-        s.center=eye.clone().add(toward.normalize().multiply(dist));
+        // Fit the whole wheel, not just its centre: cast rays at the ring's rim, the backdrop depth and
+        // any side panel, try a few small lifts, and pull everything toward you until no block is touched.
+        boolean panel=doll||rewards!=null&&!rewards.isEmpty();
+        double bestK=-1;Vector bestToward=null;
+        for(double up:new double[]{0,.3,.55}){
+            Location c=new Location(eye.getWorld(),eye.getX(),lift+up,eye.getZ()).add(flat.clone().multiply(DIST));
+            Vector toward=c.toVector().subtract(eye.toVector());
+            double f=fit(eye,toward,panel,lumi);
+            if(f>bestK+.08){bestK=f;bestToward=toward;}
+            if(f>=1)break;
+        }
+        double want=bestToward.length();
+        s.k=Math.max(.34,Math.min(1,bestK));
+        double dist=want*s.k;
+        s.center=eye.clone().add(bestToward.clone().normalize().multiply(dist));
+        s.dist=dist;
         s.dir=s.center.toVector().subtract(eye.toVector()).normalize();
         s.right=s.dir.clone().crossProduct(new Vector(0,1,0)).normalize();
         s.up=s.right.clone().crossProduct(s.dir).normalize();
@@ -288,8 +296,32 @@ final class Wheel {
     hover(p,s,-1);
     if(old==null&&!r.flat)p.playSound(p.getLocation(),Sound.UI_TOAST_IN,.6f,1.6f);
  }
+ /** Every layer sits on its own depth, but its sideways offset is scaled by that depth so all layers
+  *  line up exactly from the player's eye: labels and hints never drift off the ring. */
  Location at(State s,double x,double y,double toward){
-    return s.center.clone().add(s.right.clone().multiply(x)).add(s.up.clone().multiply(y)).add(s.dir.clone().multiply(toward));
+    double q=(s.dist+toward)/s.dist;
+    return s.center.clone().add(s.right.clone().multiply(x*q)).add(s.up.clone().multiply(y*q)).add(s.dir.clone().multiply(toward));
+ }
+ /** Fraction of the full distance at which every sampled point of the wheel is clear of blocks. */
+ static double fit(Location eye,Vector toward,boolean panel,boolean tall){
+    Vector dir=toward.clone().normalize(),right=dir.clone().crossProduct(new Vector(0,1,0)).normalize(),up=right.clone().crossProduct(dir).normalize();
+    List<double[]> pts=new ArrayList<>();
+    pts.add(new double[]{0,0});
+    double r=RING/2+.12;
+    for(int i=0;i<16;i++){double a=i*Math.PI/8;pts.add(new double[]{Math.sin(a)*r,Math.cos(a)*r});}
+    pts.add(new double[]{0,-r-.45});pts.add(new double[]{-.9,-r-.45});pts.add(new double[]{.9,-r-.45});pts.add(new double[]{0,r+.35});
+    if(tall){pts.add(new double[]{0,-r-.95});pts.add(new double[]{-.8,-r-.95});pts.add(new double[]{.8,-r-.95});}
+    if(panel)for(double x:new double[]{r+.6,r+1.2,r+1.8})for(double y:new double[]{-.9,0,.9})pts.add(new double[]{x,y});
+    double best=1;World w=eye.getWorld();
+    for(double[] pt:pts){
+        Vector target=toward.clone().add(right.clone().multiply(pt[0])).add(up.clone().multiply(pt[1])).add(dir.clone().multiply(.4));
+        double len=target.length();
+        var hit=w.rayTraceBlocks(eye,target.clone().normalize(),len+.2,FluidCollisionMode.NEVER,true);
+        if(hit==null)continue;
+        double d=hit.getHitPosition().distance(eye.toVector());
+        best=Math.min(best,(d-.3)/len);
+    }
+    return best;
  }
  Location face(State s,Location at){return at.clone().setDirection(s.dir.clone().multiply(-1));}
  static float baseScale(Option o,State s){

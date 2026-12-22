@@ -11,8 +11,8 @@ import argparse, hashlib, json, os, re, shutil, subprocess, sys, tempfile, urlli
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-VERSION = '5.2.0'
-COUNTER = 520
+VERSION = '5.3.0'
+COUNTER = 530
 PACK = 'Grove-26-402.zip'
 
 def hashfile(path, alg='sha256'): return hashlib.new(alg, Path(path).read_bytes()).hexdigest()

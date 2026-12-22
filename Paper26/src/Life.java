@@ -167,7 +167,9 @@ final class Life {
                 if(r.hunt==null&&e==6&&h.t%60==0)h.toast(p,"Seek the pool southeast of the marker");
                 if(r.hunt==null&&e==2&&h.t%60==0)h.toast(p,"A trader is nearby • talk to Lumi");
                 if(e==1&&h.t%40==0)h.toast(p,"Lumi • "+butterflyStops[Math.min(2,progress(p))]);
-                if(e==0||e==1||e==4||e==7)advance(p);
+                if((e==0||e==1||e==4||e==7)&&!outings.containsKey(p.getUniqueId())){
+                    if(quiet!=0||r.lumi==null)advance(p);else startOuting(p,mark);
+                }
             }
         }
     }
@@ -177,6 +179,11 @@ final class Life {
             if(d<225)p.spawnParticle(Particle.GLOW,pearl,24,.6,.8,.6,.02);
             if(d<12)reward(p);
         }
+    int[] out=outings.get(p.getUniqueId());
+    if(out!=null&&h.t-out[0]>=OUTING){
+        outings.remove(p.getUniqueId());
+        if(!done(p)&&window()==out[4]){advance(p);react(p,"§d♥ That was so fun!");}
+    }
     if(quiet!=0||r.wheel!=null&&r.wheel.lumi){remove(r);return;}
     if(h.t%20==0){
         h.put(p,"hungry",Math.min(1800,h.stat(p,"hungry")+1));
@@ -222,8 +229,56 @@ final class Life {
         r.face=mood;
     }
  }
+ // Outings: when you reach the spot Lumi asked for, it zooms off to enjoy the activity itself (catching
+ // stars, dancing with butterflies or fireflies, peeking at the parcel), then floats back happy and the
+ // step completes. {start tick, x, y, z, event window}
+ static final int OUTING=150;
+ final Map<UUID,int[]> outings=new HashMap<>();
+ static final String[] cheers={"§e✦ Catching stars!","§d❀ Dancing with butterflies!","","","§6✉ Ooh, a parcel!","","","§a✧ Firefly dance!",""};
+ void startOuting(Player p,Location mark){
+    // if you're standing right on the spot, Lumi flies a few blocks away so it has room to play
+    Location me=p.getLocation(),spot=mark.clone();
+    var away=spot.toVector().subtract(me.toVector()).setY(0);
+    if(away.lengthSquared()<16){
+        if(away.lengthSquared()<.5)away=me.getDirection().setY(0);
+        away.normalize();
+        for(double d=5;d>=2.5;d-=.5){Location c=me.clone().add(away.clone().multiply(d));c.setY(me.getY());
+            if(c.clone().add(0,1.6,0).getBlock().isPassable()&&c.clone().add(0,2.4,0).getBlock().isPassable()){spot=c;break;}}
+    }
+    spot.setY(Math.max(spot.getY(),me.getY()));
+    outings.put(p.getUniqueId(),new int[]{h.t,spot.getBlockX(),spot.getBlockY(),spot.getBlockZ(),window()});
+    react(p,"§bOoh! Wait here!");
+    h.toast(p,"Lumi • watch me!");
+ }
+ Location outing(Player p,Hop.Run r){
+    int[] o=outings.get(p.getUniqueId());if(o==null)return null;
+    int age=h.t-o[0];
+    if(age>=OUTING-25)return null;                     // flying home: normal flight eases back
+    Location spot=new Location(p.getWorld(),o[1]+.5,o[2]+1.6,o[3]+.5);
+    if(spot.distanceSquared(p.getLocation())>40*40){outings.remove(p.getUniqueId());return null;}
+    double a=age*.16,bob=Math.sin(age*.3)*.35;
+    Location dest=spot.clone().add(Math.cos(a)*1.6,bob+(age>30?.6:0),Math.sin(a)*1.6);
+    Location old=r.spirit!=null&&r.spirit.isValid()?r.spirit.getLocation():null;
+    if(old!=null&&old.getWorld()==dest.getWorld()){
+        var delta=dest.toVector().subtract(old.toVector());double len=delta.length();
+        if(len>.6)dest=old.clone().add(delta.multiply(.6/len));
+    }
+    if(age>25){
+        int e=event();
+        if(age%5==0){
+            Particle pt=switch(e){case 0->Particle.END_ROD;case 1->Particle.CHERRY_LEAVES;case 4->Particle.WAX_ON;case 7->Particle.FIREFLY;default->Particle.GLOW;};
+            p.getWorld().spawnParticle(pt,dest,6,.5,.4,.5,.03);
+        }
+        if(e==0&&age%20==0){Location star=spot.clone().add(Math.random()*4-2,6,Math.random()*4-2);for(int k=0;k<6;k++)p.getWorld().spawnParticle(Particle.FIREWORK,star.clone().subtract(0,k*.8,0),1,0,0,0,0);}
+        if(age%30==0){p.getWorld().spawnParticle(Particle.HEART,dest.clone().add(0,.5,0),1,.1,.1,.1,0);p.playSound(dest,Sound.BLOCK_AMETHYST_BLOCK_CHIME,.7f,1.2f+(float)Math.random()*.6f);}
+        if(age==30&&!cheers[e].isEmpty()){r.emote=h.t+OUTING;r.emoteText=cheers[e];}
+        if(age%24==0)r.spin=h.t;
+    }
+    return dest;
+ }
  // Lumi drifts around you like a little buddy: mostly beside or behind, never parked in front of the camera.
  Location flight(Player p,Hop.Run r,int mood){
+    Location away=outing(p,r);if(away!=null)return away;
     Location eye=p.getEyeLocation();
     double seed=Math.floorMod(p.getUniqueId().hashCode(),1000)*.37,t=h.t;
     r.still=r.walking?0:r.still+1;
@@ -241,7 +296,7 @@ final class Life {
         double a=yaw+(i==0?0:(i%2==0?1:-1)*((i+1)/2)*.6),d=i<3?rad:rad*.6;
         Location dest=eye.clone().add(-Math.sin(a)*d,up,Math.cos(a)*d);
         if(!clear(eye,dest))continue;
-        if(old!=null&&old.getWorld()==dest.getWorld()&&old.distanceSquared(eye)<16){
+        if(old!=null&&old.getWorld()==dest.getWorld()&&old.distanceSquared(eye)<400){
             var delta=dest.toVector().subtract(old.toVector());
             double len=delta.length(),max=r.walking?.55:.22;
             if(len>max){Location step=old.clone().add(delta.multiply(max/len));if(clear(eye,step))return step;}
