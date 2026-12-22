@@ -95,6 +95,8 @@ public class Hop extends JavaPlugin implements Listener {
  Landscape land=new Landscape(this);
  Arcade arcade=new Arcade(this);
  final Carnival carnival=new Carnival(this);
+ final Themes themes=new Themes(this);
+ final Cafe cafe=new Cafe(this);
  Plaza plaza=new Plaza(this);
  RootWatch watch=new RootWatch(this);
  Adventure adventure=new Adventure(this);
@@ -173,6 +175,17 @@ public class Hop extends JavaPlugin implements Listener {
  void sign(int x,int y,int z,String text){
     TextDisplay d=w.spawn(at(x,y,z),TextDisplay.class);
     d.setViewRange(.32f);d.setText(text);d.setBillboard(Display.Billboard.CENTER);d.setPersistent(false);props.add(d);
+ }
+ /** A human NPC wearing one of PetCraft's own skins (resource pack texture entity/starfall/<skin>). */
+ Mannequin human(Location l,String skin,String name){
+    Mannequin g=actor(l,Mannequin.class,1.0);
+    try{
+        var prof=io.papermc.paper.datacomponent.item.ResolvableProfile.resolvableProfile().name(skin)
+            .skinPatch(b->b.body(net.kyori.adventure.key.Key.key("petcraft","entity/starfall/"+skin))).build();
+        g.setProfile(prof);
+    }catch(Throwable ignored){}
+    g.setImmovable(true);g.setDescription(net.kyori.adventure.text.Component.empty());
+    g.setCustomName(name);g.setCustomNameVisible(true);return g;
  }
  <T extends LivingEntity> T actor(Location l,Class<T> type,double scale){
     T a=w.spawn(l,type);a.setAI(false);a.setSilent(true);a.setGravity(false);a.setInvulnerable(true);
@@ -469,7 +482,7 @@ public class Hop extends JavaPlugin implements Listener {
  }
  long flipUntil;
  boolean flipped(){return flipUntil>System.currentTimeMillis();}
- static final String PACK="972f2b488d8445c430e188c4bc19b670a193a822";
+ static final String PACK="5e858215d9a57536bb859f08f5c877c6365e14ba";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
  final Set<UUID> dressed=new HashSet<>();
  // Custom models are invisible to clients until the pack resolves successfully.
@@ -1781,6 +1794,7 @@ public class Hop extends JavaPlugin implements Listener {
             }
             if(b!=null&&b.getX()>=5&&b.getX()<=8&&b.getY()>=100&&b.getY()<=105&&b.getZ()>=-6&&b.getZ()<=-3){shop(p);return;}
             if(b!=null&&(adventure.click(p,b)||caves.click(p,b)||wonders.click(p,b)))return;
+            if(b!=null&&cafe.block(p,b))return;
             if(b!=null&&(b.getType()==CHERRY_STAIRS||b.getType()==CHERRY_SLAB&&!(b.getZ()==-3&&Math.abs(b.getX()-84)<4))){sit(p,r,b);return;}
             if(p.getInventory().getItemInMainHand().getType()==FISHING_ROD){
                 e.setUseInteractedBlock(Event.Result.DENY);e.setUseItemInHand(Event.Result.ALLOW);return;
@@ -1800,6 +1814,13 @@ public class Hop extends JavaPlugin implements Listener {
     }
     if(e.getHand()==EquipmentSlot.HAND&&e.getRightClicked() instanceof Interaction&&(village.board(e.getPlayer(),e.getRightClicked())||swings.board(e.getPlayer(),e.getRightClicked())))e.setCancelled(true);
  }
+ @EventHandler public void spawnGuard(org.bukkit.event.entity.CreatureSpawnEvent e){
+    var why=e.getSpawnReason();
+    if(why==org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CUSTOM||why==org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.COMMAND
+        ||why==org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SPAWNER_EGG)return;
+    // No wild monsters (and no skeletons riding the cave spiders): the island's critters are all placed by PetCraft.
+    if(e.getEntity() instanceof Monster||why==org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.JOCKEY)e.setCancelled(true);
+ }
  @EventHandler public void onEntity(PlayerInteractEntityEvent e){
     Player p=e.getPlayer();if(!users.containsKey(p))return;e.setCancelled(true);
     if(e.getHand()!=EquipmentSlot.HAND)return;
@@ -1812,7 +1833,7 @@ public class Hop extends JavaPlugin implements Listener {
         return;
     }
     if(caves.talk(p,e.getRightClicked()))return;
-    if(makeover.quickBuy(p,e.getRightClicked()))return;
+    if(makeover.quickBuy(p,e.getRightClicked())||cafe.click(p,e.getRightClicked()))return;
     if(commons.guide(p,e.getRightClicked())||festival.click(p,e.getRightClicked())||archive.click(p,e.getRightClicked())||plaza.click(p,e.getRightClicked())||village.board(p,e.getRightClicked())||swings.board(p,e.getRightClicked())||arcade.joinHost(p,e.getRightClicked()))return;
     if(users.get(p).flat){if(!nest.tool(p,users.get(p)))aimDecor(p,false);return;}
     for(int i=0;i<7;i++)if(guides[i]==e.getRightClicked()||caps[i]==e.getRightClicked()){talk(p,i);return;}
@@ -1822,7 +1843,7 @@ public class Hop extends JavaPlugin implements Listener {
         }
     use(p);
  }
- @EventHandler public void swing(PlayerAnimationEvent e){Run r=users.get(e.getPlayer());if(r!=null&&r.match!=null)r.match.hit(e.getPlayer());else if(r!=null)watch.hit(e.getPlayer());}
+ @EventHandler public void swing(PlayerAnimationEvent e){Run r=users.get(e.getPlayer());if(r!=null&&r.match!=null)r.match.hit(e.getPlayer());else if(r!=null){watch.hit(e.getPlayer());cafe.sip(e.getPlayer());}}
  @EventHandler public void move(PlayerMoveEvent e){
     if(e instanceof PlayerTeleportEvent||e.getTo()==null)return;
     if(festival.waiting(e.getPlayer())&&e.getFrom().distanceSquared(e.getTo())>0){e.setCancelled(true);return;}
@@ -2010,7 +2031,7 @@ public class Hop extends JavaPlugin implements Listener {
  void tick(){
     t++;if(t%100==0&&dirty){saveConfig();dirty=false;}
     if(t%2==0)arcade.tick();
-    carnival.tick();
+    carnival.tick();themes.tick();cafe.tick();
     village.tick();swings.tick();commons.tick();watch.tick();nest.music();if(t%10==0)nest.lighting();makeover.spin();makeover.sanctuaryTick();
     for(Player p:new ArrayList<>(users.keySet())){
         Run r=users.get(p);Location l=p.getLocation();
@@ -2149,7 +2170,7 @@ public class Hop extends JavaPlugin implements Listener {
     initCarry();
     w.addPluginChunkTicket(0,2,this);
     for(int i=-2;i<=7;i++)for(int j=0;j<=1;j++)w.addPluginChunkTicket(i,j,this);
-    land.build();nest.cleanStaleLights();for(Chunk ch:w.getLoadedChunks())polishIslandChunk(ch);adventure.pedestals();festival.start();life.build();arcade.setup();carnival.build();village.start();plaza.start();makeover.decor();makeover.carousel();makeover.park();swings.start();Bukkit.getPluginManager().registerEvents(plaza,this);
+    land.build();nest.cleanStaleLights();for(Chunk ch:w.getLoadedChunks())polishIslandChunk(ch);adventure.pedestals();festival.start();life.build();arcade.setup();carnival.build();cafe.build();village.start();plaza.start();makeover.decor();makeover.carousel();makeover.park();swings.start();Bukkit.getPluginManager().registerEvents(plaza,this);
     Bukkit.getPluginManager().registerEvents(village,this);
     Bukkit.getPluginManager().registerEvents(this,this);Bukkit.getScheduler().runTaskTimer(this,this::tick,1,1);
 

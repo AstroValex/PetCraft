@@ -1,4 +1,10 @@
-# PetCraft 5.1.0 for Paper 26.3
+# PetCraft 5.2.0 for Paper 26.3
+
+## What's new in 5.2.0
+- **Moonbean Café** (east of the Great Tree, also on the wheel): a cosy cabin with a fireplace, rain on the windows and Mocha the café cat. Bean the barista makes seven drinks that float beside you steaming (left-click to sip, clink mugs with friends). The music box plays lo-fi only for people inside; right-click it to queue songs, and the boss bar shows what's playing and what's next. Sit on any chair to chill: cozy Acorns every minute (more with company) and a stamp card for regulars.
+- **Living groves**: trees, mushroom caps, crystals and ice around the seven discovery groves gently animate in each grove's own style, with fireflies, honey drips, spore pulses, crystal shimmer, Frostpeak auroras, Moonfall shooting stars and Lilywater glow.
+- **Nova the Star Keeper** now greets you at the Starfall Gate, turning to face you and waving.
+- Saffron at the pyramid is a proper human you can click; her options are a wheel. No more wild skeletons riding the cave spiders.
 
 ## What's new in 5.1.0
 - **Starfall Showdown**: 4 minutes of questing where nobody can get hurt (hits and spells only nudge). The boss bar is a compass pointing to your hidden item (anywhere on the island) or back to your quest giver. Every returned item makes your wand, armor and shove stronger. Two Star Crates drop mid-game: grab one to freeze everyone else for 10 seconds, score +1 and get your next item straight away. When time is up the quest givers wave goodbye and fly off, the island crumbles from the edges inward, and the last animal standing wins; fallen animals watch from a cloud.
