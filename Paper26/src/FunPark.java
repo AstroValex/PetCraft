@@ -707,7 +707,24 @@ final class FunPark {
             transform(rail,q.transform(new Vector3f(0,.02f,side*.45f-.03f)),new Quaternionf(q),new Vector3f(len+.05f,.12f,.06f),0);}
         if(a[1]>.6){BlockDisplay post=block(raw(a[0],0,a[2]),WHITE_CONCRETE);transform(post,new Vector3f(-.06f,0,-.06f),new Quaternionf(),new Vector3f(.12f,(float)a[1],.12f),0);}
     }
-    label(9.9,1.4,-61,"§6§lRAMP §f▲",.7f);
+    label(9.4,1.4,-61,"§6§lRAMP §f▲",.7f);
+    for(int k=0;k+1<RAIL.length;k++){double[] a=RAIL[k],b2=RAIL[k+1];
+        Vector3f dir=new Vector3f((float)(b2[0]-a[0]),(float)(b2[1]-a[1]),(float)(b2[2]-a[2]));float len=dir.length();dir.normalize();
+        Quaternionf q=new Quaternionf().rotationTo(new Vector3f(1,0,0),dir);
+        for(int side:new int[]{-1,1}){BlockDisplay wire=block(raw(a[0],a[1],a[2]),IRON_BLOCK);wire.setDisplayWidth(8);wire.setDisplayHeight(6);
+            transform(wire,q.transform(new Vector3f(0,-.05f,side*.28f-.03f)),new Quaternionf(q),new Vector3f(len+.05f,.06f,.06f),0);}
+        if(a[1]>.6){BlockDisplay post=block(raw(a[0],0,a[2]),GRAY_CONCRETE);transform(post,new Vector3f(-.04f,0,-.04f),new Quaternionf(),new Vector3f(.08f,(float)a[1],.08f),0);}
+    }
+    label(22,1.3,-64.5,"§b§lRAIL §f▲",.65f);
+    label(HOLE_X-.5,1.1,HOLE_Z,"§6§l🐰 BURROW",.65f);
+    for(int k=0;k<8;k++){double a=k*Math.PI/4;BlockDisplay rim=block(raw(HOLE_X+Math.cos(a)*.62,.0,HOLE_Z+Math.sin(a)*.62),BROWN_CONCRETE);transform(rim,new Vector3f(-.12f,0,-.12f),new Quaternionf(),new Vector3f(.24f,.12f,.24f),0);}
+    BlockDisplay pit=block(raw(HOLE_X,0,HOLE_Z),BLACK_CONCRETE);transform(pit,new Vector3f(-.45f,0,-.45f),new Quaternionf(),new Vector3f(.9f,.02f,.9f),0);
+    BlockDisplay kick=block(raw(VUK_X,0,VUK_Z),GRAY_CONCRETE);transform(kick,new Vector3f(-.35f,0,-.35f),new Quaternionf(),new Vector3f(.7f,.04f,.7f),0);
+    for(double[] g:EGG_WALLS){BlockDisplay w=block(raw(g[0],.05,g[1]),LIGHT_BLUE_STAINED_GLASS);bar(w,Math.atan2(g[3]-g[1],g[2]-g[0]),Math.hypot(g[2]-g[0],g[3]-g[1]),0,.12f);}
+    egg=h.w.spawn(raw(EGG_X,.35,eggZ),ItemDisplay.class,e->{e.setPersistent(false);e.setItemStack(new ItemStack(EGG));e.setTeleportDuration(1);e.setBrightness(new Display.Brightness(15,15));});
+    {var tr=egg.getTransformation();tr.getScale().set(.9f);egg.setTransformation(tr);parts.add(egg);}
+    label(EGG_X-.5,1.2,-64.6,"§e§l🥚",.8f);
+    bunny=h.bots.spawn(new Location(h.w,HOLE_X,98.7,HOLE_Z),"","RABBIT",1,new int[]{-1,-1,-1,-1,-1},1.3f);bunny.setCustomNameVisible(false);parts.add(bunny);
     spinner=block(raw(SPIN_X0,0,SPIN_Z),YELLOW_CONCRETE);spinner.setDisplayWidth(4);spinner.setDisplayHeight(3);
     transform(spinner,new Vector3f(0,0,-.02f),new Quaternionf(),new Vector3f((float)(SPIN_X1-SPIN_X0),1f,.04f),0);
     for(double x:new double[]{SPIN_X0,SPIN_X1}){BlockDisplay pst=block(raw(x,0,SPIN_Z),WHITE_CONCRETE);transform(pst,new Vector3f(-.05f,0,-.05f),new Quaternionf(),new Vector3f(.1f,1.15f,.1f),0);}
@@ -742,7 +759,7 @@ final class FunPark {
     p.teleport(to);if(look)h.toast(p,"§a▶ You're on the play pad • the flippers are right below you");
  }
  // ------------------------------------------------------------ balls (multiball ready)
- final class Orb{double x,z,vx,vz;boolean inPlay,launched;int saucerUntil=-1,rampT=-1,saucerCd;ItemDisplay d;
+ final class Orb{double x,z,vx,vz;boolean inPlay,launched;int saucerUntil=-1,rampT=-1,saucerCd,burrowT=-1,burrowCd,railT=-1,popT=-1,orbitAt=-99;ItemDisplay d;
     Orb(double x,double z){this.x=x;this.z=z;}
     void show(double y){
         if(d==null||!d.isValid()){d=h.w.spawn(raw(x,.2,z),ItemDisplay.class,e->{e.setPersistent(false);e.setItemStack(Brawl.model(IRON_BLOCK,"pinball"));e.setTeleportDuration(1);e.setBrightness(new Display.Brightness(15,15));});
@@ -789,7 +806,7 @@ final class FunPark {
  }
  void newGame(){
     balls=3;score=0;mult=1;Arrays.fill(lit,false);extraGiven=false;jackpot=false;resetTargets();
-    for(Orb o:orbs)o.remove();orbs.clear();ramps=0;multiReady=false;multiball=false;kickLit=true;tilted=false;nudges.clear();dropsHit=0;
+    for(Orb o:orbs)o.remove();orbs.clear();eggHits=0;eggZ=-61.9;eggV=0;ramps=0;multiReady=false;multiball=false;kickLit=true;tilted=false;nudges.clear();dropsHit=0;
  }
  void resetTargets(){
     Arrays.fill(dropped,false);resetTargetsAt=-1;
@@ -837,6 +854,7 @@ final class FunPark {
     flippers(false);
     animate();
     if(resetTargetsAt>0&&h.t>=resetTargetsAt)resetTargets();
+    eggTick();
     // the spinner keeps turning and scoring after a fast shot
     if(spinLeft>0){spinLeft--;score+=100*mult;spinAng+=.9;if(h.t%2==0)h.w.playSound(raw(3.5,1,SPIN_Z),Sound.BLOCK_NOTE_BLOCK_HAT,.7f,1.8f);if(spinLeft==0)pinText();}
     if(spinner!=null&&spinner.isValid()&&spinLeft>0)transform(spinner,new Vector3f(0,.5f,0).add(new Quaternionf().rotationX((float)spinAng).transform(new Vector3f(0,-.5f,-.02f))),new Quaternionf().rotationX((float)spinAng),new Vector3f((float)(SPIN_X1-SPIN_X0),1f,.04f),1);
@@ -849,6 +867,8 @@ final class FunPark {
             o.show(.2);continue;
         }
         if(o.rampT>=0){rampTick(o);continue;}
+        if(o.burrowT>=0){burrowTick(o);continue;}
+        if(o.railT>=0){railTick(o);continue;}
         for(int s=1;s<=8;s++){
             double sl=a0l+fl.om*s/8,sr=a0r+fr.om*s/8;
             double oz=o.z;
@@ -860,9 +880,25 @@ final class FunPark {
             if(o.inPlay&&o.x>LANE-.2&&o.z>-63&&o.vx>-.05){o.x=LANE-.2;o.vx=-Math.max(.12,Math.abs(o.vx)*.6);}
             if(o.x>LANE&&o.z>-37.65){o.z=-37.65;o.vz=-Math.abs(o.vz)*.2;o.vx*=.5;}
             // ramp entrance between the left and top bumpers
-            if(o.inPlay&&oz>=-61&&o.z<-61&&o.x>8.4&&o.x<11.4&&o.vz<-.3){o.rampT=0;h.w.playSound(raw(9.9,1,-61),Sound.ENTITY_MINECART_RIDING,.8f,1.6f);break;}
+            if(o.inPlay&&oz>=-61&&o.z<-61&&o.x>8.0&&o.x<10.7&&o.vz<-.3){o.rampT=0;h.w.playSound(raw(9.9,1,-61),Sound.ENTITY_MINECART_RIDING,.8f,1.6f);break;}
+            // the rabbit burrow: a slow ball drops in and vanishes underground; a fast one rattles out of the lip
+            if(o.burrowT<0&&h.t>o.burrowCd&&Math.hypot(o.x-HOLE_X,o.z-HOLE_Z)<.6){
+                if(Math.hypot(o.vx,o.vz)<1.0){o.burrowT=0;o.x=HOLE_X;o.z=HOLE_Z;o.vx=0;o.vz=0;hit(HOLE_X,HOLE_Z,1000,"burrow");
+                    h.w.playSound(raw(HOLE_X,0,HOLE_Z),Sound.BLOCK_ROOTED_DIRT_BREAK,1.2f,.7f);break;}
+                double a=Math.random()*Math.PI*2;o.vx+=Math.cos(a)*.35;o.vz+=Math.sin(a)*.35;o.burrowCd=h.t+10;
+                h.w.playSound(raw(HOLE_X,0,HOLE_Z),Sound.BLOCK_CHAIN_HIT,1,1.6f);if(Math.random()<.3)big("§7§lLIP OUT!\n§fslow down to sink it",IRON_BARS);
+            }
+            // the right habitrail: a ball shot up the top-right gap is caught by a wire rail and carried down the side
+            if(o.inPlay&&oz>=-64.5&&o.z<-64.5&&o.x>20.8&&o.x<23.2&&o.vz<-.35){o.railT=0;h.w.playSound(raw(22,1,-64.5),Sound.BLOCK_CHAIN_PLACE,1,1.4f);
+                if(h.t-o.orbitAt<60){hit(22,-64.5,4000,"loop");big("§b§l⟲ LOOP COMBO!\n§f+"+String.format("%,d",4000*mult),PRISMARINE_CRYSTALS);}break;}
+            // the captive egg: knock it up its glass channel into the target
+            {double dx=o.x-EGG_X,dz=o.z-eggZ,d=Math.hypot(dx,dz);
+                if(d<BR*2&&d>0){double nx=dx/d,nz=dz/d;o.x=EGG_X+nx*BR*2;o.z=eggZ+nz*BR*2;double rel=o.vz-eggV;
+                    if(rel<0&&nz>.3){eggV+=rel*.9;o.vz-=rel*1.2;h.w.playSound(raw(EGG_X,1,eggZ),Sound.ENTITY_TURTLE_EGG_CRACK,.8f,1.4f);}
+                    else{double dot=o.vx*nx+o.vz*nz;if(dot<0){o.vx-=1.5*dot*nx;o.vz-=1.5*dot*nz;}}}}
+            for(double[] g:EGG_WALLS)wall(o,g[0],g[1],g[2],g[3],g[4],0);
             // spinner in the left orbit
-            if(oz>=SPIN_Z&&o.z<SPIN_Z&&o.x>SPIN_X0&&o.x<SPIN_X1){int spins=(int)Math.min(30,Math.abs(o.vz)*28);spinLeft+=spins;hit(3.5,SPIN_Z,200,"spin");if(spins>=15)big("§b§lSPINNER x"+spins,FEATHER);}
+            if((oz>=SPIN_Z)!=(o.z>=SPIN_Z)&&o.x>SPIN_X0&&o.x<SPIN_X1){if(o.vz<0)o.orbitAt=h.t;int spins=(int)Math.min(30,Math.abs(o.vz)*28);spinLeft+=spins;hit(3.5,SPIN_Z,200,"spin");if(spins>=15)big("§b§lSPINNER x"+spins,FEATHER);}
             // kickback in the left outlane
             if(kickLit&&o.x<4&&o.z>-45.5&&o.vz>0){kickLit=false;o.vz=-1.25;o.vx=.04;big("§a§lKICKBACK!\n§fsaved!",PISTON);h.w.playSound(raw(3,1,-44),Sound.BLOCK_PISTON_EXTEND,1.5f,.8f);}
             for(double[] c:BUMP){
@@ -899,7 +935,7 @@ final class FunPark {
                 hit(ROLL[k]+.5,-66,500,"lane");
                 if(lit[0]&&lit[1]&&lit[2]){Arrays.fill(lit,false);mult=Math.min(5,mult+1);kickLit=true;fanfare("§d§l"+mult+"× MULTIPLIER!");big("§d§l"+mult+"× MULTIPLIER\n§fkickback relit",AMETHYST_CLUSTER);}}
         }
-        if(o.rampT<0&&o.saucerUntil<0)o.show(.2);
+        if(o.rampT<0&&o.saucerUntil<0){double y=.2;if(o.popT>0){o.popT--;y=.2+Math.sin(Math.PI*o.popT/14.0)*2.2;}o.show(y);}
         if(o.launched&&o.rampT<0&&h.t%2==0)h.w.spawnParticle(Particle.DUST,raw(o.x,.45,o.z),1,0,0,0,0,new Particle.DustOptions(Color.fromRGB(java.awt.Color.HSBtoRGB(h.t*.02f,1,1)&0xffffff),.9f));
         // a lone ball that rolled back to the plunger can be launched again
         if(orbs.size()==1&&o.x>LANE&&o.z>-38.2&&Math.abs(o.vz)<.05&&!o.inPlay){o.launched=false;o.x=26.5;o.z=-38;}
@@ -909,6 +945,45 @@ final class FunPark {
         if(age>18||!t.isValid()){t.remove();pops.remove(t);popAge.remove(t);continue;}
         Location l=t.getLocation();l.setY(l.getY()+.08);t.teleport(l);
         if(age>12)t.setTextOpacity((byte)(255-(age-12)*35));}
+ }
+ // ------------------------------------------------------------ burrow, habitrail and captive egg
+ static final double HOLE_X=21.5,HOLE_Z=-60.5,VUK_X=3.4,VUK_Z=-61.6;
+ static final double[][] UNDER={{HOLE_X,HOLE_Z},{17,-63.5},{11,-64.5},{6,-63.5},{VUK_X,VUK_Z}};
+ static final double[][] RAIL={{22,.2,-64.5},{23.3,1.8,-66.6},{25.2,2.8,-64.5},{25.6,2.8,-56},{24.8,2.2,-51},{23.2,1.2,-48},{21.3,.2,-46.2}};
+ static final double EGG_X=11.8;static final double[][] EGG_WALLS={{11.15,-64.3,11.15,-61.3,.1},{12.45,-64.3,12.45,-61.3,.1},{11.15,-64.4,12.45,-64.4,.1}};
+ double eggZ=-61.9,eggV;int eggHits;LivingEntity bunny;ItemDisplay egg;
+ void eggTick(){
+    eggV+=.004;eggZ+=eggV;eggV*=.93;
+    if(eggZ>-61.9){eggZ=-61.9;eggV=0;}
+    if(eggZ<-63.75){eggZ=-63.75;if(eggV<-.05){eggHits++;hit(EGG_X,-64,2000,"egg");
+        if(eggHits%3==0){mult=Math.min(5,mult+1);big("§e§l🐣 THE EGG HATCHED!\n§f"+mult+"× multiplier",EGG);fanfare("§e§l🐣 HATCH!");}
+        else big("§e§l🥚 CRACK! "+(eggHits%3)+"/3",EGG);}eggV=Math.abs(eggV)*.4;}
+    if(egg!=null&&egg.isValid())egg.teleport(raw(EGG_X,.35,eggZ));
+ }
+ /** Underground: dirt puffs show the ball travelling, the rabbit peeks out, then the up-kicker pops it out top-left. */
+ void burrowTick(Orb o){
+    o.burrowT++;int T=44;double t=Math.min(1,o.burrowT/(double)T)*(UNDER.length-1);int k=Math.min(UNDER.length-2,(int)t);double f=t-k;
+    double ux=UNDER[k][0]+(UNDER[k+1][0]-UNDER[k][0])*f,uz=UNDER[k][1]+(UNDER[k+1][1]-UNDER[k][1])*f;
+    if(o.d!=null&&o.d.isValid())o.d.teleport(raw(ux,-1.5,uz));
+    if(o.burrowT%3==0)h.w.spawnParticle(Particle.BLOCK,raw(ux,.15,uz),6,.25,.05,.25,0,Material.ROOTED_DIRT.createBlockData());
+    if(o.burrowT%8==0)h.w.playSound(raw(ux,0,uz),Sound.BLOCK_ROOTED_DIRT_STEP,1,.6f);
+    if(bunny!=null&&bunny.isValid()){Location bl=bunny.getLocation();double up=o.burrowT<6?o.burrowT/6.0:o.burrowT<26?1:Math.max(0,1-(o.burrowT-26)/6.0);
+        bl.setY(98.7+up*1.5);bl.setYaw(bl.getYaw()+12);bunny.teleport(bl);}
+    if(o.burrowT==8)big("§6§l🐰 INTO THE BURROW!\n§fwhere will it pop out?",RABBIT_FOOT);
+    if(o.burrowT>=T){
+        o.burrowT=-1;o.burrowCd=h.t+30;o.x=VUK_X;o.z=VUK_Z;o.vx=.38;o.vz=.18;o.popT=14;
+        h.w.playSound(raw(VUK_X,0,VUK_Z),Sound.BLOCK_PISTON_EXTEND,1.3f,1.3f);
+        h.w.spawnParticle(Particle.CLOUD,raw(VUK_X,.4,VUK_Z),12,.2,.1,.2,.05);hit(VUK_X,VUK_Z,500,"pop");
+    }
+ }
+ /** The wire rail: around the top-right corner, down the right side, into the right inlane. */
+ void railTick(Orb o){
+    o.railT++;int seg=RAIL.length-1;double t=Math.min(1,o.railT/34.0)*seg;int k=Math.min(seg-1,(int)t);double f=t-k;
+    double[] a=RAIL[k],b2=RAIL[k+1];
+    o.x=a[0]+(b2[0]-a[0])*f;o.z=a[2]+(b2[2]-a[2])*f;double y=a[1]+(b2[1]-a[1])*f;
+    o.show(y+.25);
+    if(o.railT%2==0)h.w.playSound(raw(o.x,y,o.z),Sound.BLOCK_CHAIN_STEP,.5f,1.8f);
+    if(o.railT>=34){o.railT=-1;o.x=21.3;o.z=-46.2;o.vx=-.12;o.vz=.3;hit(21.3,-46.2,1500,"rail");}
  }
  boolean atDeckish(Player p){Location l=p.getLocation();return l.getWorld()==h.w&&l.getX()>3&&l.getX()<25&&l.getZ()>-41&&l.getZ()<-28&&l.getY()>103;}
  /** The ball rides up the glass ramp, around the left side and drops into the left inlane. */
@@ -1014,7 +1089,10 @@ final class FunPark {
         }
         if(z>=-67&&z<=-65)for(int k=0;k<3;k++)if((int)ROLL[k]==x)m=lit[k]?LIME_CONCRETE:h.t<skillUntil&&k==skillLane?((h.t/4)%2==0?YELLOW_CONCRETE:WHITE_CONCRETE):WHITE_CONCRETE;
         if(x>=2&&x<=3&&z==-44)m=kickLit?LIME_CONCRETE:RED_CONCRETE;                                   // kickback light
-        if(x>=9&&x<=10&&z>=-60&&z<=-59)m=(h.t/5)%2==0?ORANGE_CONCRETE:YELLOW_CONCRETE;                 // ramp arrows
+        if(x>=8&&x<=10&&z>=-60&&z<=-59)m=(h.t/5)%2==0?ORANGE_CONCRETE:YELLOW_CONCRETE;                 // ramp arrows
+        if(x>=21&&x<=22&&z>=-64&&z<=-63)m=(h.t/5)%2==0?LIGHT_BLUE_CONCRETE:WHITE_CONCRETE;              // rail entrance
+        if(Math.hypot(x+.5-HOLE_X,z+.5-HOLE_Z)<1.6&&Math.hypot(x+.5-HOLE_X,z+.5-HOLE_Z)>.8)m=(h.t/4)%2==0?ORANGE_CONCRETE:BROWN_CONCRETE;
+        if(x==11&&z>=-64&&z<=-62)m=YELLOW_CONCRETE;
         if(multiReady&&Math.abs(x-SAUCER_X)<=1.6&&Math.abs(z+.5-SAUCER_Z)<=1.6&&(h.t/3)%2==0)m=MAGENTA_CONCRETE;
         if(x==(int)SAUCER_X&&z==(int)Math.floor(SAUCER_Z))m=BLACK_CONCRETE;
         b(x,-1,z,m);
