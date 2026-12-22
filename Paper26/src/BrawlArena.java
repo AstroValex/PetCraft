@@ -7,7 +7,8 @@ import org.bukkit.generator.ChunkGenerator;
 
 /** Starfall Isle: a six-pointed floating star. Each point is one animal's garden (meadow, mushroom glade,
  *  frost garden, oasis, cherry grove, mossy marsh) with a quest-giver's camp at the tip and bushes to search.
- *  Lanes run to the Starwell plaza in the middle where everyone meets. Pure Java so tests can build it. */
+ *  Lanes run to the Starwell plaza in the middle where everyone meets. Every garden also has a star pad
+ *  that flings you onto a floating islet with a secret bush, and a rainbow glass arch. Pure Java so tests can build it. */
 final class BrawlArena {
  static final int BASE=-36000,STRIDE=192,R=48,YMIN=-16,YMAX=12;
  static final int W=2*R+1,H=YMAX-YMIN+1;
@@ -20,11 +21,14 @@ final class BrawlArena {
     {"sand","sandstone","smooth_sandstone","acacia_leaves","jungle_leaves","jungle_log[axis=y]","orange_wool","red_wool","dead_bush","short_dry_grass","dead_bush","torchflower","short_dry_grass"},
     {"grass_block[snowy=false]","dirt","cherry_planks","cherry_leaves","flowering_azalea_leaves","cherry_log[axis=y]","pink_wool","magenta_wool","pink_petals[facing=north,flower_amount=4]","pink_tulip","allium","pink_petals[facing=east,flower_amount=3]","pink_tulip"},
     {"moss_block","mud","mud_bricks","azalea_leaves","mangrove_leaves[waterlogged=false]","mangrove_log[axis=y]","green_wool","lime_wool","blue_orchid","fern","moss_carpet","blue_orchid","fern"}};
+ static final String[] GLASS={"red_stained_glass","orange_stained_glass","yellow_stained_glass","lime_stained_glass","light_blue_stained_glass","purple_stained_glass","magenta_stained_glass"};
  static final List<String> PAL=new ArrayList<>(List.of("minecraft:air"));
  static final Map<String,Integer> IDX=new HashMap<>(Map.of("minecraft:air",0));
  static final byte[] VOL=new byte[W*W*H];
  static final int[][] CAMPS=new int[6][];
- static final List<int[]> BUSHES=new ArrayList<>();   // wedge, x, z, top y
+ static final List<int[]> BUSHES=new ArrayList<>();   // wedge, x, z, top y, base y, sky (1 = on a floating islet)
+ static final List<int[]> PADS=new ArrayList<>();     // x, z, y (pad surface), islet x, islet z, islet top
+ static final List<int[]> ISLETS=new ArrayList<>();   // wedge, x, z, top y
  static int id(String s){
     if(!s.contains(":"))s="minecraft:"+s;
     if(s.contains("leaves")&&!s.contains("persistent"))s+=s.endsWith("]")?"":"[persistent=true]";
@@ -88,9 +92,8 @@ final class BrawlArena {
         if(r>e-1.2&&r>12&&hash(x,z,21)<.45)for(int y=-2-depth;y<=-1-depth;y++)set(x,y-1,z,"amethyst_block");
     }
     // 2. Starwell spire and lamp posts
-    for(int y=0;y<=5;y++)set(0,y,0,y==5?"sea_lantern":"amethyst_block");
-    set(0,6,0,"amethyst_cluster[facing=up,waterlogged=false]");
-    for(int[] d:new int[][]{{1,0},{-1,0},{0,1},{0,-1}}){set(d[0],0,d[1],"budding_amethyst");set(d[0],1,d[1],"amethyst_cluster[facing=up,waterlogged=false]");}
+    // the middle stays open: the Star Crate lands here, and a giant crystal floats above (runtime display)
+    for(int[] d:new int[][]{{1,1},{-1,1},{1,-1},{-1,-1}}){set(d[0]*4,0,d[1]*4,"budding_amethyst");set(d[0]*4,1,d[1]*4,"amethyst_cluster[facing=up,waterlogged=false]");}
     for(int k=0;k<6;k++){
         double a=tip(k)+Math.PI/6;int x=(int)Math.round(Math.cos(a)*8),z=(int)Math.round(Math.sin(a)*8);
         set(x,0,z,"polished_blackstone_wall[east=none,north=none,south=none,up=true,waterlogged=false,west=none]");
@@ -111,8 +114,9 @@ final class BrawlArena {
         for(int x=-3;x<=3;x++)for(int z=-3;z<=3;z++)set(cx+x,3,cz+z,(x+z+16)%2==0?t[6]:t[7]);
         set(cx,2,cz,"lantern[hanging=true,waterlogged=false]");
         set(cx-2,0,cz-2,"barrel[facing=up,open=false]");set(cx+2,0,cz-2,"chiseled_bookshelf[facing=north,slot_0_occupied=true,slot_1_occupied=false,slot_2_occupied=true,slot_3_occupied=true,slot_4_occupied=false,slot_5_occupied=true]");
-        // trees and decor away from the lane and camp
         List<int[]> taken=new ArrayList<>();
+        dream(i,taken);
+        // trees and decor away from the lane and camp
         for(int n=0;n<3;n++){
             int[] p=spot(i,rng,taken,14,32,6);if(p==null)continue;taken.add(p);tree(i,p[0],p[1]);
         }
@@ -129,7 +133,7 @@ final class BrawlArena {
         // bushes: the searchable hiding places
         int made=0;
         for(int tries=0;tries<1500&&made<18;tries++){
-            int[] p=spot(i,rng,taken,11,40,4);if(p==null)continue;
+            int[] p=spot(i,rng,taken,10,42,tries<900?4:3);if(p==null)continue;
             taken.add(p);made++;
             int top=ground(p[0],p[1]);double rx=1.4+rng.nextDouble()*1.1,rz=1.4+rng.nextDouble()*1.1;int hh=2+rng.nextInt(2);
             String leaf=rng.nextBoolean()?t[3]:t[4];
@@ -137,7 +141,7 @@ final class BrawlArena {
                 double q=x*x/(rx*rx)+z*z/(rz*rz)+(y-.3)*(y-.3)/(hh*hh*.55);
                 if(q<1){int gx=p[0]+x,gz=p[1]+z;int gt=ground(gx,gz);if(Math.hypot(gx,gz)<edge(Math.atan2(gz,gx))-1)set(gx,gt+y,gz,leaf);}
             }
-            BUSHES.add(new int[]{i,p[0],p[1],top+hh});
+            BUSHES.add(new int[]{i,p[0],p[1],top+hh,top,0});
         }
         // flowers and grass everywhere else
         for(int x=-R;x<=R;x++)for(int z=-R;z<=R;z++){
@@ -150,6 +154,42 @@ final class BrawlArena {
         }
     }
  }
+ /** Dream features in every garden: a star pad that flings you up to a floating islet with a secret bush,
+  *  and a glass rainbow arch over the lane. */
+ static void dream(int i,List<int[]> taken){
+    String[] t=PALETTE[i];
+    double ux=Math.cos(tip(i)),uz=Math.sin(tip(i)),nx=-uz,nz=ux;int side=i%2==0?1:-1;
+    int ix=(int)Math.round(ux*25+nx*side*9),iz=(int)Math.round(uz*25+nz*side*9),itop=8;
+    for(int x=-4;x<=4;x++)for(int z=-4;z<=4;z++){
+        double d=Math.hypot(x,z);if(d>4.3)continue;
+        int depth=(int)Math.round((4.3-d)*1.1);
+        for(int y=itop-depth;y<=itop;y++)set(ix+x,y,iz+z,y==itop?t[0]:y==itop-1?t[1]:hash(ix+x,y,iz+z)<.2?"glowstone":"amethyst_block");
+        for(int y=itop+1;y<=YMAX;y++)set(ix+x,y,iz+z,"air");
+    }
+    // the secret bush on top
+    for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++)for(int y=0;y<2;y++)if(x*x+z*z+y*y*2<=5)set(ix+x,itop+1+y,iz+z,t[3]);
+    set(ix+3,itop+1,iz,"lantern[hanging=false,waterlogged=false]");
+    BUSHES.add(new int[]{i,ix,iz,itop+2,itop+1,1});ISLETS.add(new int[]{i,ix,iz,itop});
+    taken.add(new int[]{ix,iz});
+    // the star pad on the ground underneath, a little closer to the centre
+    int px=(int)Math.round(ux*15+nx*side*6),pz=(int)Math.round(uz*15+nz*side*6),py=ground(px,pz);
+    for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++){
+        for(int y=Math.min(py,ground(px+x,pz+z))-1;y<py-1;y++)set(px+x,y,pz+z,t[1]);
+        set(px+x,py-1,pz+z,x==0&&z==0?"pearlescent_froglight[axis=y]":"magenta_glazed_terracotta[facing="+new String[]{"north","east","south","west"}[(x+1+(z+1)*3)%4]+"]");
+        for(int y=py;y<=py+3;y++)set(px+x,y,pz+z,"air");
+    }
+    PADS.add(new int[]{px,pz,py,ix,iz,itop});taken.add(new int[]{px,pz});
+    // a rainbow glass arch over the lane
+    int ax=(int)Math.round(ux*21),az=(int)Math.round(uz*21);
+    for(int k=0;k<=24;k++){
+        double a=Math.PI*k/24;double off=Math.cos(a)*4.5;int hy=(int)Math.round(Math.sin(a)*5.5);
+        int x=(int)Math.round(ax+nx*off),z=(int)Math.round(az+nz*off);
+        int g=ground(x,z);
+        set(x,g+hy,z,GLASS[Math.min(6,k*7/25)]);
+        if(k==0||k==24)for(int y=g;y<g+hy;y++)set(x,y,z,"amethyst_block");
+    }
+ }
+ static boolean sky(int bush){return BUSHES.get(bush)[5]==1;}
  static int[] spot(int i,Random rng,List<int[]> taken,int rmin,int rmax,int gap){
     for(int k=0;k<60;k++){
         double a=tip(i)+(rng.nextDouble()-.5)*Math.PI/3*.92,r=rmin+rng.nextDouble()*(rmax-rmin);
@@ -185,7 +225,7 @@ final class BrawlArena {
  }
  static int center(int slot){return BASE-STRIDE*slot;}
  static int bushAt(int x,int y,int z){
-    for(int k=0;k<BUSHES.size();k++){int[] b=BUSHES.get(k);if(Math.abs(b[1]-x)<=3&&Math.abs(b[2]-z)<=3&&y<=b[3]+1)return k;}
+    for(int k=0;k<BUSHES.size();k++){int[] b=BUSHES.get(k);if(Math.abs(b[1]-x)<=3&&Math.abs(b[2]-z)<=3&&y<=b[3]+1&&y>=b[4]-1)return k;}
     return -1;
  }
  static volatile BlockData[] data;

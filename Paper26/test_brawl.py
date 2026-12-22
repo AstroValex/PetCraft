@@ -33,6 +33,19 @@ class ArenaCheck {
    }
    int[] per=new int[6];
    for(int[] b:BrawlArena.BUSHES){
+     if(b[5]==1){
+       // islet bush: the islet has room to stand next to it and a reachable star pad points at it
+       boolean room=false;for(int dx=-4;dx<=4;dx++)for(int dz=-4;dz<=4;dz++)if(stand(b[1]+dx,b[4],b[2]+dz))room=true;
+       assert room:"no room on islet "+Arrays.toString(b);
+       boolean pad=false;
+       for(int[] pd:BrawlArena.PADS)if(pd[3]==b[1]&&pd[4]==b[2]){
+         assert BrawlArena.get(pd[0],pd[2]-1,pd[1]).contains("froglight");
+         for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++)if(seen.contains((pd[0]+dx)+","+pd[2]+","+(pd[1]+dz)))pad=true;
+       }
+       assert pad:"no reachable pad for "+Arrays.toString(b);
+       assert BrawlArena.bushAt(b[1],b[3]-1,b[2])==BrawlArena.BUSHES.indexOf(b);
+       per[b[0]]++;continue;
+     }
      boolean near=false;
      for(int dx=-4;dx<=4&&!near;dx++)for(int dz=-4;dz<=4&&!near;dz++)for(int y=0;y<=3;y++)
        if(seen.contains((b[1]+dx)+","+y+","+(b[2]+dz))){near=true;break;}
@@ -40,6 +53,7 @@ class ArenaCheck {
      assert BrawlArena.bushAt(b[1],b[3]-1,b[2])>=0;
      per[b[0]]++;
    }
+   assert BrawlArena.PADS.size()==6&&BrawlArena.ISLETS.size()==6;
    for(int i=0;i<6;i++)assert per[i]>=12:"garden "+i+" has "+per[i]+" bushes";
    assert seen.size()>2500:"walkable "+seen.size();
    for(String s:BrawlArena.PAL)assert s.startsWith("minecraft:")&&(!s.contains("leaves")||s.contains("persistent=true")):s;
