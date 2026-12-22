@@ -526,7 +526,7 @@ public class Hop extends JavaPlugin implements Listener {
  }
  long flipUntil;
  boolean flipped(){return flipUntil>System.currentTimeMillis();}
- static final String PACK="84fd5fc00e9c51c9a43a7fecfbf4461cf553a6b8";
+ static final String PACK="8735e045ca3355bb11d6878154bda2edb4479efd";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
  final Set<UUID> dressed=new HashSet<>();
  // Custom models are invisible to clients until the pack resolves successfully.
@@ -757,7 +757,7 @@ public class Hop extends JavaPlugin implements Listener {
         else if(Nest.switchable(m))state=a.stage==1?"off":"on";
         else if(Nest.plant(m))state=a.stage>=2?"on":String.valueOf(a.stage);
     }
-    ItemDisplay piece=a.item(l,"furn_"+i,state,Nest.rug(i)?4:1,0);
+    ItemDisplay piece=a.item(l,"furn_"+i,state,Nest.rug(i)?4:Nest.modelScale(i),0);
     if(Nest.lamp(i)&&a.stage!=1){
         piece.setBrightness(new Display.Brightness(15,12));
         Run viewer=a.only==null?null:users.get(a.only);
@@ -1944,7 +1944,11 @@ public class Hop extends JavaPlugin implements Listener {
  @EventHandler public void place(org.bukkit.event.block.BlockPlaceEvent e){if(e.getBlock().getWorld()==w&&!building.contains(e.getPlayer().getUniqueId()))e.setCancelled(true);}
  @EventHandler public void dig(org.bukkit.event.block.BlockBreakEvent e){if(e.getBlock().getWorld()==w&&!building.contains(e.getPlayer().getUniqueId()))e.setCancelled(true);}
  @EventHandler public void drag(InventoryDragEvent e){if(users.containsKey(e.getWhoClicked()))e.setCancelled(true);}
- @EventHandler public void drop(PlayerDropItemEvent e){if(users.containsKey(e.getPlayer()))e.setCancelled(true);}
+ @EventHandler public void drop(PlayerDropItemEvent e){
+    if(!users.containsKey(e.getPlayer()))return;e.setCancelled(true);
+    Run r=users.get(e.getPlayer());
+    if(r.match!=null&&r.match.type==3&&r.match.brawl!=null){int slot=e.getPlayer().getInventory().getHeldItemSlot();Bukkit.getScheduler().runTask(this,()->r.match.brawl.drop(e.getPlayer(),slot));}
+ }
  @EventHandler public void swap(PlayerSwapHandItemsEvent e){if(users.containsKey(e.getPlayer())){
     e.setCancelled(true);Player p=e.getPlayer();Run r=users.get(p);
     if(r.wheel!=null){wheel.back(p);return;}
@@ -1959,6 +1963,40 @@ public class Hop extends JavaPlugin implements Listener {
     Player p=e.getPlayer();
     if(users.containsKey(p)&&watch.strike(p,e.getAttacked())){e.setCancelled(true);return;}
     if(e.getAttacked() instanceof Player target&&users.containsKey(p)&&users.containsKey(target)){e.setCancelled(true);nudge(p,target);}
+ }
+ // ------------------------------------------------------------------ side dashboard for games
+ final Map<UUID,org.bukkit.scoreboard.Scoreboard> sideBoards=new HashMap<>();
+ /** Shows a scoreboard-style dashboard on the right of the screen for this player. */
+ void sidebar(Player p,String title,List<String> lines){
+    var main=Bukkit.getScoreboardManager().getMainScoreboard();
+    var sb=sideBoards.computeIfAbsent(p.getUniqueId(),k->{
+        var b=Bukkit.getScoreboardManager().getNewScoreboard();
+        for(var team:main.getTeams()){
+            var copy=b.registerNewTeam(team.getName());
+            for(var opt:org.bukkit.scoreboard.Team.Option.values())copy.setOption(opt,team.getOption(opt));
+            copy.setCanSeeFriendlyInvisibles(team.canSeeFriendlyInvisibles());
+            for(String e:team.getEntries())copy.addEntry(e);
+        }
+        return b;
+    });
+    if(t%40==0)for(var team:main.getTeams()){var copy=sb.getTeam(team.getName());if(copy!=null)for(String e:team.getEntries())if(!copy.hasEntry(e))copy.addEntry(e);}
+    if(p.getScoreboard()!=sb)p.setScoreboard(sb);
+    var o=sb.getObjective("side");
+    if(o==null){
+        o=sb.registerNewObjective("side",org.bukkit.scoreboard.Criteria.DUMMY,net.kyori.adventure.text.Component.text(title));
+        o.setDisplaySlot(org.bukkit.scoreboard.DisplaySlot.SIDEBAR);
+        try{o.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.blank());}catch(Throwable ignored){}
+    }
+    o.displayName(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(title));
+    Set<String> want=new HashSet<>();int score=lines.size();
+    for(int i=0;i<lines.size();i++){
+        String line=lines.get(i);while(want.contains(line))line+="§r";
+        want.add(line);o.getScore(line).setScore(score--);
+    }
+    for(String e:new ArrayList<>(sb.getEntries()))if(!want.contains(e)&&o.getScore(e).isScoreSet())sb.resetScores(e);
+ }
+ void clearSidebar(Player p){
+    if(sideBoards.remove(p.getUniqueId())!=null)p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
  }
  final Map<UUID,Integer> nudgeAt=new HashMap<>();
  /** Playful bonk: hitting another animal pushes them a little, never hurts. Not inside Starfall (it has its own fight). */
@@ -2140,7 +2178,7 @@ public class Hop extends JavaPlugin implements Listener {
         }
         boolean clip=!r.mirror&&stat(p,"showAnimal")==0;
         if(clip!=r.clipped){r.clipped=clip;visibility(p,p);}
-        if(r.flat){nest.seatedTick(p,r);if(t%3==0)nest.roomMotion(r);if(t%5==0)nest.drapeMotion(p,r);}
+        if(r.flat){nest.seatedTick(p,r);if(t%3==0)nest.roomMotion(r);if(t%5==0){nest.drapeMotion(p,r);nest.atticTitle(p);}}
         Location pose=body(p);
         r.walking=r.last!=null&&l.distanceSquared(r.last)>.0025;trail(p,r,l);r.last=l;
         animate(p,r,pose);
@@ -2195,7 +2233,7 @@ public class Hop extends JavaPlugin implements Listener {
  @EventHandler public void join(PlayerJoinEvent e){login(e.getPlayer());}
  void leave(Player p){
     Run r=users.get(p);if(r==null)return;
-    wheel.clear(p,r);closet.clear(r);nest.depart(p,r);festival.cancel(p);festival.invites.remove(p);archive.clear(r);life.remove(r);if(r.flat)nest.finish(p,true);landSurvey(p,r);plaza.close(r);plaza.silence(r);p.sendExperienceChange(p.getExp(),p.getLevel());
+    sideBoards.remove(p.getUniqueId());wheel.clear(p,r);closet.clear(r);nest.depart(p,r);festival.cancel(p);festival.invites.remove(p);archive.clear(r);life.remove(r);if(r.flat)nest.finish(p,true);landSurvey(p,r);plaza.close(r);plaza.silence(r);p.sendExperienceChange(p.getExp(),p.getLevel());
     if(r.ride>=0)village.unload(p,r);
     adventure.clear(r);stand(r);arcade.cancel(p);if(r.match!=null)r.match.leave(p);
     for(Player viewer:users.keySet())if(viewer!=p){viewer.showEntity(this,p);p.showEntity(this,viewer);}

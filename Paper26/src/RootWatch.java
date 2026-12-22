@@ -15,7 +15,7 @@ final class RootWatch {
  long until;
  boolean nearby(Player p){
     Hop.Run r=h.users.get(p);
-    return r!=null&&h.chosen(p)&&r.match==null&&r.home==null&&r.ride<0&&!r.mirror
+    return r!=null&&h.chosen(p)&&!h.tutorial.active(p)&&r.match==null&&r.home==null&&r.ride<0&&!r.mirror
         &&p.getWorld()==h.w&&p.getLocation().distanceSquared(h.at(0,0,25))<55*55;
  }
  boolean start(){
@@ -150,7 +150,7 @@ final class RootWatch {
     int age=h.t-begin,count=0;
     for(Player p:h.users.keySet()){
         if(nearby(p))count++;
-        if(h.users.get(p).match==null){if(!bar.getPlayers().contains(p))bar.addPlayer(p);}
+        if(h.users.get(p).match==null&&!h.tutorial.active(p)){if(!bar.getPlayers().contains(p))bar.addPlayer(p);}
         else if(bar.getPlayers().contains(p))bar.removePlayer(p);
     }
     if(h.users.isEmpty()){stop();return;}

@@ -46,7 +46,8 @@ final class Cookies {
     int seconds=Math.max(0,(m.end-Math.max(h.t,m.begin)+19)/20);
     String status=carrier!=null?"§a"+carrier.getName()+" has it!":npcCarrier!=null?"§a"+npcCarrier.getCustomName()+" has it!"
         :droppedAt>=0?"§cDropped! Grab it":"§fSearch the room";
-    bar.setTitle("§6🍪 "+score+" / "+GOAL+"   §f⏱ "+String.format("%d:%02d",seconds/60,seconds%60)+"   "+status);
+    bar.setTitle("");bar.setVisible(false);
+    for(Player p:m.team)h.sidebar(p,"§6§l🍪 COOKIE CHAOS",List.of("§fCookies saved §e"+score+" §7/ "+GOAL,"§fTime §e"+String.format("%d:%02d",seconds/60,seconds%60),"§8─────────────",status,"§8─────────────","§7Find the cookie • bring it","§7to the picnic basket"));
     bar.setProgress(Math.max(0,Math.min(1,seconds/(double)((m.end-m.begin)/20))));
  }
 
@@ -168,6 +169,9 @@ final class Cookies {
 
  // -------------------------------------------------------------- vacuums
  Entity prey(Vac v){
+    // whoever holds the cookie is the only target while it's being carried
+    if(carrier!=null&&safe.getOrDefault(carrier,0)<=h.t)return carrier;
+    if(npcCarrier!=null)return npcCarrier;
     Entity best=null;double bd=Double.MAX_VALUE;
     for(Player p:m.team){
         if(safe.getOrDefault(p,0)>h.t)continue;
@@ -299,6 +303,6 @@ final class Cookies {
     if(d.length()<=speed){a.teleport(t.setDirection(d.lengthSquared()>.001?d:l.getDirection()));path.remove(0);return;}
     Location n=l.add(d.normalize().multiply(speed));if(Math.abs(d.getY())<.8)n.setDirection(d);a.teleport(n);
  }
- void leave(Player p){dropIfCarrying(p);if(bar!=null)bar.removePlayer(p);p.removePotionEffect(org.bukkit.potion.PotionEffectType.NIGHT_VISION);}
- void finish(){if(bar!=null)bar.removeAll();for(Player p:m.team)p.removePotionEffect(org.bukkit.potion.PotionEffectType.NIGHT_VISION);}
+ void leave(Player p){dropIfCarrying(p);h.clearSidebar(p);if(bar!=null)bar.removePlayer(p);p.removePotionEffect(org.bukkit.potion.PotionEffectType.NIGHT_VISION);}
+ void finish(){for(Player p:m.team)h.clearSidebar(p);if(bar!=null)bar.removeAll();for(Player p:m.team)p.removePotionEffect(org.bukkit.potion.PotionEffectType.NIGHT_VISION);}
 }

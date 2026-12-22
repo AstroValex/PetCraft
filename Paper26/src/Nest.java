@@ -232,7 +232,8 @@ final class Nest {
  void finishes(Player p,boolean wall,int rootPage){finishes(p,wall,rootPage,0);}
  void finishes(Player p,boolean wall,int rootPage,int page){
     if(!h.builder(p)){h.wheel.close(p);return;}
-    String key=wall?"wall":"floor";Material[] choices=wall?walls:floors;
+    boolean attic=p.getLocation().getY()>=172.6;
+    String key=(attic?"attic":"")+(wall?"wall":"floor");Material[] choices=wall?walls:floors;
     List<Wheel.Option> o=new ArrayList<>();
     int pages=(choices.length+WHEEL_PAGE-1)/WHEEL_PAGE,shown=Math.floorMod(page,pages);
     for(int i=shown*WHEEL_PAGE;i<Math.min(choices.length,(shown+1)*WHEEL_PAGE);i++){
@@ -241,13 +242,13 @@ final class Nest {
         o.add(new Wheel.Option(Character.toUpperCase(name.charAt(0))+name.substring(1),"§aFree • apply to room",null,m,()->{
             if(!h.builder(p))return;
             Hop.Run r=h.users.get(p);Player host=Bukkit.getPlayer(r.home);if(host==null)return;
-            h.put(host,"finish."+key,n);
+            h.put(host,"finish."+key,attic?n+1:n);
             for(Player g:h.users.keySet())if(r.home.equals(h.users.get(g).home))finish(g,false);
-            h.toast(p,"Applied "+key+" finish");
+            h.toast(p,"Applied "+(attic?"attic ":"")+(wall?"wall":"floor")+" finish");
         }));
     }
     if(pages>1)o.add(new Wheel.Option("More ▶","Page "+(shown+1)+" / "+pages,null,ARROW,()->finishes(p,wall,rootPage,shown+1),null,true,-1));
-    h.wheel.open(p,o,wall?"§6§lWalls":"§6§lFloor",true,()->menuPage(p,rootPage));
+    h.wheel.open(p,o,(attic?"§d§lAttic ":"§6§l")+(wall?"Walls":"Floor"),true,()->menuPage(p,rootPage));
  }
  void layouts(Player p,int rootPage){
     if(!h.builder(p)){h.wheel.close(p);return;}
@@ -331,14 +332,32 @@ final class Nest {
     int floor=reset?0:h.stat(host,"finish.floor"),wall=reset?0:h.stat(host,"finish.wall");
     var wallData=walls[Math.min(wall,walls.length-1)].createBlockData();var floorData=floors[Math.min(floor,floors.length-1)].createBlockData();
     List<org.bukkit.block.BlockState> changes=new ArrayList<>();
+    int aw=reset?0:h.stat(host,"finish.atticwall"),af=reset?0:h.stat(host,"finish.atticfloor");
+    var atticWall=aw>0?walls[Math.min(aw-1,walls.length-1)].createBlockData():null;
+    var atticFloor=(af>0?floors[Math.min(af-1,floors.length-1)]:OAK_PLANKS).createBlockData();
     for(int u=-8;u<=8;u++)for(int v=24;v<=34;v++){
         boolean edge=Math.abs(u)==8||v==24;
-        for(int y:edge?new int[]{67,68,69,70,74,75,76}:new int[]{65,72}){
+        for(int y=65;y<=85;y++){
             org.bukkit.block.Block b=h.w.getBlockAt(Wilds.rx(r.side,u,v),100+y,Wilds.rz(r.side,u,v));
-            if(b.getType()==(edge?SMOOTH_SANDSTONE:OAK_PLANKS)){var st=b.getState();st.setBlockData(edge?wallData:floorData);changes.add(st);}
+            Material t=b.getType();var st=b.getState();
+            if(y==65&&!edge&&t==OAK_PLANKS)st.setBlockData(floorData);
+            else if(y>=67&&y<=70&&edge&&t==SMOOTH_SANDSTONE)st.setBlockData(wallData);
+            else if(y==72&&!edge&&t==OAK_PLANKS)st.setBlockData(atticFloor);
+            else if(y>=73&&(t==SMOOTH_SANDSTONE||t==SPRUCE_PLANKS&&!edge&&v>24&&v<34)){
+                if(atticWall==null)st.setBlockData((t==SMOOTH_SANDSTONE?SMOOTH_SANDSTONE:SPRUCE_PLANKS).createBlockData());
+                else st.setBlockData(atticWall);
+            }
+            else continue;
+            changes.add(st);
         }
     }
     p.sendBlockChanges(changes);
+ }
+ final Set<UUID> upstairs=new HashSet<>();
+ void atticTitle(Player p){
+    boolean up=p.getLocation().getY()>=172.6&&p.getLocation().getY()<180;
+    if(up&&upstairs.add(p.getUniqueId())){p.sendTitle("§d§lThe Attic","§7a cosy hideaway under the roof",4,40,10);p.playSound(p.getLocation(),Sound.BLOCK_WOODEN_TRAPDOOR_OPEN,.8f,.8f);}
+    else if(!up&&p.getLocation().getY()<171.5)upstairs.remove(p.getUniqueId());
  }
  static boolean painting(int i){return i>=92&&i<=94||i>=119&&i<=124;}
  static boolean rug(int i){return i>=128&&i<=131|| i>=111&&i<=113|| i==85||i==86||i==2||i>=60&&i<=67;}
@@ -379,8 +398,8 @@ final class Nest {
  static boolean valid(int i,int turn,int u,int v,int level){
     double x=reach(i,turn,true),z=reach(i,turn,false);
     if(Math.abs(u)+x>(level==1?4.5:7.5)||v-z<24.5||v+z>(level==1?33.5:39.5))return false;
-    // keep the bottom steps of the back-wall stairs and the attic hatch clear (higher steps can have decor underneath)
-    if(intersects(halfWidth(i),halfDepth(i),turn,1.0,.5,0,(level==1?-2.5:-6.5)-u,25-v))return false;
+    // keep the bottom steps of the side stairs clear (higher steps can have decor underneath)
+    if(level==0&&intersects(halfWidth(i),halfDepth(i),turn,.5,1.5,0,-7-u,32-v))return false;
     return level==1||rug(i)||!intersects(halfWidth(i),halfDepth(i),turn,.49,1.99,0,-u,26.5-v);
  }
  int covering(Hop.Run r,int u,int v,boolean carpet,int skip){return covering(r,u,v,carpet,skip,0);}
@@ -1010,11 +1029,13 @@ final class Nest {
  }
  static final int NORMAL=0,SLEEP=1,ROCK=2,PIANO=3,TEA=4;
  static boolean bedSeat(int i){return i==6||i>=20&&i<=27;}
+ /** Beds are drawn a size up and desks a size down so they sit in proportion with sofas and chairs. */
+ static double modelScale(int i){return bedSeat(i)?1.25:i==29||i==31||i==33||i==88?.82:1;}
  static double cushionHeight(int i){
     if(i==0||i==84)return .44;
-    if(i==20)return .46;
-    if(i==24)return .34;
-    if(bedSeat(i))return .38;
+    if(i==20)return .46*1.25;
+    if(i==24)return .34*1.25;
+    if(bedSeat(i))return .38*1.25;
     if(i==12||i==16)return .47;
     if(i==14)return .46;
     if(i==9)return .31;
