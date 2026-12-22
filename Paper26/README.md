@@ -1,4 +1,11 @@
-# PetCraft 5.4.0 for Paper 26.3
+# PetCraft 5.5.0 for Paper 26.3
+
+## What's new in 5.5.0
+- **Starfall Showdown, Hunger Games style**: Twinkle, a giant wizard frog in the middle, asks each player for a different lost item. Hold the Sniffing Paw and left-click bushes to inspect them (one search every 2 seconds), then bring the item to Twinkle for a totally random prize: swords, axes, a trident or mace, armor of any tier (worn right away), healing potions, golden apples, poison or slowness splashes, speed potions… or a rubber duck. Twice Twinkle draws everyone a treasure map to a chest hidden about the same distance from everyone. When time is up Twinkle floats away and everyone fights with plain weapons, no magic and no knockback powers. Everyone has 3 balloon lives and respawns at camp with their stuff; last animal with balloons wins.
+- **Bots look like players**: every minigame bot is a real player-style animal with a random colour and wardrobe cosmetics, tagged [BOT]. Game hosts (Coach Sunny, Chef Crumble, Coach Flurry, Nova), the café barista, Saffron the temple cat and Miss Blossom are dressed-up cosmetic animals too.
+- **Cozy attic**: the upstairs is now a real attic tucked under the sloped roof with wood panelling and beams, reached by one-block-wide floating stairs along the back wall through a hatch. The wall stays visible behind the stairs and you can decorate underneath them.
+- **Balcony**: a thin wood-toned glass rail.
+- The purple-and-moss bounce gardens with four lanterns are removed from the world.
 
 ## What's new in 5.4.0
 - **Your room has an upstairs**: stairs along the right wall lead to a cozy attic room with a closed ceiling and back wall, open toward the view. You can decorate it like the main floor (stairs and the opening stay clear). The balcony glass rail is gone, so the view is fully open (an invisible rail still keeps you safe).

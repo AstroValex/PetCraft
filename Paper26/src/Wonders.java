@@ -43,7 +43,7 @@ final class Wonders {
         if(Math.abs(w.x-x0-8)>30||Math.abs(w.z-z0-8)>30)continue;
         switch(w.kind){
             case ISLET->islet(p,w);
-            case BOUNCE->bounce(p,w);
+            case BOUNCE->{}          // bounce gardens were removed
             case SPECIAL->special(p,w);
             default->rainbow(p,w);
         }
@@ -280,9 +280,18 @@ final class Wonders {
     }
     tags.set(key,org.bukkit.persistence.PersistentDataType.BYTE,(byte)1);
  }
+ /** Bounce gardens (the purple-and-moss patches with four lanterns) are gone: restore the ground there. */
+ void polishBounce(Chunk ch){
+    var tags=ch.getPersistentDataContainer();var key=new NamespacedKey(h,"no_bounce_v1");
+    if(tags.has(key,org.bukkit.persistence.PersistentDataType.BYTE))return;
+    int x0=ch.getX()*16,z0=ch.getZ()*16;
+    List<Wonder> near=all().stream().filter(w->w.kind==BOUNCE&&Math.abs(w.x-x0-8)<=16&&Math.abs(w.z-z0-8)<=16).toList();
+    if(!near.isEmpty())h.restoreColumns(ch,(x,z)->near.stream().anyMatch(w->Math.hypot(w.x-x,w.z-z)<7.2),60,140);
+    tags.set(key,org.bukkit.persistence.PersistentDataType.BYTE,(byte)1);
+ }
  void polishChunk(Chunk ch){
     if(Math.abs(ch.getX())>20||Math.abs(ch.getZ())>20)return;
-    polishIslets(ch);polishLotus(ch);
+    polishIslets(ch);polishLotus(ch);polishBounce(ch);
     var key=new NamespacedKey(h,"natural_wonders_v1");
     var tags=ch.getPersistentDataContainer();
     if(tags.has(key,org.bukkit.persistence.PersistentDataType.BYTE))return;

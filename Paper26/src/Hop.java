@@ -47,12 +47,18 @@ public class Hop extends JavaPlugin implements Listener {
     int x0=ch.getX()*16,z0=ch.getZ()*16;
     boolean any=false;
     for(int u=0;u<16&&!any;u+=3)for(int v=0;v<16;v+=3)if(cascadeZone(x0+u,z0+v))any=true;
-    if(!any||!(w.getGenerator() instanceof Wilds gen))return;
+    if(!any)return;
+    restoreColumns(ch,Hop::cascadeZone,40,150);
+ }
+ /** Put columns of a chunk back exactly as the world generator makes them. */
+ void restoreColumns(Chunk ch,java.util.function.BiPredicate<Integer,Integer> zone,int y0,int y1){
+    if(!(w.getGenerator() instanceof Wilds gen))return;
+    int x0=ch.getX()*16,z0=ch.getZ()*16;
     var data=Bukkit.createChunkData(w);
     gen.generateNoise(w,new Random(0),ch.getX(),ch.getZ(),data);
     for(int u=0;u<16;u++)for(int v=0;v<16;v++){
-        if(!cascadeZone(x0+u,z0+v))continue;
-        for(int y=40;y<150;y++){
+        if(!zone.test(x0+u,z0+v))continue;
+        for(int y=y0;y<y1;y++){
             var want=data.getBlockData(u,y,v);var b=ch.getBlock(u,y,v);
             if(!b.getBlockData().equals(want))b.setBlockData(want,false);
         }
@@ -127,6 +133,7 @@ public class Hop extends JavaPlugin implements Listener {
  final Themes themes=new Themes(this);
  final Cafe cafe=new Cafe(this);
  final FunPark funpark=new FunPark(this);
+ final Bots bots=new Bots(this);
  Plaza plaza=new Plaza(this);
  RootWatch watch=new RootWatch(this);
  Adventure adventure=new Adventure(this);
@@ -518,7 +525,7 @@ public class Hop extends JavaPlugin implements Listener {
  }
  long flipUntil;
  boolean flipped(){return flipUntil>System.currentTimeMillis();}
- static final String PACK="d3a2cd23602e7037a30bd5dc2eaaf655adb1e33c";
+ static final String PACK="769123e7b777b440848c0b407eccc46f77092815";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
  final Set<UUID> dressed=new HashSet<>();
  // Custom models are invisible to clients until the pack resolves successfully.
@@ -585,6 +592,12 @@ public class Hop extends JavaPlugin implements Listener {
         }
     }
     if(current!=null)refresh(p);
+ }
+ /** Wardrobe pieces by name, one per category, for dressing up helper animals. */
+ static int[] look(String... names){
+    int[] wear=new int[5];Arrays.fill(wear,-1);
+    for(String n:names){int i=Arrays.asList(styles).indexOf(n);if(i>=0&&category[i]<5)wear[category[i]]=i;}
+    return wear;
  }
  static String[] colorsFor(String kind){
     return switch(kind){
@@ -1289,7 +1302,7 @@ public class Hop extends JavaPlugin implements Listener {
     for(int i=0;i<Arcade.names.length;i++){
         int n=i;
         button(p,10+2*i,new Material[]{SLIME_BALL,COOKIE,PACKED_ICE,AMETHYST_SHARD}[i],"§6"+arcade.label(i),()->arcade.queue(p,n),
-        new String[]{"§f4v4 • attack the ball to shoot","§f4 teammates • save cookies","§f1 freezer • 3 runners","§f6 animals • quests, spells and the Star Rumble"}[i],
+        new String[]{"§f4v4 • attack the ball to shoot","§f4 teammates • save cookies","§f1 freezer • 3 runners","§f6 animals • quests, random loot, 3 balloon lives"}[i],
         users.get(p).queued==i?"§cLeave queue":"§a20s • AI fills empty places");
     }open(p);
  }
@@ -1729,8 +1742,7 @@ public class Hop extends JavaPlugin implements Listener {
     if(r.mirror){if(p.isSneaking())style(p,8);return;}
     if(r.match!=null){
         if(slot==8){lobby(p);return;}
-        if(r.match.type==3&&slot==1){r.match.brawl.shoot(p);return;}
-        if(r.match.type==3&&slot==2){r.match.brawl.spell(p);return;}
+        if(r.match.type==3&&slot>=1&&slot<=7){r.match.brawl.use(p,slot);return;}
         if(slot==0&&t>=r.match.begin&&r.match.feast==0&&r.match.celebrateUntil==0&&!r.match.frozen.contains(p))power(p,r);
         return;
     }
@@ -2071,7 +2083,7 @@ public class Hop extends JavaPlugin implements Listener {
  void tick(){
     t++;if(t%100==0&&dirty){saveConfig();dirty=false;}
     if(t%2==0)arcade.tick();
-    carnival.tick();themes.tick();cafe.tick();funpark.tick();
+    carnival.tick();themes.tick();cafe.tick();funpark.tick();bots.tick();
     village.tick();swings.tick();commons.tick();watch.tick();nest.music();if(t%10==0)nest.lighting();makeover.spin();makeover.sanctuaryTick();
     for(Player p:new ArrayList<>(users.keySet())){
         Run r=users.get(p);Location l=p.getLocation();

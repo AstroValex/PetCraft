@@ -113,36 +113,50 @@ final class Landscape {
                 if(v==24||edge&&v<34)m=y==66||y==71?STRIPPED_SPRUCE_LOG:SMOOTH_SANDSTONE;
                 if(v==24&&Math.abs(u)<=1&&y<=69)
                     m=y==69||u!=0?DARK_OAK_PLANKS:y==68?OCHRE_FROGLIGHT:STRIPPED_OAK_LOG;
-                if(v==40||edge&&v>=34)m=BARRIER;          // open view: invisible rail only
-                if(y==71&&inside&&(v==34||v==25||edge))m=STRIPPED_DARK_OAK_LOG;
+                if(v==40||edge&&v>=34)m=y==66?BROWN_STAINED_GLASS_PANE:BARRIER;   // a thin wood-toned glass rail
+                if(y==71&&inside&&(v==34||v==25&&!(u>=-4&&u<=-1)||edge))m=STRIPPED_DARK_OAK_LOG;
                 if(y==72){
                     m=inside?(edge||v<=24?SPRUCE_PLANKS:OAK_PLANKS):BARRIER;   // the upstairs floor
                     if(Math.abs(u)==5&&(v==27||v==32))m=OCHRE_FROGLIGHT;
-                    if(u>=6&&u<=7&&(v==28||v==29))m=AIR;                        // stair opening
+                    if(v==25&&(u==-3||u==-2))m=AIR;                             // attic hatch over the stairs
                 }
                 panel(u,v,y,m);
             }
-            // Upstairs: a cozy attic room with a closed ceiling and back wall, open toward the view.
-            if(v<=34)for(int y=73;y<=78;y++){
-                Material m=AIR;
-                if(v==23)m=SPRUCE_PLANKS;
-                else if(v==24||edge)m=y==73||y==77?STRIPPED_SPRUCE_LOG:SMOOTH_SANDSTONE;
-                if(y==78)m=Math.abs(u)==5&&(v==27||v==32)?OCHRE_FROGLIGHT:SPRUCE_PLANKS;
-                panel(u,v,y,m);
+            // The attic: tucked under the sloped roof, wood-panelled ceiling with beams, closed gable at
+            // the back and open toward the view.
+            if(v<=34){
+                int roof=73+(8-Math.abs(u))/2;
+                for(int y=73;y<=85;y++){
+                    Material m=AIR;
+                    if(v==23)m=y<=roof?SPRUCE_PLANKS:AIR;
+                    else if(v==24)m=y<roof?SMOOTH_SANDSTONE:y==roof?SPRUCE_PLANKS:y==roof+1?(side%2==0?DARK_PRISMARINE:MANGROVE_PLANKS):AIR;
+                    else if(y==roof)m=u==0&&(v==27||v==32)?OCHRE_FROGLIGHT:v==27||v==31||v==34?STRIPPED_SPRUCE_LOG:SPRUCE_PLANKS;
+                    else if(y==roof+1)m=side%2==0?DARK_PRISMARINE:MANGROVE_PLANKS;
+                    panel(u,v,y,m);
+                }
             }
-            if(inside)panel(u,v,79+(8-Math.abs(u))/2,side%2==0?DARK_PRISMARINE:MANGROVE_PLANKS);
         }
-        // Stairs up along the right wall: seven steps from the floor to the attic.
-        int fx=Wilds.rx(side,0,-1)-Wilds.rx(side,0,0),fz=Wilds.rz(side,0,-1)-Wilds.rz(side,0,0);
+        // One-block-wide floating stairs along the back wall up to the attic hatch: the wall stays
+        // visible behind them and the space underneath is free to decorate.
+        int fx=Wilds.rx(side,1,0)-Wilds.rx(side,0,0),fz=Wilds.rz(side,1,0)-Wilds.rz(side,0,0);
         String face=fx>0?"east":fx<0?"west":fz>0?"south":"north";
-        for(int k=0;k<7;k++)for(int u=6;u<=7;u++){
-            int v=33-k;
-            for(int y=66;y<66+k;y++)panel(u,v,y,SPRUCE_PLANKS);
+        for(int k=0;k<7;k++){
+            int u=-7+k,v=25;
             if(plan==null)h.w.getBlockAt(Wilds.rx(side,u,v),100+66+k,Wilds.rz(side,u,v)).setBlockData(Bukkit.createBlockData("minecraft:spruce_stairs[facing="+face+",half=bottom,shape=straight,waterlogged=false]"),false);
-            for(int y=67+k;y<=Math.min(72,68+k);y++)if(!(y==72&&v>29))panel(u,v,y,y==72&&k==6?OAK_PLANKS:AIR);
+            else panel(u,v,66+k,SPRUCE_PLANKS);
+        }
+        if(plan==null){
+            // glass rail panes connect to each other
+            for(int v=34;v<=40;v++)for(int u=-8;u<=8;u++){
+                var b=h.w.getBlockAt(Wilds.rx(side,u,v),166,Wilds.rz(side,u,v));
+                if(b.getType()!=BROWN_STAINED_GLASS_PANE)continue;
+                var pane=(org.bukkit.block.data.MultipleFacing)b.getBlockData();
+                for(var f:pane.getAllowedFaces()){var n=b.getRelative(f).getType();pane.setFace(f,n==BROWN_STAINED_GLASS_PANE||n.isOccluding());}
+                b.setBlockData(pane,false);
+            }
         }
         for(int u:new int[]{-6,6}){
-            for(int y=79;y<=95;y++)panel(u,34,y,IRON_CHAIN);
+            for(int y=76;y<=95;y++)panel(u,34,y,IRON_CHAIN);
             for(int v=12;v<=35;v++)panel(u,v,96,DARK_OAK_LOG);
         }
     }

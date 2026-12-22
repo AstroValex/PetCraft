@@ -244,9 +244,7 @@ final class Festival {
         if((keeper==null||!keeper.isValid())&&l.distanceSquared(entrance())<625){
             Location at=h.at(93,0,-108);at.setYaw(0);
             // Saffron is a temple cat: black fur with a golden collar, sitting like a statue.
-            Cat cat=h.npc(at,Cat.class,1.35,"§6Saffron the Temple Cat • right-click");
-            cat.setCatType(Cat.Type.ALL_BLACK);cat.setTamed(true);cat.setCollarColor(DyeColor.YELLOW);cat.setSitting(true);
-            keeper=cat;
+            keeper=h.bots.spawn(at,"§6Saffron the Temple Cat • right-click","CAT",5,Hop.look("Sun halo","Bell collar"),1.5f);
 
         }
         if(l.getY()>=99)p.spawnParticle(Particle.WAX_ON,l.clone().add(0,1,0),6,5,1,5,.01);

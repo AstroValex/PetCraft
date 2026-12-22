@@ -378,9 +378,9 @@ final class Nest {
  static boolean valid(int i,int turn,int u,int v){return valid(i,turn,u,v,0);}
  static boolean valid(int i,int turn,int u,int v,int level){
     double x=reach(i,turn,true),z=reach(i,turn,false);
-    if(Math.abs(u)+x>7.5||v-z<24.5||v+z>(level==1?33.5:39.5))return false;
-    // keep the stairs (and the attic opening above them) clear
-    if(intersects(halfWidth(i),halfDepth(i),turn,1.0,level==1?1.0:4.0,0,6.5-u,(level==1?28.5:29.5)-v))return false;
+    if(Math.abs(u)+x>(level==1?4.5:7.5)||v-z<24.5||v+z>(level==1?33.5:39.5))return false;
+    // keep the bottom steps of the back-wall stairs and the attic hatch clear (higher steps can have decor underneath)
+    if(intersects(halfWidth(i),halfDepth(i),turn,1.0,.5,0,(level==1?-2.5:-6.5)-u,25-v))return false;
     return level==1||rug(i)||!intersects(halfWidth(i),halfDepth(i),turn,.49,1.99,0,-u,26.5-v);
  }
  int covering(Hop.Run r,int u,int v,boolean carpet,int skip){return covering(r,u,v,carpet,skip,0);}

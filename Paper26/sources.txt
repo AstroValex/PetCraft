@@ -35,3 +35,4 @@ src/Carnival.java
 src/Themes.java
 src/Cafe.java
 src/FunPark.java
+src/Bots.java
