@@ -36,6 +36,7 @@ final class Wheel {
     o.add(new Option("Discoveries",Integer.bitCount(h.stat(p,"found"))+"/7 groves found","icon_51",FILLED_MAP,()->open(p,groves(p),"§a§lThe Island",true),null,true,-1));
     o.add(new Option("Friends",h.group(p).size()+" in party • invites & homes","icon_40",NAME_TAG,()->openFriends(p),null,true,-1));
     o.add(new Option("Canopy Terrace","Balcony above the village","furn_11",AMETHYST_BLOCK,()->h.lookout(p)));
+    o.add(new Option("Moonbean Café","Drinks • lo-fi • chill with friends","mug_0",MILK_BUCKET,()->{h.lobby(p);Location c=new Location(h.w,30.5,100,-7.5,180,0);h.travel(p,c);}));
     o.add(new Option("Wardrobe","Outfits • "+h.stat(p,"acorns")+" Acorns","icon_0",LEATHER_CHESTPLATE,()->h.closet.open(p),null,true,-1));
     return o;
  }

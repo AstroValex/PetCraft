@@ -149,6 +149,29 @@ def build_skins(out: Path):
     s.paint('body', cloak, over=True)
     s.im.save(d / 'moss.png')
 
+    # 6 Nova the Star Keeper (Starfall Gate): midnight robe with stars, silver hair, glowing star circlet
+    def starrobe(face, x, y, w, h):
+        if noise(x, y, 14) > .9: return '#fff3a8'
+        if face == 'front' and x in (3, 4): return '#2a1f5c' if y > 1 else '#d8b25a'
+        if y == 6: return '#d8b25a'
+        return shade('#3b2f86', -.12 * noise(x, y, 8))
+    s = person('#f1d6c8', '#e6e9f5', '#7a5cff', starrobe, starrobe, '#1d1840', hair_style='long', brows='#b9bfd8')
+    s.paint('head', lambda f, x, y, w, h: ('#fff3a8' if f == 'front' and y == 1 and x in (2, 3, 4, 5) else '#d8b25a' if y == 1 and f != 'top' else None), over=True)
+    s.px('head', 'front', 3, 0, '#fffbe0', over=True); s.px('head', 'front', 4, 0, '#fffbe0', over=True)
+    s.paint('body', lambda f, x, y, w, h: '#fff3a8' if noise(x, y, 15) > .93 else None, over=True)
+    s.im.save(d / 'nova.png')
+
+    # 7 Bean the Barista (café): cream shirt, green apron, brown hair bun, rosy cheeks
+    def apron(face, x, y, w, h):
+        if face == 'front' and 1 <= x <= 6 and y >= 2: return '#2f6b4f' if not (y == 5 and 2 <= x <= 5) else '#3e8763'
+        if face == 'front' and y < 2 and x in (1, 6): return '#2f6b4f'
+        if face == 'back' and y == 6: return '#2f6b4f'
+        return shade('#f2e6d0', -.06 * noise(x, y, 9))
+    s = person('#f3d0b5', '#6b3f22', '#4a2e1a', apron, '#4a3a30', '#3a2a20')
+    s.px('head', 'front', 1, 5, '#f2a0a0'); s.px('head', 'front', 6, 5, '#f2a0a0')
+    s.paint('head', lambda f, x, y, w, h: ('#6b3f22' if f == 'top' and 2 <= x <= 5 and 2 <= y <= 5 else None), over=True)
+    s.im.save(d / 'barista.png')
+
 # ---------------------------------------------------------------------------------------- wands
 WANDS = {
     'wand_ember': ('#4a2c1a', '#7a4a2a', ['#ffef7a', '#ffb02e', '#ff5a1f', '#b8261a']),
@@ -196,8 +219,31 @@ def build_wands(out: Path):
         (mdl / f'{name}.json').write_text(json.dumps({'parent': 'minecraft:item/handheld', 'textures': {'layer0': f'petcraft:item/{name}'}}))
         (items / f'{name}.json').write_text(json.dumps({'model': {'type': 'minecraft:model', 'model': f'petcraft:item/{name}'}}))
 
+MUGS = ['minecraft:block/white_terracotta', 'minecraft:block/brown_terracotta', 'minecraft:block/lime_terracotta', 'minecraft:block/brown_concrete',
+        'minecraft:block/pink_concrete', 'minecraft:block/orange_terracotta', 'minecraft:block/yellow_terracotta']
+CUPS = ['minecraft:block/white_concrete', 'minecraft:block/red_concrete', 'minecraft:block/white_concrete', 'minecraft:block/orange_concrete',
+        'minecraft:block/white_concrete', 'minecraft:block/glass', 'minecraft:block/light_blue_concrete']
+
+def build_mugs(out: Path):
+    mdl = out / 'assets/petcraft/models/item'; items = out / 'assets/petcraft/items'
+    for i, (liquid, cup) in enumerate(zip(MUGS, CUPS)):
+        foam = 'minecraft:block/white_wool' if i in (0, 1, 2, 5) else liquid
+        el = [
+            {'from': [5, 0, 5], 'to': [11, 7, 11], 'faces': {f: {'texture': '#cup'} for f in ('north', 'south', 'east', 'west', 'down')} | {'up': {'texture': '#liquid'}}},
+            {'from': [5.5, 6.6, 5.5], 'to': [10.5, 7.3, 10.5], 'faces': {'up': {'texture': '#foam'}}},
+            {'from': [11, 2, 7.25], 'to': [13, 3, 8.75], 'faces': {f: {'texture': '#cup'} for f in ('north', 'south', 'east', 'up', 'down')}},
+            {'from': [12, 3, 7.25], 'to': [13, 5, 8.75], 'faces': {f: {'texture': '#cup'} for f in ('north', 'south', 'east', 'west')}},
+            {'from': [11, 5, 7.25], 'to': [13, 6, 8.75], 'faces': {f: {'texture': '#cup'} for f in ('north', 'south', 'east', 'up', 'down')}},
+        ]
+        if i == 5:
+            el.append({'from': [6.5, 7.3, 6.5], 'to': [9.5, 9, 9.5], 'faces': {f: {'texture': '#foam'} for f in ('north', 'south', 'east', 'west', 'up')}})
+        model = {'textures': {'cup': cup, 'liquid': liquid, 'foam': foam, 'particle': cup}, 'elements': el,
+                 'display': {'fixed': {'scale': [1, 1, 1]}, 'gui': {'rotation': [25, 45, 0], 'scale': [1.1, 1.1, 1.1]}, 'ground': {'scale': [.8, .8, .8]}}}
+        (mdl / f'mug_{i}.json').write_text(json.dumps(model))
+        (items / f'mug_{i}.json').write_text(json.dumps({'model': {'type': 'minecraft:model', 'model': f'petcraft:item/mug_{i}'}}))
+
 def build(out: Path):
-    build_skins(out); build_wands(out)
+    build_skins(out); build_wands(out); build_mugs(out)
 
 if __name__ == '__main__':
     import sys

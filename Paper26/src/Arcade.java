@@ -25,10 +25,11 @@ final class Arcade {
  Arcade(Hop plugin){h=plugin;}
  ArmorStand referee;TextDisplay pitchBoard;
  final ArmorStand[] hosts=new ArmorStand[4];
+ Mannequin nova;Location novaHome;int novaWave;
  final ItemDisplay[] trophies=new ItemDisplay[4];
  boolean joinHost(Player p,Entity target){
     if(target==referee){queue(p,0);return true;}
-    for(int i=1;i<names.length;i++)if(target==hosts[i]){queue(p,i);return true;}
+    for(int i=1;i<names.length;i++)if(target==hosts[i]||i==3&&target==nova){queue(p,i);return true;}
     return false;
  }
  void setup(){
@@ -60,14 +61,30 @@ final class Arcade {
         boards[i].setPersistent(false);boards[i].setBillboard(Display.Billboard.CENTER);h.props.add(boards[i]);
         boards[i].setBackgroundColor(Color.fromARGB(235,19,32,47));boards[i].setBrightness(new Display.Brightness(15,15));var tr=boards[i].getTransformation();tr.getScale().set(1.65f);boards[i].setTransformation(tr);
     }
-    ArmorStand guard=hosts[3]=h.actor(h.at(Carnival.GX,0,Carnival.GZ+2),ArmorStand.class,1.18);guard.setRotation(180,0);
-    guard.setArms(true);guard.setBasePlate(false);guard.getEquipment().setHelmet(new ItemStack(DRAGON_HEAD));
-    guard.getEquipment().setChestplate(kit(LEATHER_CHESTPLATE,Color.fromRGB(119,75,195)));
-    guard.getEquipment().setItemInMainHand(new ItemStack(AMETHYST_SHARD));
-    guard.setCustomName("§dWarden Nova");guard.setCustomNameVisible(true);h.props.add(guard);
+    Location gl=h.at(Carnival.GX,0,Carnival.GZ+2);gl.setYaw(180);
+    nova=h.human(gl,"nova","§dNova the Star Keeper");
+    nova.getEquipment().setItemInMainHand(new ItemStack(AMETHYST_SHARD));nova.getEquipment().setItemInOffHand(new ItemStack(NETHER_STAR));
+    h.props.add(nova);
     boards[3]=h.w.spawn(h.at(Carnival.GX,3.9,Carnival.GZ+2),TextDisplay.class);boards[3].setPersistent(false);
     boards[3].setBillboard(Display.Billboard.CENTER);boards[3].setBrightness(new Display.Brightness(15,15));h.props.add(boards[3]);
  } 
+ /** Nova turns to whoever comes near, waves when they arrive, and her crystals sparkle. */
+ void novaTick(){
+    if(nova==null||!nova.isValid()||h.t%3!=0)return;
+    if(novaHome==null)novaHome=nova.getLocation().clone();
+    Player near=null;double best=81;
+    for(Player p:h.users.keySet())if(p.getWorld()==h.w){double d=p.getLocation().distanceSquared(novaHome);if(d<best){best=d;near=p;}}
+    Location l=novaHome.clone();
+    if(near!=null){l.setDirection(near.getLocation().toVector().subtract(l.toVector()).setY(0));
+        if(h.t>=novaWave){nova.swingMainHand();novaWave=h.t+(best<16?60:200);h.w.playSound(l,Sound.BLOCK_AMETHYST_BLOCK_CHIME,.6f,1.5f);}}
+    else l.setYaw(180+(float)(25*Math.sin(h.t*.02)));
+    l.setY(novaHome.getY()+.06*Math.sin(h.t*.1));nova.teleport(l);
+    if(h.t%9==0){
+        Location hand=l.clone().add(0,1.1,0).add(l.getDirection().rotateAroundY(-1.2).multiply(.45));
+        h.w.spawnParticle(Particle.END_ROD,hand,1,.05,.05,.05,.01);
+        h.w.spawnParticle(Particle.DUST,l.clone().add(0,1,0),3,.5,.8,.5,0,new Particle.DustOptions(Color.fromRGB(170,130,255),1));
+    }
+ }
  Location entrance(int i){return i==0?h.at(-29,0,1):i==3?h.at(Carnival.GX,0,Carnival.GZ-4):h.at(h.land.gx(i),0,17);}
  boolean occupied(){return live.stream().anyMatch(m->m.cx==-64);}
 
@@ -108,6 +125,7 @@ final class Arcade {
         referee.setHeadPose(new org.bukkit.util.EulerAngle(.12*Math.sin(h.t*.09),.48*Math.sin(h.t*.05),0));
     }
     schedulePitch();
+    novaTick();
     if(h.t%10==0)pitchBoard.setText("§a§l"+label(0)+"\n§fRight-click referee • join / leave");
     for(int i=0;i<names.length;i++){
         if(i>0){

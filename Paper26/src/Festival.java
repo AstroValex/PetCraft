@@ -16,7 +16,7 @@ final class Festival {
  record Race(Player a,Player b,List<Step> path,int go,Map<Player,Integer> next){}
  final Map<Player,Race> active=new HashMap<>();
  final Set<Player> vault=new HashSet<>();
- Skeleton keeper;
+ LivingEntity keeper;
  final Map<Step,List<Step>> courses=new LinkedHashMap<>();
  void start(){
     try(var input=new java.io.DataInputStream(new java.io.BufferedInputStream(h.getResource("hop/courses.bin")))){
@@ -199,18 +199,20 @@ final class Festival {
     menu(p);return true;
  }
  void menu(Player p){
-    if(!free(p)||p.getLocation().distanceSquared(entrance())>100)return;
-    h.begin(p,"Saffron • keeper of light");
-    h.button(p,11,ORANGE_STAINED_GLASS,"§6Enter the Prism Vault",()->{
-        if(!free(p)||p.getLocation().distanceSquared(entrance())>100)return;
+    if(!free(p)||p.getLocation().distanceSquared(entrance())>144)return;
+    List<Wheel.Option> o=new ArrayList<>();
+    o.add(new Wheel.Option("Prism Vault",h.stat(p,"vaultDay")==day()?"§7Practice • resets tomorrow":"§aGlass maze • 25 Acorns & XP",null,ORANGE_STAINED_GLASS,()->{
+        if(!free(p)||p.getLocation().distanceSquared(entrance())>144)return;
         h.travel(p,h.at(76,-12,-138));vault.add(p);
         p.sendTitle("§bPrism Vault","Find the gold floor in the southeast",5,120,12);
-        p.sendMessage("§eWalk onto gold to escape. Use Compass → Great Tree to leave early.");
-    },h.stat(p,"vaultDay")==day()?"§7Practice • resets tomorrow":"§aMirage trail • 25 Acorns & XP");
-    h.button(p,15,LODESTONE,"§eSun seals • "+Integer.bitCount(seals(p))+"/3",()->{
-        h.put(p,"sealQuest",day());p.sendMessage("§6Tap the lodestones near both palms and behind the pyramid. Find all three before midnight UTC.");
-    },seals(p)==7?"§aComplete • tomorrow":"§fDaily • 18 Acorns & XP");
-    h.open(p);
+        h.toast(p,"Walk onto gold to escape • Wheel → Great Tree to leave early");
+    }));
+    o.add(new Wheel.Option("Sun seals "+Integer.bitCount(seals(p))+"/3",seals(p)==7?"§aComplete • tomorrow":"§fDaily • 18 Acorns & XP",null,LODESTONE,()->{
+        h.put(p,"sealQuest",day());
+        p.sendTitle("§6Sun seals","§fTap the lodestones by both palms and behind the pyramid",4,80,10);
+    }));
+    o.add(new Wheel.Option("Goodbye","Keep exploring the dunes",null,SANDSTONE,()->{}));
+    h.wheel.open(p,o,"§6§lSaffron §7• keeper of light",false);
  }
  boolean block(Player p,Block b){
     if(b.getX()==92&&b.getZ()==-109&&b.getType()==LECTERN){menu(p);return true;}
@@ -240,9 +242,8 @@ final class Festival {
     int x=l.getBlockX(),z=l.getBlockZ();
     if(Wilds.dunes(x,z)<36){
         if((keeper==null||!keeper.isValid())&&l.distanceSquared(entrance())<625){
-            keeper=h.actor(h.at(93,0,-108),Skeleton.class,1);
-            keeper.getEquipment().clear();keeper.getEquipment().setHelmet(new ItemStack(GOLDEN_HELMET));
-            keeper.setCustomName("§6Saffron • Prism Vault");keeper.setCustomNameVisible(true);
+            Location at=h.at(93,0,-108);at.setYaw(0);
+            keeper=h.human(at,"saffron","§6Saffron • right-click");
 
         }
         if(l.getY()>=99)p.spawnParticle(Particle.WAX_ON,l.clone().add(0,1,0),6,5,1,5,.01);
