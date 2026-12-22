@@ -37,7 +37,7 @@ final class Village implements Listener {
     makeWheel();
  }
  boolean inside(Location l,int side){
-    if(l.getY()<165.7||l.getY()>=172)return false;
+    if(l.getY()<165.7||l.getY()>=179)return false;
     int x=l.getBlockX(),z=l.getBlockZ();
     if(side<0)return Math.max(Math.abs(x),Math.abs(z))>=23&&Math.max(Math.abs(x),Math.abs(z))<=40&&Math.min(Math.abs(x),Math.abs(z))<=8;
     int v=Wilds.rz(-side&3,x,z);
@@ -223,7 +223,9 @@ final class Village implements Listener {
             if(live!=null){h.models.getScoreboard().getTeam("pcTumble").removeEntry(live.getUniqueId().toString());live.remove();animals.remove(site);}continue;
         }
         if(live!=null&&live.isValid()){
-            if(live.getLocation().distanceSquared(center)>81||live instanceof Fish&&!live.isInWater())live.teleport(center);
+            // Animals amble around their home spot on their own; they only pop back if they somehow get far away.
+            double d=live.getLocation().distanceSquared(center);
+            if(d>32*32||live instanceof Fish&&!live.isInWater()&&d>4)live.teleport(center);
             continue;
         }
         if(births>=4||Fish.class.isAssignableFrom(site.kind)&&center.getBlock().getType()!=WATER||!center.getBlock().isPassable()||!center.clone().add(0,1,0).getBlock().isPassable())continue;
@@ -232,9 +234,32 @@ final class Village implements Listener {
             e.addScoreboardTag("petcraft_wild");
         });
         if(m instanceof Ageable a){a.setAdult();a.setAgeLock(true);}
+        if(!(m instanceof Fish)&&!(m instanceof Bat)){
+            // Replace vanilla wandering (turtles heading for home beaches, rabbits bolting) with a calm stroll
+            // that stays within a few blocks of the habitat.
+            Bukkit.getMobGoals().removeAllGoals(m);
+            Bukkit.getMobGoals().addGoal(m,1,new Roam(m,center.clone()));
+        }
         if(m instanceof Wolf w)w.setAngry(false);
         animals.put(site,m);births++;
     }
+ }
+ final class Roam implements com.destroystokyo.paper.entity.ai.Goal<Mob>{
+    final com.destroystokyo.paper.entity.ai.GoalKey<Mob> key=com.destroystokyo.paper.entity.ai.GoalKey.of(Mob.class,new NamespacedKey("petcraft","roam"));
+    final Mob mob;final Location home;int next;final Random rnd=new Random();
+    Roam(Mob mob,Location home){this.mob=mob;this.home=home;}
+    public boolean shouldActivate(){return true;}
+    public boolean shouldStayActive(){return true;}
+    public void tick(){
+        if(h.t<next)return;
+        boolean far=mob.getLocation().distanceSquared(home)>7*7;
+        next=h.t+(far?40:60+rnd.nextInt(160));
+        if(!far&&rnd.nextInt(3)==0){mob.getPathfinder().stopPathfinding();return;}   // pause and look around
+        Location to=far?home.clone():home.clone().add(rnd.nextGaussian()*3,0,rnd.nextGaussian()*3);
+        mob.getPathfinder().moveTo(to,mob instanceof Rabbit?1.2:.8);
+    }
+    public com.destroystokyo.paper.entity.ai.GoalKey<Mob> getKey(){return key;}
+    public EnumSet<com.destroystokyo.paper.entity.ai.GoalType> getTypes(){return EnumSet.of(com.destroystokyo.paper.entity.ai.GoalType.MOVE);}
  }
  @EventHandler public void calm(EntityTargetLivingEntityEvent e){
     if(e.getEntity().getScoreboardTags().contains("petcraft_wild"))e.setCancelled(true);

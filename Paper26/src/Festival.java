@@ -229,7 +229,7 @@ final class Festival {
  void tick(Player p,Hop.Run r,Location l){
     if(active.containsKey(p)){run(p,active.get(p),l);return;}
     if(vault.contains(p)){
-        if(l.getBlockY()==88&&l.getBlock().getRelative(0,-1,0).getType()==GOLD_BLOCK){
+        if(l.getBlockY()>=88&&l.getBlockY()<=90&&l.clone().subtract(0,.2,0).getBlock().getType()==GOLD_BLOCK){
             if(h.stat(p,"vaultDay")!=day()){
                 h.put(p,"vaultDay",day());h.put(p,"owned",h.owned(p)|(1L<<59));h.earn(p,25);
                 p.sendTitle("§6Mirage trail","Backpack → Trails • +25 Acorns and XP",4,95,10);
@@ -243,7 +243,10 @@ final class Festival {
     if(Wilds.dunes(x,z)<36){
         if((keeper==null||!keeper.isValid())&&l.distanceSquared(entrance())<625){
             Location at=h.at(93,0,-108);at.setYaw(0);
-            keeper=h.human(at,"saffron","§6Saffron • right-click");
+            // Saffron is a temple cat: black fur with a golden collar, sitting like a statue.
+            Cat cat=h.npc(at,Cat.class,1.35,"§6Saffron the Temple Cat • right-click");
+            cat.setCatType(Cat.Type.ALL_BLACK);cat.setTamed(true);cat.setCollarColor(DyeColor.YELLOW);cat.setSitting(true);
+            keeper=cat;
 
         }
         if(l.getY()>=99)p.spawnParticle(Particle.WAX_ON,l.clone().add(0,1,0),6,5,1,5,.01);

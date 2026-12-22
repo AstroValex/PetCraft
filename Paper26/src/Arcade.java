@@ -25,7 +25,7 @@ final class Arcade {
  Arcade(Hop plugin){h=plugin;}
  ArmorStand referee;TextDisplay pitchBoard;
  final ArmorStand[] hosts=new ArmorStand[4];
- Mannequin nova;Location novaHome;int novaWave;
+ LivingEntity nova;Location novaHome;int novaWave;
  final ItemDisplay[] trophies=new ItemDisplay[4];
  boolean joinHost(Player p,Entity target){
     if(target==referee){queue(p,0);return true;}
@@ -62,8 +62,8 @@ final class Arcade {
         boards[i].setBackgroundColor(Color.fromARGB(235,19,32,47));boards[i].setBrightness(new Display.Brightness(15,15));var tr=boards[i].getTransformation();tr.getScale().set(1.65f);boards[i].setTransformation(tr);
     }
     Location gl=h.at(Carnival.GX,0,Carnival.GZ+2);gl.setYaw(180);
-    nova=h.human(gl,"nova","§dNova the Star Keeper");
-    nova.getEquipment().setItemInMainHand(new ItemStack(AMETHYST_SHARD));nova.getEquipment().setItemInOffHand(new ItemStack(NETHER_STAR));
+    Fox fox=h.npc(gl,Fox.class,1.5,"§dNova the Star Fox");fox.setFoxType(Fox.Type.SNOW);
+    fox.getEquipment().setItemInMainHand(new ItemStack(NETHER_STAR));nova=fox;
     h.props.add(nova);
     boards[3]=h.w.spawn(h.at(Carnival.GX,3.9,Carnival.GZ+2),TextDisplay.class);boards[3].setPersistent(false);
     boards[3].setBillboard(Display.Billboard.CENTER);boards[3].setBrightness(new Display.Brightness(15,15));h.props.add(boards[3]);
@@ -76,7 +76,8 @@ final class Arcade {
     for(Player p:h.users.keySet())if(p.getWorld()==h.w){double d=p.getLocation().distanceSquared(novaHome);if(d<best){best=d;near=p;}}
     Location l=novaHome.clone();
     if(near!=null){l.setDirection(near.getLocation().toVector().subtract(l.toVector()).setY(0));
-        if(h.t>=novaWave){nova.swingMainHand();novaWave=h.t+(best<16?60:200);h.w.playSound(l,Sound.BLOCK_AMETHYST_BLOCK_CHIME,.6f,1.5f);}}
+        if(h.t>=novaWave){novaWave=h.t+(best<16?60:200);h.w.playSound(l,Sound.BLOCK_AMETHYST_BLOCK_CHIME,.6f,1.5f);h.w.spawnParticle(Particle.HEART,l.clone().add(0,1.3,0),1,.2,.1,.2,0);}}
+    int since=h.t-(novaWave-(best<16?60:200));if(since>=0&&since<12)l.add(0,Math.sin(since*Math.PI/12)*.45,0);
     else l.setYaw(180+(float)(25*Math.sin(h.t*.02)));
     l.setY(novaHome.getY()+.06*Math.sin(h.t*.1));nova.teleport(l);
     if(h.t%9==0){

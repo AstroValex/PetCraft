@@ -138,6 +138,8 @@ final class Nest {
  }
  String source(int i){return i==83?"Enter the Sanctuary":Wilds.names[i-69]+" story";}
  void init(Player p){
+    // The second layout is gone: if someone was on the empty spare room, bring their real room back.
+    if(h.getConfig().contains(h.k(p)+"reserve.decor")&&!h.getConfig().contains(h.k(p)+"decor")){swap(p,"reserve");h.saveConfig();}
     if(h.stat(p,"studio36")!=0)return;
     // Preserve both original layouts. Start the new studio with a clear floor.
     if(h.getConfig().contains(h.k(p)+"decor")||h.getConfig().contains(h.k(p)+"finish"))h.put(p,"oldRoom",1);
@@ -202,8 +204,6 @@ final class Nest {
     all.add(new Wheel.Option("Floor finishes","Change your floor • free",null,OAK_PLANKS,()->finishes(p,false,pg),null,true,-1));
     all.add(new Wheel.Option("Wall finishes","Change your walls • free",null,SMOOTH_SANDSTONE,()->finishes(p,true,pg),null,true,-1));
     all.add(new Wheel.Option("Hanging garden","Walk-through indoor curtains",null,FLOWERING_AZALEA_LEAVES,()->drapes(p,pg),null,true,-1));
-    if(p.getUniqueId().equals(r.home))
-        all.add(new Wheel.Option("Saved layouts","Switch your saved rooms",null,CHERRY_DOOR,()->layouts(p,pg),null,true,-1));
     int pages=(all.size()+WHEEL_PAGE-1)/WHEEL_PAGE,shown=Math.floorMod(page,pages);
     List<Wheel.Option> o=new ArrayList<>(all.subList(shown*WHEEL_PAGE,Math.min(all.size(),(shown+1)*WHEEL_PAGE)));
     if(pages>1)o.add(new Wheel.Option("More ▶","Page "+(shown+1)+" / "+pages,null,ARROW,()->menuPage(p,shown+1),null,true,-1));
@@ -221,13 +221,21 @@ final class Nest {
     if(pages>1)o.add(new Wheel.Option("More ▶","Page "+(shown+1)+" / "+pages,null,ARROW,()->browse(p,group,shown+1,rootPage),null,true,-1));
     h.wheel.open(p,o,"§6§l"+groups[group]+" §7• §6◆ "+h.stat(p,"acorns"),true,()->menuPage(p,rootPage));
  }
- static final Material[] floors={OAK_PLANKS,CHERRY_PLANKS,DARK_OAK_PLANKS,BIRCH_PLANKS,DARK_PRISMARINE,SPRUCE_PLANKS,BAMBOO_MOSAIC,POLISHED_ANDESITE,QUARTZ_BRICKS};
- static final Material[] walls={SMOOTH_SANDSTONE,PINK_TERRACOTTA,LIGHT_BLUE_TERRACOTTA,CALCITE,WARPED_PLANKS,BOOKSHELF,WHITE_TERRACOTTA,MUD_BRICKS,PALE_OAK_PLANKS};
- void finishes(Player p,boolean wall,int rootPage){
+ // New finishes are only ever appended so saved choices keep their meaning.
+ static final Material[] floors={OAK_PLANKS,CHERRY_PLANKS,DARK_OAK_PLANKS,BIRCH_PLANKS,DARK_PRISMARINE,SPRUCE_PLANKS,BAMBOO_MOSAIC,POLISHED_ANDESITE,QUARTZ_BRICKS,
+    ACACIA_PLANKS,MANGROVE_PLANKS,PALE_OAK_PLANKS,JUNGLE_PLANKS,CRIMSON_PLANKS,WARPED_PLANKS,MOSS_BLOCK,WHITE_WOOL,PINK_WOOL,LIGHT_BLUE_WOOL,YELLOW_WOOL,
+    POLISHED_TUFF,SMOOTH_STONE,POLISHED_DEEPSLATE,CHISELED_QUARTZ_BLOCK,PACKED_MUD,MUD_BRICKS,TERRACOTTA,WHITE_CONCRETE};
+ static final Material[] walls={SMOOTH_SANDSTONE,PINK_TERRACOTTA,LIGHT_BLUE_TERRACOTTA,CALCITE,WARPED_PLANKS,BOOKSHELF,WHITE_TERRACOTTA,MUD_BRICKS,PALE_OAK_PLANKS,
+    CHERRY_PLANKS,BIRCH_PLANKS,OAK_PLANKS,SPRUCE_PLANKS,DARK_OAK_PLANKS,YELLOW_TERRACOTTA,LIME_TERRACOTTA,PURPLE_TERRACOTTA,MAGENTA_TERRACOTTA,
+    ORANGE_TERRACOTTA,CYAN_TERRACOTTA,BRICKS,STONE_BRICKS,TUFF_BRICKS,DEEPSLATE_TILES,PRISMARINE_BRICKS,MOSS_BLOCK,WHITE_CONCRETE,PINK_CONCRETE,
+    LIGHT_BLUE_CONCRETE,QUARTZ_BRICKS};
+ void finishes(Player p,boolean wall,int rootPage){finishes(p,wall,rootPage,0);}
+ void finishes(Player p,boolean wall,int rootPage,int page){
     if(!h.builder(p)){h.wheel.close(p);return;}
     String key=wall?"wall":"floor";Material[] choices=wall?walls:floors;
     List<Wheel.Option> o=new ArrayList<>();
-    for(int i=0;i<choices.length;i++){
+    int pages=(choices.length+WHEEL_PAGE-1)/WHEEL_PAGE,shown=Math.floorMod(page,pages);
+    for(int i=shown*WHEEL_PAGE;i<Math.min(choices.length,(shown+1)*WHEEL_PAGE);i++){
         int n=i;Material m=choices[i];
         String name=m.name().toLowerCase(Locale.ROOT).replace('_',' ');
         o.add(new Wheel.Option(Character.toUpperCase(name.charAt(0))+name.substring(1),"§aFree • apply to room",null,m,()->{
@@ -238,12 +246,12 @@ final class Nest {
             h.toast(p,"Applied "+key+" finish");
         }));
     }
+    if(pages>1)o.add(new Wheel.Option("More ▶","Page "+(shown+1)+" / "+pages,null,ARROW,()->finishes(p,wall,rootPage,shown+1),null,true,-1));
     h.wheel.open(p,o,wall?"§6§lWalls":"§6§lFloor",true,()->menuPage(p,rootPage));
  }
  void layouts(Player p,int rootPage){
     if(!h.builder(p)){h.wheel.close(p);return;}
     List<Wheel.Option> o=new ArrayList<>();
-    o.add(new Wheel.Option("Second layout","Both layouts are saved • switch when alone",null,CHERRY_DOOR,()->switchRoom(p,"reserve")));
     if(h.getConfig().contains(h.k(p)+"before36")||h.stat(p,"oldRoom")==1)
         o.add(new Wheel.Option("Original layout","Swap with saved 3.5 layout",null,CHEST,()->switchRoom(p,"before36")));
     h.wheel.open(p,o,"§6§lSaved layouts",true,()->menuPage(p,rootPage));
@@ -321,14 +329,16 @@ final class Nest {
  void finish(Player p,boolean reset){
     Hop.Run r=h.users.get(p);Player host=Bukkit.getPlayer(r.home);if(host==null&&!reset)return;
     int floor=reset?0:h.stat(host,"finish.floor"),wall=reset?0:h.stat(host,"finish.wall");
+    var wallData=walls[Math.min(wall,walls.length-1)].createBlockData();var floorData=floors[Math.min(floor,floors.length-1)].createBlockData();
+    List<org.bukkit.block.BlockState> changes=new ArrayList<>();
     for(int u=-8;u<=8;u++)for(int v=24;v<=34;v++){
         boolean edge=Math.abs(u)==8||v==24;
-        for(int y=edge?67:65;y<=(edge?70:65);y++){
-            Location l=h.at(Wilds.rx(r.side,u,v),y,Wilds.rz(r.side,u,v));
-            if(l.getBlock().getType()==(edge?SMOOTH_SANDSTONE:OAK_PLANKS))
-                p.sendBlockChange(l,(edge?walls[wall]:floors[floor]).createBlockData());
+        for(int y:edge?new int[]{67,68,69,70,74,75,76}:new int[]{65,72}){
+            org.bukkit.block.Block b=h.w.getBlockAt(Wilds.rx(r.side,u,v),100+y,Wilds.rz(r.side,u,v));
+            if(b.getType()==(edge?SMOOTH_SANDSTONE:OAK_PLANKS)){var st=b.getState();st.setBlockData(edge?wallData:floorData);changes.add(st);}
         }
     }
+    p.sendBlockChanges(changes);
  }
  static boolean painting(int i){return i>=92&&i<=94||i>=119&&i<=124;}
  static boolean rug(int i){return i>=128&&i<=131|| i>=111&&i<=113|| i==85||i==86||i==2||i>=60&&i<=67;}
@@ -360,23 +370,33 @@ final class Nest {
  static boolean covers(int id,int i,int turn,int u,int v){
     return contains(i,turn,u-(id%20-8),v-id%1000/20,.001);
  }
- static boolean valid(int i,int turn,int u,int v){
+ /** Upstairs pieces use ids offset by UP; level 1 is the attic room above the loft. */
+ static final int UP=20000;
+ static int level(int id){return id>=UP?1:0;}
+ static int base(int id){return id>=UP?id-UP:id;}
+ static int floorY(int level){return level==1?172:165;}
+ static boolean valid(int i,int turn,int u,int v){return valid(i,turn,u,v,0);}
+ static boolean valid(int i,int turn,int u,int v,int level){
     double x=reach(i,turn,true),z=reach(i,turn,false);
-    return Math.abs(u)+x<=7.5&&v-z>=24.5&&v+z<=39.5
-        &&(rug(i)||!intersects(halfWidth(i),halfDepth(i),turn,.49,1.99,0,-u,26.5-v));
+    if(Math.abs(u)+x>7.5||v-z<24.5||v+z>(level==1?33.5:39.5))return false;
+    // keep the stairs (and the attic opening above them) clear
+    if(intersects(halfWidth(i),halfDepth(i),turn,1.0,level==1?1.0:4.0,0,6.5-u,(level==1?28.5:29.5)-v))return false;
+    return level==1||rug(i)||!intersects(halfWidth(i),halfDepth(i),turn,.49,1.99,0,-u,26.5-v);
  }
- int covering(Hop.Run r,int u,int v,boolean carpet,int skip){
+ int covering(Hop.Run r,int u,int v,boolean carpet,int skip){return covering(r,u,v,carpet,skip,0);}
+ int covering(Hop.Run r,int u,int v,boolean carpet,int skip,int lvl){
     for(var e:r.decor.cells.entrySet()){
-        int id=e.getKey();if(id>=4000||id==skip)continue;
+        int id=e.getKey();if(base(id)>=4000||level(id)!=lvl||id==skip)continue;
         var a=e.getValue();int n=index(a.tile);
         if(a.legacyMat)n=-1;
         if(rug(n)==carpet&&covers(id,n,a.turn,u,v))return id;
     }
     return -1;
  }
- boolean overlap(Hop.Run r,int i,int turn,int u,int v,boolean carpet){
+ boolean overlap(Hop.Run r,int i,int turn,int u,int v,boolean carpet){return overlap(r,i,turn,u,v,carpet,0);}
+ boolean overlap(Hop.Run r,int i,int turn,int u,int v,boolean carpet,int lvl){
     for(var e:r.decor.cells.entrySet()){
-        int id=e.getKey();if(id>=4000)continue;
+        int id=e.getKey();if(base(id)>=4000||level(id)!=lvl)continue;
         var piece=e.getValue();int n=piece.legacyMat?-1:index(piece.tile);
         if(rug(n)!=carpet)continue;
         if(intersects(halfWidth(i),halfDepth(i),turn,halfWidth(n),halfDepth(n),piece.turn,id%20-8-u,id%1000/20-v))return true;
@@ -398,7 +418,7 @@ final class Nest {
  }
  int wallCover(Hop.Run r,int id){
     if(id<4000)return -1;
-    for(var e:r.decor.cells.entrySet())if(e.getKey()>=4000)
+    for(var e:r.decor.cells.entrySet())if(e.getKey()>=4000&&e.getKey()<UP)
         for(int cell:footprint(e.getKey(),index(e.getValue().tile)))if(id==cell)return e.getKey();
     return -1;
  }
@@ -940,7 +960,7 @@ final class Nest {
  static boolean verticalContact(double feet,double base,double height){return feet<base+height-.065&&feet+.95>base+.04;}
  boolean enters(Hop.Run r,Location from,double x,double y,double z){
     for(var entry:r.decor.cells.entrySet()){
-        if(entry.getKey()>=1000)continue;
+        if(base(entry.getKey())>=1000)continue;
         var a=entry.getValue();if(a.parts.isEmpty()||a.tile==null)continue;
         int i=a.legacyMat?-1:index(a.tile);if(!solidPiece(i)||rug(i))continue;
         Location c=a.parts.get(0).getLocation();double height=h.heightOf(a.tile);
@@ -1160,7 +1180,7 @@ final class Nest {
     if(section==null)return;
     for(String key:section.getKeys(false))try{
         String[] xyz=key.split("_");int x=Integer.parseInt(xyz[0]),y=Integer.parseInt(xyz[1]),z=Integer.parseInt(xyz[2]);
-        if(xyz.length!=3||y<166||y>171||Math.max(Math.abs(x),Math.abs(z))>40)continue;
+        if(xyz.length!=3||y<166||y>178||Math.max(Math.abs(x),Math.abs(z))>40)continue;
         Block b=h.w.getBlockAt(x,y,z);var old=Bukkit.createBlockData(section.getString(key,"minecraft:air"));
         if(b.getType()==LIGHT&&old.getMaterial().isAir())b.setBlockData(old,false);
     }catch(RuntimeException ignored){}
