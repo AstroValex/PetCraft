@@ -526,7 +526,7 @@ public class Hop extends JavaPlugin implements Listener {
  }
  long flipUntil;
  boolean flipped(){return flipUntil>System.currentTimeMillis();}
- static final String PACK="d8498ef0667a3a385f03351e4b7ff384f2fa3f1c";
+ static final String PACK="84fd5fc00e9c51c9a43a7fecfbf4461cf553a6b8";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
  final Set<UUID> dressed=new HashSet<>();
  // Custom models are invisible to clients until the pack resolves successfully.
