@@ -204,7 +204,7 @@ final class Life {
             var tr=d.getTransformation();tr.getScale().set(.58f);d.setTransformation(tr);
         });p.showEntity(h,r.needs);
         r.spirit=h.w.spawn(l,ItemDisplay.class,d->{
-            d.setVisibleByDefault(false);d.setPersistent(false);d.setBillboard(Display.Billboard.CENTER);
+            d.setVisibleByDefault(false);d.setPersistent(false);d.setBillboard(Display.Billboard.VERTICAL);   // a round 3D buddy: you see its top from above
             d.setBrightness(new Display.Brightness(15,15));d.setTeleportDuration(5);d.setViewRange(.48f);
             var tr=d.getTransformation();tr.getScale().set(.63f);d.setTransformation(tr);
         });
@@ -224,7 +224,7 @@ final class Life {
     }
     if(r.face!=mood){
         ItemStack it=new ItemStack(new Material[]{CYAN_STAINED_GLASS,LIME_STAINED_GLASS,ORANGE_STAINED_GLASS,RED_STAINED_GLASS}[mood]);
-        var meta=it.getItemMeta();meta.setItemModel(new NamespacedKey("petcraft","lumi"+mood));it.setItemMeta(meta);r.spirit.setItemStack(it);
+        var meta=it.getItemMeta();meta.setItemModel(new NamespacedKey("petcraft","lumi3d"+mood));it.setItemMeta(meta);r.spirit.setItemStack(it);
         if(r.face>=0&&mood>=2)h.toast(p,"Lumi feels "+moods[mood]+" • right-click to say hello");
         shortcut(p);
         r.face=mood;

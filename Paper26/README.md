@@ -1,4 +1,15 @@
-# PetCraft 5.9.0 for Paper 26.3
+# PetCraft 5.10.0 for Paper 26.3
+
+## What's new in 5.10.0
+- **Animal picker**: "Choose who to play as", a clear note that your animal is permanent, no colour balls, a tidy colour list that no longer overlaps the animal row. Frog colours are simply Orange, Cream and Green. Black and Speckled chickens lost their odd face spots.
+- **Acorns** really show as the green number above the hotbar now.
+- **Mega Pinball, real-machine rules**: a glowing PLAY pad keeps you right above the flippers; a glass ramp (3 ramps light MULTIBALL at the star saucer, then every ramp is a jackpot); 3-ball multiball; a spinner in the left orbit; a skill shot (hit the blinking top lane right after launch); a kickback in the left outlane; end-of-ball bonus; sneak to nudge, but nudge too much and it TILTS.
+- **Bowling**: you can only bowl from inside the green box. **Seesaws**: the board is solid, so you stand on it instead of walking through it.
+- **Soccer**: animal fans line both sidelines and jump and cheer on every goal.
+- **Lumi** is a round 3D buddy now instead of a flat picture.
+- **Room**: a first-visit room tour (Shift to continue). The decorate wheel is one level: eight categories that open their pieces straight away, with newly unlocked pieces marked ✦ NEW in green. Icons are seen a little from above. A piece you're placing turns red instead of vanishing when it doesn't fit. The attic is back to just its roof: the side stairs and dormer are gone, and a glowing fairy-lift pad in the corner floats you up and down. The balcony benches are gone.
+- **Wardrobe** (travel wheel) only shows what you own; everything else is at Maple's shop. Rose lenses are now round rose-gold lenses (no more duplicate heart glasses), and glasses sit right on pigs and chickens.
+- **Moonbean Café**: real café furniture (round tea tables with armchairs you can sit in, a sofa by the fire, reading chairs, lamps and plants), bistro tables with stools and garden sofas outside, and a clear path to the door (the fountain is gone).
 
 ## What's new in 5.9.0
 - **Fresh start**: a brand-new island (`heartwood_sky18`) and fresh player data, so everyone begins again at the animal picker. The old world folder is left on disk untouched.

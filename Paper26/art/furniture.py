@@ -1281,7 +1281,7 @@ def build(out: Path):
             el['shade'] = False
         # Rugs tilt up to reveal the pattern; wall art is nearly straight-on.
         # Turned 180° so the wheel shows each piece's front (room pieces are placed turned the same way).
-        rot = [60,170,0] if i in RUGS else [8,180,0] if 92<=i<=94 or 119<=i<=124 else [23,155,0]
+        rot = [62,170,0] if i in RUGS else [8,180,0] if 92<=i<=94 or 119<=i<=124 else [38,155,0]   # seen a little from above
         j['display'] = {'gui': {'rotation':rot, 'scale':[1,1,1]}}
         j['ambientocclusion'] = False
         j['gui_light'] = 'front'

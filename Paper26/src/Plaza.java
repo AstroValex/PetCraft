@@ -85,6 +85,16 @@ final class Plaza implements Listener {
     var tr=d.getTransformation();tr.getScale().set(.56f);d.setTransformation(tr);
     r.studio.add(d);p.showEntity(h,d);return d;
  }
+ /** A smaller tappable word with its own hit box height, for tidy lists. */
+ void control(Player p,Hop.Run r,int i,double x,double y,String word,float scale,float hit){
+    var text=labelAt(p,r,x,y,1.74,word);
+    var tr=text.getTransformation();tr.getScale().set(scale);text.setTransformation(tr);
+    Interaction tap=h.w.spawn(h.at(x,126+y-hit/2+.02,1.74),Interaction.class,a->{
+        a.setVisibleByDefault(false);a.setPersistent(false);a.setResponsive(true);
+        a.setInteractionWidth(.5f);a.setInteractionHeight(hit);
+    });
+    r.controls.put(tap,i);r.studio.add(tap);p.showEntity(h,tap);
+ }
  void control(Player p,Hop.Run r,int i,double x,double y,String word){
     var text=labelAt(p,r,x,y,1.74,word);
     if(r.grid){var tr=text.getTransformation();tr.getScale().set(.34f);text.setTransformation(tr);}
@@ -183,7 +193,7 @@ final class Plaza implements Listener {
         p.playSound(p.getLocation(),Sound.ENTITY_PLAYER_LEVELUP,.85f,1.2f);
         p.sendMessage("§6Level "+level(xp)+" • Check the furniture collection at home.");
     }
-    if(h.users.get(p).dev>0)p.sendExperienceChange(0,h.users.get(p).dev);else p.sendExperienceChange(xp%80/80f,level(xp));
+    p.sendExperienceChange(0f,h.stat(p,"acorns"));   // the green number is your Acorns
  }
  void silence(Hop.Run r){
     if(r.bubble!=null)r.bubble.remove();r.bubble=null;r.readers=Set.of();

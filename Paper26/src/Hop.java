@@ -526,7 +526,7 @@ public class Hop extends JavaPlugin implements Listener {
  }
  long flipUntil;
  boolean flipped(){return flipUntil>System.currentTimeMillis();}
- static final String PACK="8ebb7ee7084b11feac0b5cb6089b0d1c07c28201";
+ static final String PACK="33b0a3a7a3438729424ad1fd1716aa3f5266f744";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
  final Set<UUID> dressed=new HashSet<>();
  // Custom models are invisible to clients until the pack resolves successfully.
@@ -602,7 +602,7 @@ public class Hop extends JavaPlugin implements Listener {
  }
  static String[] colorsFor(String kind){
     return switch(kind){
-      case "FROG" -> new String[]{"Temperate","Warm","Cold"};
+      case "FROG" -> new String[]{"Orange","Cream","Green"};
       case "RABBIT" -> new String[]{"Brown","White","Black","Gold","Soft gray"};
       case "FOX" -> new String[]{"Red","Snow"};
       case "WOLF" -> new String[]{"Pale","Snowy","Black","Rusty","Ashen"};
@@ -613,10 +613,10 @@ public class Hop extends JavaPlugin implements Listener {
  }
  static Material swatch(String label){
     return switch(label){
-       case "Red","Temperate","Rusty"->ORANGE_DYE;
+       case "Red","Orange","Rusty"->ORANGE_DYE;
        case "Black","All black"->BLACK_DYE;
-       case "Warm","White","Snowy","Snow"->WHITE_DYE;
-       case "Cold"->LIME_DYE;
+       case "White","Snowy","Snow"->WHITE_DYE;
+       case "Green"->LIME_DYE;
        case "Pink","Spotted"->PINK_DYE;
        case "Gold","Calico","Buff"->YELLOW_DYE;
        case "Ginger"->ORANGE_DYE;
@@ -784,7 +784,7 @@ public class Hop extends JavaPlugin implements Listener {
  void toast(Player p,String text){
     p.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR,new net.md_5.bungee.api.chat.TextComponent("§e"+text));
  }
- void earn(Player p,int n){plaza.xp(p,n);put(p,"acorns",stat(p,"acorns")+n);toast(p,"+"+n+" Acorns");}
+ void earn(Player p,int n){put(p,"acorns",stat(p,"acorns")+n);plaza.xp(p,n);toast(p,"+"+n+" Acorns");}
  ItemStack item(Player p,Material m,String title,String model,String... lore){
     ItemStack it=new ItemStack(m);var meta=it.getItemMeta();meta.setDisplayName(title);
     if(lore.length>0)meta.setLore(Arrays.asList(lore));
@@ -851,6 +851,7 @@ public class Hop extends JavaPlugin implements Listener {
     door.setYaw(r.side*90);door.setPitch(10);travel(p,door);bar(p);pet(p,r);
     nest.init(host);paint(p);nest.drape(p);p.getInventory().setHeldItemSlot(2);roomGuide(p);
     Bukkit.getScheduler().runTaskLater(this,()->{if(users.get(p)==r&&r.flat)nest.finish(p,false);},10);
+    if(host==p)tutorial.startHome(p);
     p.sendTitle("§6"+host.getName()+"’s "+new String[]{"Pond","Sunset","Pines","Fairground"}[r.side]+" loft","Use an empty paw • F for help",3,54,6);
  }
  void roomGuide(Player p){
@@ -1063,7 +1064,7 @@ public class Hop extends JavaPlugin implements Listener {
         double xr=Nest.reach(i,r.rotation,true),zr=Nest.reach(i,r.rotation,false);
         int lim=(int)Math.floor((lvl==1?(Nest.small(i)||Nest.rug(i)?6.5:5.5):7.5)-xr+1e-6),lo=(int)Math.ceil(24.5+zr-1e-6),hi=(int)Math.floor((lvl==1?33.5:39.5)-zr+1e-6);
         int cu=Math.max(-lim,Math.min(lim,u)),cv=Math.max(lo,Math.min(hi,v));
-        if((cu!=u||cv!=v)&&Math.abs(cu-u)<=2&&Math.abs(cv-v)<=2){u=cu;v=cv;id=v*20+u+8+off;b=w.getBlockAt(Wilds.rx(r.side,u,v),fy,Wilds.rz(r.side,u,v));}
+        if((cu!=u||cv!=v)&&Math.abs(cu-u)<=3&&Math.abs(cv-v)<=3){u=cu;v=cv;id=v*20+u+8+off;b=w.getBlockAt(Wilds.rx(r.side,u,v),fy,Wilds.rz(r.side,u,v));}
     }
     if(error!=null){}
     else if(!Nest.valid(i,r.rotation,u,v,lvl))error="Keep the whole piece inside and the stairs and entry clear";
@@ -1095,7 +1096,7 @@ public class Hop extends JavaPlugin implements Listener {
         }
     }
     String key="decor."+id;
-    if(preview&&error!=null){r.sample.clear();if(t%20==0&&r.quote<0)toast(p,error);return;}
+    if(preview&&error!=null){if(t%20==0&&r.quote<0)toast(p,"§c"+error);nest.preview(p,r,b,wall,u,rise,false);return;}
     if(preview){nest.preview(p,r,b,wall,u,rise);return;}
     if(error!=null){toast(p,error);return;}
     if(!freePiece(p,i)){
@@ -1957,7 +1958,8 @@ public class Hop extends JavaPlugin implements Listener {
  }
  @EventHandler public void sneakNext(org.bukkit.event.player.PlayerToggleSneakEvent e){
     Player p=e.getPlayer();Run r=users.get(p);
-    if(r!=null&&e.isSneaking()&&r.wheel==null&&tutorial.active(p))tutorial.next(p);
+    if(r!=null&&e.isSneaking()&&r.wheel==null&&(tutorial.active(p)||tutorial.homeTour(p)))tutorial.next(p);
+    if(r!=null&&e.isSneaking()&&r.match==null)funpark.nudge(p);
  }
  @EventHandler public void drag(InventoryDragEvent e){if(users.containsKey(e.getWhoClicked()))e.setCancelled(true);}
  @EventHandler public void closed(org.bukkit.event.inventory.InventoryCloseEvent e){
@@ -2151,7 +2153,7 @@ public class Hop extends JavaPlugin implements Listener {
                 if(r.dev==0)r.testWear=worn(p);
                 r.dev=Math.max(1,Math.min(100,level));
             }
-            bar(p);pet(p,r);int xp=r.dev>0?(r.dev-1)*80:stat(p,"xp");p.sendExperienceChange(xp%80/80f,Plaza.level(xp));
+            bar(p);pet(p,r);p.sendExperienceChange(0f,stat(p,"acorns"));
             p.sendMessage(r.dev>0?"§eTest level "+r.dev+" • all outfits and furniture • /pet dev off":"§aTest mode off");return true;
         }
     }
@@ -2202,8 +2204,8 @@ public class Hop extends JavaPlugin implements Listener {
         }
         boolean clip=!r.mirror&&stat(p,"showAnimal")==0;
         if(clip!=r.clipped){r.clipped=clip;visibility(p,p);}
-        if(t%10==0){int acorns=stat(p,"acorns");if(p.getLevel()!=acorns)p.setLevel(acorns);if(p.getExp()!=0)p.setExp(0);}   // Acorns show as the green number above the hotbar
-        if(r.flat){nest.seatedTick(p,r);if(t%3==0)nest.roomMotion(r);if(t%5==0){nest.drapeMotion(p,r);nest.atticTitle(p);}}
+        if(t%10==0){int acorns=stat(p,"acorns");if(p.getLevel()!=acorns||t%100==0){p.setLevel(acorns);p.setExp(0);p.sendExperienceChange(0f,acorns);}}   // Acorns show as the green number above the hotbar
+        if(r.flat){nest.seatedTick(p,r);if(t%3==0)nest.roomMotion(r);if(t%5==0){nest.drapeMotion(p,r);nest.atticTitle(p);}if(t%2==0)nest.lift(p,r);}
         Location pose=body(p);
         r.walking=r.last!=null&&l.distanceSquared(r.last)>.0025;trail(p,r,l);r.last=l;
         animate(p,r,pose);

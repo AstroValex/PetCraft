@@ -40,26 +40,25 @@ final class Creator {
     h.plaza.close(r);
     int k=kindIndex(r);String[] labels=Hop.colorsFor(r.kind);
     r.preview=Math.max(0,Math.min(r.preview,labels.length-1));
-    h.plaza.labelAt(p,r,0,1.92,2.3,"§6§lCHOOSE YOUR ANIMAL");
+    h.plaza.labelAt(p,r,0,1.95,2.3,"§6§lCHOOSE WHO TO PLAY AS");
+    var note=h.plaza.labelAt(p,r,0,1.83,2.3,"§7Choose carefully • your animal is §cpermanent");
+    {var t0=note.getTransformation();t0.getScale().set(.45f);note.setTransformation(t0);}
     var name=h.plaza.labelAt(p,r,0,1.58,2.2,"§f§l"+nice(r.kind)+"\n§b"+BLURB[k]);
     var tr=name.getTransformation();tr.getScale().set(.62f);name.setTransformation(tr);
-    h.plaza.control(p,r,70,.78,1.5,"§e§l◀");
-    h.plaza.control(p,r,71,-.78,1.5,"§e§l▶");
+    h.plaza.control(p,r,70,1.2,1.6,"§e§l◀");
+    h.plaza.control(p,r,71,-1.2,1.6,"§e§l▶");
     // all seven animals as little cards along the bottom, in front of the big preview
     for(int i=0;i<Hop.pets.length;i++){
         double x=1.35-i*.45;
         mini(p,r,x,.02,i,i==k);
-        h.plaza.control(p,r,50+i,x,.4,(i==k?"§a":"§7")+nice(Hop.pets[i]));
+        h.plaza.control(p,r,50+i,x,.4,(i==k?"§a§l":"§7")+nice(Hop.pets[i]));
     }
-    // colour swatches stacked on the left
-    for(int i=0;i<labels.length;i++){
-        double y=1.22-i*.25;
-        swatch(p,r,1.28,y-.08,SWATCH[k][i],i==r.preview);
-        h.plaza.control(p,r,60+i,1.72,y-.04,(i==r.preview?"§a✓ ":"§f")+labels[i]);
-    }
-    h.plaza.control(p,r,72,-1.45,1.1,"§b⟳ Turn");
-    h.plaza.control(p,r,73,-1.45,.7,r.confirmBuy?"§a§l✓ Tap again":"§a§lConfirm");
-    if(r.confirmBuy)h.plaza.labelAt(p,r,-1.45,.45,1.74,"§cYour animal is permanent");
+    // colours: a clean list on the left, well above the animal row
+    var head=h.plaza.labelAt(p,r,1.6,1.42,1.74,"§6§lColour");{var t1=head.getTransformation();t1.getScale().set(.42f);head.setTransformation(t1);}
+    for(int i=0;i<labels.length;i++)h.plaza.control(p,r,60+i,1.6,1.26-i*.13,(i==r.preview?"§a§l▶ ":"§f")+labels[i],.38f,.12f);
+    h.plaza.control(p,r,72,-1.5,1.2,"§b⟳ Turn");
+    h.plaza.control(p,r,73,-1.5,.88,r.confirmBuy?"§a§l✓ Tap again":"§a§lConfirm");
+    if(r.confirmBuy)h.plaza.labelAt(p,r,-1.5,.68,1.74,"§cThis can't be changed later");
  }
  static String nice(String kind){return kind.charAt(0)+kind.substring(1).toLowerCase(Locale.ROOT);}
  void mini(Player p,Hop.Run r,double x,double y,int i,boolean selected){
