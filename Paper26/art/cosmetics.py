@@ -47,6 +47,9 @@ class Fit:
         self.back = (self.hx, by1, max(hz1 + .6, (bz0 + bz1) / 2 + .3))
         self.bw = bx1 - bx0
         self.tall_ears = a.get('tall_ears', False)
+        # hats sit on top of what pokes up from the head: the pig's ears and the chicken's comb
+        if kind == 'chicken': self.hy += 1.5
+        if kind == 'pig': self.hy += .75
         if kind == 'frog':
             # Frogs wear hats perched on top of their eye bumps, never over the eyes.
             self.hy = max(e[1][1] for e in a['ears']) - .15

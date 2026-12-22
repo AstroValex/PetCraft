@@ -222,7 +222,7 @@ def build_wands(out: Path):
 MUGS = ['minecraft:block/white_terracotta', 'minecraft:block/brown_terracotta', 'minecraft:block/lime_terracotta', 'minecraft:block/brown_concrete',
         'minecraft:block/pink_concrete', 'minecraft:block/orange_terracotta', 'minecraft:block/yellow_terracotta']
 CUPS = ['minecraft:block/white_concrete', 'minecraft:block/red_concrete', 'minecraft:block/white_concrete', 'minecraft:block/orange_concrete',
-        'minecraft:block/white_concrete', 'minecraft:block/glass', 'minecraft:block/light_blue_concrete']
+        'minecraft:block/white_concrete', 'minecraft:block/light_gray_concrete', 'minecraft:block/light_blue_concrete']
 
 def build_mugs(out: Path):
     mdl = out / 'assets/petcraft/models/item'; items = out / 'assets/petcraft/items'

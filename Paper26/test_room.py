@@ -27,7 +27,7 @@ class RoomCheck {
       assert span(i,t,true)==x&&span(i,t,false)==z;
       for(int u=-8;u<=8;u++)for(int v=24;v<=40;v++){
          boolean old=Math.abs(u)+x<=7&&v-z>=25&&v+z<=39&&(rug(i)||Math.abs(u)>x||v-z>28)
-            &&!(u-x<=-6&&u+x>=-6&&v-z<=33&&v+z>=33);   // the fairy lift pad stays clear
+            &&!(u-x<=-5&&v-z<=25)&&!(u-x<=-7&&v-z<=28&&v+z>=26);   // the attic stairs stay clear
          assert valid(i,t,u,v)==old: i+" "+t+" "+u+" "+v;
       }
    }

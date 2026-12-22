@@ -435,8 +435,8 @@ final class Wheel {
     State s=r.wheel;if(s==null)return;
     if(!p.isSneaking())s.waitSneakRelease=false;
     if(h.tutorial.holdWheel(p)){
-        // the tour is explaining the choices: Shift moves on instead of closing, and the explained choice stays lit
-        if(p.isSneaking()&&!s.waitSneakRelease){s.waitSneakRelease=true;h.tutorial.next(p);if(r.wheel!=s)return;}
+        // the tour is explaining the choices: F moves on, Shift doesn't close it, and the explained choice stays lit
+        if(p.isSneaking())s.waitSneakRelease=true;
         s.opened=Math.max(s.opened,h.t-20*60);
     }
     else if((p.isSneaking()&&!s.waitSneakRelease)||h.t-s.opened>20*90||p.getWorld()!=h.w||p.getLocation().distanceSquared(s.hold)>4){close(p);return;}

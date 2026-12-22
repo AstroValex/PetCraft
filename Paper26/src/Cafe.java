@@ -274,7 +274,7 @@ final class Cafe {
  void serve(Player p,int n){
     Cup old=cups.remove(p);if(old!=null)old.mug().remove();
     ItemDisplay mug=h.w.spawn(p.getLocation().add(0,1,0),ItemDisplay.class,e->{e.setPersistent(false);});
-    mug.setItemStack(h.dressed.contains(p.getUniqueId())?mugItem(n):new ItemStack(DRINK_ICONS[n]));mug.setTeleportDuration(2);
+    mug.setItemStack(mugItem(n));mug.setTeleportDuration(2);
     var tr=mug.getTransformation();tr.getScale().set(.3f);mug.setTransformation(tr);mug.setTeleportDuration(1);
     cups.put(p,new Cup(mug,n,h.t+20*90));
     barista.swingOffHand();
@@ -330,7 +330,7 @@ final class Cafe {
         Location l=p.getLocation();double yaw=Math.toRadians(l.getYaw());
         int s=h.t-sipAt.getOrDefault(p,-99);boolean sipping=s<16;double lift=sipping?Math.sin(Math.PI*s/16):0;
         double fwd=.34-.08*lift,up=.42+.22*lift;
-        Location at=l.clone().add(-Math.sin(yaw)*fwd,up,Math.cos(yaw)*fwd);at.setYaw(l.getYaw()+180);at.setPitch((float)(-50*lift));
+        Location at=l.clone().add(-Math.sin(yaw)*fwd,up,Math.cos(yaw)*fwd);at.setYaw(l.getYaw()+180);at.setPitch((float)(55*lift));   // tip the mug back toward the face, never spill forward
         c.mug().teleport(at);
         if(h.t%10==0)h.w.spawnParticle(Particle.WHITE_SMOKE,at.clone().add(0,.3,0),1,.02,.05,.02,.005);
     }
