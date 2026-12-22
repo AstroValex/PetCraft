@@ -84,6 +84,7 @@ final class Life {
  }
  static final int HOTBAR=6;
  void menu(Player p){
+    h.tutorial.event(p,"lumi");
     Hop.Run r=h.users.get(p);if(r==null||r.match!=null||r.mirror||r.ride>=0||!h.chosen(p)||r.flat&&r.edit>=0)return;
     int hunger=h.stat(p,"hungry"),quiet=h.stat(p,"quiet");
     List<Wheel.Option> o=new ArrayList<>();

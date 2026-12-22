@@ -429,7 +429,7 @@ final class Arcade {
         }
         if(type==3){
             if(h.t>=begin)brawl.tick();
-            else if(h.t%20==0)for(Player p:team)p.sendTitle("§d"+((begin-h.t+19)/20),"§fSearch bushes • help your quest giver",0,18,2);
+            else if(h.t%20==0)for(Player p:team)p.sendTitle("§d"+((begin-h.t+19)/20),"§fLeft-click: search bushes • Right-click: animal power",0,18,2);
             return;
         }
         if(type==0){

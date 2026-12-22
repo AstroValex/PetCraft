@@ -134,6 +134,7 @@ public class Hop extends JavaPlugin implements Listener {
  final Cafe cafe=new Cafe(this);
  final FunPark funpark=new FunPark(this);
  final Bots bots=new Bots(this);
+ final Tutorial tutorial=new Tutorial(this);
  Plaza plaza=new Plaza(this);
  RootWatch watch=new RootWatch(this);
  Adventure adventure=new Adventure(this);
@@ -525,7 +526,7 @@ public class Hop extends JavaPlugin implements Listener {
  }
  long flipUntil;
  boolean flipped(){return flipUntil>System.currentTimeMillis();}
- static final String PACK="606b54518f84aea737b26fa8d924655d546041fe";
+ static final String PACK="d8498ef0667a3a385f03351e4b7ff384f2fa3f1c";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
  final Set<UUID> dressed=new HashSet<>();
  // Custom models are invisible to clients until the pack resolves successfully.
@@ -1699,6 +1700,7 @@ public class Hop extends JavaPlugin implements Listener {
     if(festival.waiting(p)||t<r.ready||p.isSneaking()||r.seat!=null||r.ride>=0||r.flat||r.mirror)return;
     if(r.match!=null&&(r.match.frozen.contains(p)||r.match.type==3&&!r.match.brawl.alive(p)))return;
     Location l=p.getLocation();Vector v=l.getDirection().normalize();
+    tutorial.event(p,"power");
     int type=r.match==null?-1:r.match.type;boolean compact=type==0||type==2||type==3;
     if(r.kind.equals("FOX")){
         // Search all the way along the aim ray. Ordinary solid blocks may be crossed;
@@ -1954,7 +1956,24 @@ public class Hop extends JavaPlugin implements Listener {
  }
  // Critters are invulnerable props, so catch the swing before vanilla ignores it.
  @EventHandler public void attack(io.papermc.paper.event.player.PrePlayerAttackEntityEvent e){
-    if(users.containsKey(e.getPlayer())&&watch.strike(e.getPlayer(),e.getAttacked()))e.setCancelled(true);
+    Player p=e.getPlayer();
+    if(users.containsKey(p)&&watch.strike(p,e.getAttacked())){e.setCancelled(true);return;}
+    if(e.getAttacked() instanceof Player target&&users.containsKey(p)&&users.containsKey(target)){e.setCancelled(true);nudge(p,target);}
+ }
+ final Map<UUID,Integer> nudgeAt=new HashMap<>();
+ /** Playful bonk: hitting another animal pushes them a little, never hurts. Not inside Starfall (it has its own fight). */
+ void nudge(Player p,Player target){
+    Run r=users.get(p),o=users.get(target);
+    if(r==null||o==null||o.seat!=null||o.ride>=0||r.mirror||o.mirror)return;
+    if(r.match!=null&&r.match.type==3||o.match!=null&&o.match.type==3)return;
+    if(t<nudgeAt.getOrDefault(p.getUniqueId(),0))return;
+    nudgeAt.put(p.getUniqueId(),t+8);
+    Vector dir=target.getLocation().toVector().subtract(p.getLocation().toVector()).setY(0);
+    if(dir.lengthSquared()<.01)dir=p.getLocation().getDirection().setY(0);
+    dir.normalize().multiply(p.isSprinting()?.75:.55).setY(.32);
+    target.setVelocity(dir);
+    w.playSound(target.getLocation(),Sound.ENTITY_SLIME_JUMP_SMALL,.8f,1.4f);
+    w.spawnParticle(Particle.CRIT,target.getLocation().add(0,.5,0),6,.2,.2,.2,.05);
  }
  @EventHandler public void hunger(FoodLevelChangeEvent e){if(users.containsKey(e.getEntity()))e.setCancelled(true);}
  @EventHandler public void pickup(EntityPickupItemEvent e){if(users.containsKey(e.getEntity()))e.setCancelled(true);}
@@ -2083,7 +2102,7 @@ public class Hop extends JavaPlugin implements Listener {
  void tick(){
     t++;if(t%100==0&&dirty){saveConfig();dirty=false;}
     if(t%2==0)arcade.tick();
-    carnival.tick();themes.tick();cafe.tick();funpark.tick();bots.tick();
+    carnival.tick();themes.tick();cafe.tick();funpark.tick();bots.tick();tutorial.tick();
     village.tick();swings.tick();commons.tick();watch.tick();nest.music();if(t%10==0)nest.lighting();makeover.spin();makeover.sanctuaryTick();
     for(Player p:new ArrayList<>(users.keySet())){
         Run r=users.get(p);Location l=p.getLocation();

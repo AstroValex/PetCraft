@@ -100,6 +100,17 @@ final class BrawlArena {
         set(x,1,z,"polished_blackstone_wall[east=none,north=none,south=none,up=true,waterlogged=false,west=none]");
         set(x,2,z,"pearlescent_froglight[axis=y]");
     }
+    // 2b. lantern posts lining every lane, so the paths glow at night
+    for(int i=0;i<6;i++){
+        double ux=Math.cos(tip(i)),uz=Math.sin(tip(i)),nx=-uz,nz=ux;
+        for(int tt=14;tt<=30;tt+=8)for(int sd=-1;sd<=1;sd+=2){
+            int x=(int)Math.round(ux*tt+nx*sd*2.6),z=(int)Math.round(uz*tt+nz*sd*2.6),g=ground(x,z);
+            if(!get(x,g,z).equals("minecraft:air"))continue;
+            set(x,g,z,"spruce_fence[east=false,north=false,south=false,waterlogged=false,west=false]");
+            set(x,g+1,z,"spruce_fence[east=false,north=false,south=false,waterlogged=false,west=false]");
+            set(x,g+2,z,"lantern[hanging=false,waterlogged=false]");
+        }
+    }
     // 3. each garden: camp, trees, bushes, flowers, a pond
     for(int i=0;i<6;i++){
         String[] t=PALETTE[i];Random rng=new Random(4400+i);
@@ -150,7 +161,7 @@ final class BrawlArena {
             int top=ground(x,z);if(!get(x,top,z).equals("minecraft:air")||get(x,top-1,z).equals("minecraft:air"))continue;
             if(get(x,top-1,z).contains("water")||get(x,top-1,z).contains("ice")||get(x,top-1,z).contains("planks"))continue;
             double f=hash(x,z,31+i);
-            if(f<.16)set(x,top,z,t[8+(int)(hash(x,z,41)*5)%5]);
+            if(f<.26)set(x,top,z,t[8+(int)(hash(x,z,41)*5)%5]);
         }
     }
  }

@@ -317,24 +317,57 @@ final class Caves {
     }
     return false;
  }
+ /** Every cave except a critter camp now hides a chest: treasure hollows and ruins on their plinth,
+  *  crystal grottos beside the crystal, still pools at the bottom of the water, glowcap gardens up on a cap. */
+ static boolean hasChest(Room r){return r.feature!=1;}
+ static int[] chestSpot(Room r){
+    int f=r.floor;
+    return switch(r.feature){
+        case 0,4->new int[]{r.x,f+1,r.z};
+        case 2->new int[]{r.x,f+1,r.z+2};
+        case 3->new int[]{r.x,f,r.z};
+        default->{int hgt=Math.min(r.high-2,4);yield hgt>=2?new int[]{r.x-Math.max(2,r.rx/2),f+hgt+2,r.z}:new int[]{r.x+1,f+1,r.z+1};}
+    };
+ }
+ static int[] fallbackSpot(Room r){return new int[]{r.x+1,r.floor+1,r.z+1};}
+ int chestTotal(){return (int)net().rooms.stream().filter(Caves::hasChest).count()+Wonders.treeChests().size();}
+ void polishChests(org.bukkit.Chunk ch){
+    var tags=ch.getPersistentDataContainer();var key=new NamespacedKey(h,"cave_chests_v1");
+    if(tags.has(key,org.bukkit.persistence.PersistentDataType.BYTE))return;
+    for(Room r:net().rooms){
+        if(r.feature!=2&&r.feature!=3&&r.feature!=5)continue;
+        int[] c=chestSpot(r);
+        if(c[0]>>4!=ch.getX()||c[2]>>4!=ch.getZ())continue;
+        Block b=ch.getWorld().getBlockAt(c[0],c[1],c[2]);
+        if(r.feature==3&&b.getType()==WATER){
+            var d=(org.bukkit.block.data.type.Chest)Bukkit.createBlockData(CHEST);d.setWaterlogged(true);b.setBlockData(d,false);continue;
+        }
+        if(!b.isPassable()){c=fallbackSpot(r);b=ch.getWorld().getBlockAt(c[0],c[1],c[2]);if(!b.isPassable())continue;}
+        if(b.getRelative(0,-1,0).isPassable())b.getRelative(0,-1,0).setType(MOSSY_STONE_BRICKS,false);
+        b.setBlockData(CHEST_S,false);
+        Block candle=b.getRelative(1,0,0);if(candle.isEmpty())candle.setBlockData(CANDLE_LIT,false);
+    }
+    tags.set(key,org.bukkit.persistence.PersistentDataType.BYTE,(byte)1);
+ }
  boolean click(Player p,Block b){
     if(b.getType()!=CHEST)return false;
     if(stash(p,b))return true;
-    for(Room r:net().rooms)if((r.feature==0||r.feature==4)&&r.x==b.getX()&&r.z==b.getZ()&&chestY(r)==b.getY()){
+    for(Room r:net().rooms)if(hasChest(r)&&(at(b,chestSpot(r))||at(b,fallbackSpot(r)))){
         String key="vault."+r.id;int today=h.adventure.day();
         if(h.stat(p,key)==today){p.sendTitle("§7"+FEATURES[r.feature],"§fAlready looted today • fresh treasure at midnight UTC",4,50,10);return true;}
         boolean first=h.stat(p,key)==0;
         h.put(p,key,today);if(first)h.put(p,"vaultsFound",h.stat(p,"vaultsFound")+1);
         int prize=first?30:12;h.earn(p,prize);h.saveConfig();
-        long total=net().rooms.stream().filter(o->o.feature==0||o.feature==4).count();
+        long total=chestTotal();
         p.playSound(b.getLocation(),Sound.BLOCK_CHEST_OPEN,1,.9f);p.playSound(b.getLocation(),Sound.ENTITY_PLAYER_LEVELUP,.6f,1.6f);
         p.spawnParticle(Particle.WAX_OFF,b.getLocation().add(.5,1,.5),40,.4,.4,.4,.4);
-        p.sendTitle("§6"+FEATURES[r.feature],(first?"§eNew find! ":"§f")+"+"+prize+" Acorns • "+h.stat(p,"vaultsFound")+"/"+total+" treasures",5,60,10);
+        p.sendTitle("§6"+FEATURES[r.feature],(first?"§eNew find! ":"§f")+"+"+prize+" Acorns • "+h.stat(p,"vaultsFound")+"/"+total+" chests",5,60,10);
         h.life.react(p,"§6★ Treasure!");
         return true;
     }
     return false;
  }
+ static boolean at(Block b,int[] c){return b.getX()==c[0]&&b.getY()==c[1]&&b.getZ()==c[2];}
  boolean stash(Player p,Block b){
     if(b.getType()!=CHEST)return false;
     for(int[] st:net().stashes)if(st[0]==b.getX()&&st[1]==b.getY()&&st[2]==b.getZ()){

@@ -1,4 +1,11 @@
-# PetCraft 5.5.0 for Paper 26.3
+# PetCraft 5.6.0 for Paper 26.3
+
+## What's new in 5.6.0
+- **Sunny Fair** (between the café and the Skywheel, also on the wheel): the fun park moved down to the lawn as a small, colourful carnival with striped snack tents, bunting, balloons, Red Light Green Light, the Glide Jump, bowling, pinball and seesaws.
+- **Chests everywhere**: sky islets and their stepping pads are gone. Chests now hide on branch shelves high on tree trunks around the island (jump up to them), and every cave except the critter camps has one (crystal grottos, glowcap gardens up on a cap, and the still pools at the bottom of the water). Discoveries are now new lands, chests and music boxes.
+- **Tutorial**: new players get a short tour with Lumi (walk, animal power, travel wheel, Lumi, what to discover) and 25 Acorns. Replay it from the wheel.
+- **Playful bonks**: hitting another animal pushes them a little and never hurts (not inside Starfall).
+- **Starfall**: bots and Twinkle are visible again. What Twinkle wants floats over Twinkle's head and a tiny copy peeks out next to the right bush (only you see them). Left-click searches, right-click is your animal power (shown while getting ready). Searching is more forgiving. Treasure maps are a real map item: hold it to follow the treasure, put it away to keep your quest arrow. Five minutes in, the island starts crumbling from the edges; once it has, you respawn on what's left. Lanterns now line the lanes.
 
 ## What's new in 5.5.0
 - **Starfall Showdown, Hunger Games style**: Twinkle, a giant wizard frog in the middle, asks each player for a different lost item. Hold the Sniffing Paw and left-click bushes to inspect them (one search every 2 seconds), then bring the item to Twinkle for a totally random prize: swords, axes, a trident or mace, armor of any tier (worn right away), healing potions, golden apples, poison or slowness splashes, speed potions… or a rubber duck. Twice Twinkle draws everyone a treasure map to a chest hidden about the same distance from everyone. When time is up Twinkle floats away and everyone fights with plain weapons, no magic and no knockback powers. Everyone has 3 balloon lives and respawns at camp with their stuff; last animal with balloons wins.
