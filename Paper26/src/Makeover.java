@@ -283,6 +283,7 @@ final class Makeover {
         int n=Wilds.hash(gx*3+7,gz*5-1);
         int x=gx+n%5-2,z=gz+(n/5)%5-2;
         if(Math.hypot(x,z)<30||Wilds.road(x,z)||Wilds.roadGap(x,z)<4)continue;
+        if(FunPark.reserved(x,z))continue;   // keep trees off the fair, Mega Pinball and café grounds
         int y=h.w.getHighestBlockYAt(x,z);
         var ground=h.w.getBlockAt(x,y,z);
         while(y>95&&NATURAL.contains(ground.getType())&&ground.getType()!=GRASS_BLOCK&&ground.getType()!=MOSS_BLOCK&&ground.getType()!=DIRT){y--;ground=h.w.getBlockAt(x,y,z);}

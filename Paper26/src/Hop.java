@@ -526,7 +526,7 @@ public class Hop extends JavaPlugin implements Listener {
  }
  long flipUntil;
  boolean flipped(){return flipUntil>System.currentTimeMillis();}
- static final String PACK="698d6bf304507b3f1110ee4acdacba92db262d87";
+ static final String PACK="cf4afef615a4ded3002d0b9809d2a35872d8ad07";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
  final Set<UUID> dressed=new HashSet<>();
  // Custom models are invisible to clients until the pack resolves successfully.
@@ -1739,6 +1739,7 @@ public class Hop extends JavaPlugin implements Listener {
  void use(Player p){
     Run r=users.get(p);if(t<r.delay)return;r.delay=t+3;
     int slot=p.getInventory().getHeldItemSlot();
+    if(chosen(p)&&!tutorial.allowUse(p,slot)){toast(p,"§eFollow the tutorial step first");return;}
     if(!chosen(p)){book(p);return;}
     if(r.mirror){if(p.isSneaking())style(p,8);return;}
     if(r.match!=null){
@@ -1949,6 +1950,15 @@ public class Hop extends JavaPlugin implements Listener {
  }
  @EventHandler public void place(org.bukkit.event.block.BlockPlaceEvent e){if(e.getBlock().getWorld()==w&&!building.contains(e.getPlayer().getUniqueId()))e.setCancelled(true);}
  @EventHandler public void dig(org.bukkit.event.block.BlockBreakEvent e){if(e.getBlock().getWorld()==w&&!building.contains(e.getPlayer().getUniqueId()))e.setCancelled(true);}
+ @EventHandler public void held(org.bukkit.event.player.PlayerItemHeldEvent e){
+    if(!users.containsKey(e.getPlayer()))return;
+    int lock=tutorial.lockedSlot(e.getPlayer());
+    if(lock>=0&&e.getNewSlot()!=lock){e.setCancelled(true);toast(e.getPlayer(),"§eThe tutorial is showing this slot • follow along");}
+ }
+ @EventHandler public void sneakNext(org.bukkit.event.player.PlayerToggleSneakEvent e){
+    Player p=e.getPlayer();Run r=users.get(p);
+    if(r!=null&&e.isSneaking()&&r.wheel==null&&tutorial.active(p))tutorial.next(p);
+ }
  @EventHandler public void drag(InventoryDragEvent e){if(users.containsKey(e.getWhoClicked()))e.setCancelled(true);}
  @EventHandler public void closed(org.bukkit.event.inventory.InventoryCloseEvent e){
     if(!(e.getPlayer() instanceof Player p))return;Run r=users.get(p);
@@ -2268,15 +2278,21 @@ public class Hop extends JavaPlugin implements Listener {
     for(Arcade.Match m:arcade.live)for(Entity e:m.parts)e.remove();
     if(w!=null)w.removePluginChunkTickets(this);saveConfig();
  }
+ static final int WORLD_GEN=18;
  public void onEnable(){
     try(var in=getResource("petcraft-icon.png")){
         if(in!=null)brandIcon=Bukkit.loadServerIcon(javax.imageio.ImageIO.read(in));
     }catch(Exception ex){getLogger().warning("PetCraft icon: "+ex.getMessage());}
 
+    if(getConfig().getInt("freshStart")!=WORLD_GEN){
+        // fresh start for 5.9: a brand-new island and everyone begins again at the animal picker
+        for(String key:new ArrayList<>(getConfig().getKeys(false)))if(!key.equals("player-limit"))getConfig().set(key,null);
+        getConfig().set("freshStart",WORLD_GEN);saveConfig();getLogger().info("PetCraft fresh start: new world heartwood_sky"+WORLD_GEN+" and fresh player data");
+    }
     if(!getConfig().contains("player-limit")){getConfig().set("player-limit",0);saveConfig();}
     watch.until=getConfig().getLong("sillyUntil",0);flipUntil=getConfig().getLong("flipUntil",0);
     Wilds wild=new Wilds();land.prepare(wild);
-    w=new WorldCreator("heartwood_sky17").generator(wild).biomeProvider(new SkyColors()).generateStructures(false).createWorld();
+    w=new WorldCreator("heartwood_sky"+WORLD_GEN).generator(wild).biomeProvider(new SkyColors()).generateStructures(false).createWorld();
     getCommand("room").setExecutor(commons);chart=new IslandChart(this);w.setSpawnLocation(0,100,6);
     w.setGameRule(GameRule.DO_FIRE_TICK,false);
     w.setGameRule(GameRule.DO_MOB_LOOT,false);
