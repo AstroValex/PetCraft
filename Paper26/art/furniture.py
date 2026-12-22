@@ -348,8 +348,9 @@ def bed(name, frame_c, sheet, blanket, kind='bed', canopy=None):
         fb.add('hood', 0, h_frame, -.3, .96, .7, .36, {'*': cushion(blanket, tuft=False)})
     if kind == 'bunk':
         for sx in (-1, 1):
-            for sz in (-1, 1): fb.add(f'post{sx}{sz}', sx * .44, 0, sz * .44, .07, 1.5, .07, wood(frame_c, grain=False))
+            for sz in (-1, 1): fb.add(f'post{sx}{sz}', sx * .44, 0, sz * .44, .07, 1.32, .07, wood(frame_c, grain=False))
         fb.add('upper', 0, .95, 0, .9, .12, .92, plank(frame_c)); fb.add('mat2', 0, 1.07, 0, .86, .12, .88, cushion(HONEY, tuft=False))
+        fb.add('upper_head', 0, 1.07, -.45, .9, .25, .05, plank(frame_c)); fb.add('pillow2', 0, 1.19, -.33, .5, .1, .2, cushion(WHITE, tuft=False))
         fb.add('rail', 0, 1.15, .44, .9, .1, .04, plank(frame_c))
         for i in range(4): fb.add(f'rung{i}', .38, .2 + i * .22, .47, .2, .04, .04, wood(frame_c))
     if kind == 'nest':

@@ -1,4 +1,18 @@
-# PetCraft 5.11.0 for Paper 26.3
+# PetCraft 5.12.0 for Paper 26.3
+
+## What's new in 5.12.0
+- **Mega Pinball, the big one**:
+  - **Cabinet view**: when you start a game you float up above the deck and look down at the whole table and the screen. Sneak nudges, F leaves.
+  - **A real backglass screen**: score at the top, little animal movies in the middle (a rabbit digging out of the burrow, a fox racing the rail, an egg hatching, a dance party for multiball, a sad cat when you lose a ball, a parade when nobody plays), and the current chapter at the bottom. No more cut-off text or "now playing" signs.
+  - **Story mode**: five chapters (Wake the Forest, Down the Burrow, Ride the Rail, Crack the Egg, Star Party). The shot you need blinks gold on the table; finishing a chapter pays big, and Star Party starts multiball. After all five, it loops at a higher level.
+  - **Calmer lights**: deep, soft colour themes that change slowly, no bright checkerboards, and the spinning star is gone.
+- **Soccer**: fans sit in little groups on the benches (some stand), watch the ball, and cheer goals. When nobody is playing, an exhibition match between animal bots runs with its own scoreboard.
+- **Attic**: proper stairs again, starting along the left wall and turning the back corner up to the attic (the roof is untouched), plus a little railing along the attic's open edge.
+- **Room tour** is hands-on: each step waits until you actually do it (open the wheel, pick, turn, place, remove, walk up to the attic).
+- **Tutorial**: press **F** to continue (Shift made your animal crouch and drag along the ground); every card stays up for at least 2 seconds so it can't be skipped by accident.
+- **Lumi**: smaller, rounder and cuter, with big sparkly eyes, little ears and feet, and no forehead star.
+- **Cosmetics**: hats sit above the pig's ears and the chicken's comb instead of sinking into them. The bunk bed has shorter posts and a headboard on the top bunk.
+- **Café**: you tip your mug toward your face when you sip, and the Caramel Frappé is a proper cup, not a glass bottle.
 
 ## What's new in 5.11.0
 - **Mega Pinball, more real-machine toys**:

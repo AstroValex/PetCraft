@@ -43,7 +43,6 @@ def lumi(out: Path):
                 d.ellipse((cx-3,25,cx+3,33),fill=ink);d.rectangle((cx-1,26,cx,27),fill='#ffffff')
             d.arc((28,32,36,40),0,180,fill=ink,width=2)
         # Little forehead star is inside the rounded silhouette, not an appendage.
-        d.polygon([(32,15),(34,19),(38,20),(34,22),(32,25),(30,22),(26,20),(30,19)],fill=highlight)
         im.save(tex/f'lumi{k}_round.png')
         name=f'lumi{k}'
         (mdl/f'{name}.json').write_text(json.dumps({'parent':'minecraft:item/generated','textures':{'layer0':f'petcraft:item/{name}_round'},'gui_light':'front'},separators=(',',':')))
@@ -64,20 +63,22 @@ def lumi3d(out: Path):
         face=Image.new('RGBA',(32,32));d=ImageDraw.Draw(face)
         for y in range(32):
             for x in range(32):
-                t=max(0,min(1,.7-y/40-((x-15.5)/16)**2*.3))
-                face.putpixel((x,y),(*mix(base,highlight,t*.6),255))
-        d.ellipse((4,19,10,23),fill='#f3a8b5');d.ellipse((22,19,28,23),fill='#f3a8b5')
-        ink='#244051'
-        if k==2:
-            for cx in (10,22):d.ellipse((cx-3,11,cx+3,19),fill=ink);d.ellipse((cx-2,12,cx,14),fill='#ffffff')
-            d.ellipse((15,22,17,24),fill=ink)
-        elif k==3:
-            for cx in (10,22):d.line((cx-3,15,cx+3,15),fill=ink,width=2)
-            d.arc((13,21,19,25),180,360,fill=ink,width=1)
+                t=max(0,min(1,.75-y/42-((x-15.5)/17)**2*.25))
+                face.putpixel((x,y),(*mix(base,highlight,t*.55),255))
+        ink='#2a2340'
+        # big sparkly eyes (two highlights each), rosy cheeks and a tiny cat-mouth smile: no forehead star
+        if k==3:
+            for cx in (10,22):d.arc((cx-4,12,cx+4,19),200,340,fill=ink,width=2)
         else:
-            for cx in (10,22):d.ellipse((cx-2,11,cx+2,18),fill=ink);d.rectangle((cx-1,12,cx,13),fill='#ffffff')
-            d.arc((12,18,20,25),0,180,fill=ink,width=2)
-        d.polygon([(16,2),(17,5),(20,6),(17,7),(16,10),(15,7),(12,6),(15,5)],fill=highlight)
+            for cx in (10,22):
+                d.ellipse((cx-4,10,cx+4,21),fill=ink)
+                d.ellipse((cx-2,12,cx+1,15),fill='#ffffff');d.ellipse((cx+1,17,cx+2,18),fill='#ffffff')
+                if k==2:d.ellipse((cx-1,19,cx+1,20),fill='#7fd0ff')
+        d.ellipse((3,20,9,24),fill='#ff9fb8');d.ellipse((23,20,29,24),fill='#ff9fb8')
+        if k==2:d.ellipse((15,22,17,25),fill=ink)
+        elif k==3:d.line((14,24,18,24),fill=ink,width=1)
+        else:
+            d.arc((12,20,16,24),0,180,fill=ink,width=1);d.arc((16,20,20,24),0,180,fill=ink,width=1)
         face.save(tex/f'lumi3d{k}_face.png')
         wing=Image.new('RGBA',(16,16));w=ImageDraw.Draw(wing)
         w.ellipse((1,2,15,14),fill=(*mix(highlight,'#ffffff',.3),200),outline=(*mix(edge,base,.4),255))
@@ -86,12 +87,14 @@ def lumi3d(out: Path):
         T={'b':f'petcraft:item/lumi3d{k}_body','f':f'petcraft:item/lumi3d{k}_face','w':f'petcraft:item/lumi3d{k}_wing','particle':f'petcraft:item/lumi3d{k}_body'}
         def cube(f,t,faces):
             return {'from':f,'to':t,'faces':{n:{'uv':[0,0,16,16],'texture':faces.get(n,'#b')} for n in ('north','south','east','west','up','down')}}
-        els=[cube([4,3,4],[12,13,12],{'north':'#f','south':'#f'}),
-             cube([3,4.5,5],[13,11.5,11],{}),
-             cube([5,2,5],[11,14,11],{}),
-             cube([4.5,4,3.4],[11.5,12,12.6],{'north':'#f','south':'#f'})]
-        for side,x in ((-1,1.5),(1,14.5)):
-            els.append({'from':[x-.01,8,6],'to':[x+.01,15,12],'rotation':{'origin':[8,10,8],'axis':'z','angle':side*-22.5},
+        els=[cube([3.5,3,3.5],[12.5,12,12.5],{}),
+             cube([2.5,4.5,4.5],[13.5,10.5,11.5],{}),
+             cube([4.5,2,4.5],[11.5,13,11.5],{}),
+             cube([4,3.5,2.9],[12,11.5,13.1],{'north':'#f','south':'#f'}),
+             cube([5,12.6,6.5],[6.5,14.6,8],{}),cube([9.5,12.6,6.5],[11,14.6,8],{}),     # little round ears
+             cube([5,1.2,6],[7,3,9],{}),cube([9,1.2,6],[11,3,9],{})]                        # tiny feet
+        for side,x in ((-1,2.4),(1,13.6)):
+            els.append({'from':[x-.01,7,6.5],'to':[x+.01,12,11.5],'rotation':{'origin':[8,9,8],'axis':'z','angle':side*-22.5},
                         'faces':{n:{'uv':[0,0,16,16],'texture':'#w'} for n in ('east','west')}})
         model={'textures':T,'elements':els,'display':{'fixed':{'scale':[1,1,1]},'gui':{'rotation':[15,200,0],'scale':[.8,.8,.8]}}}
         (mdl/f'lumi3d{k}.json').write_text(json.dumps(model,separators=(',',':')))

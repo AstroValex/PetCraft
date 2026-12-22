@@ -206,7 +206,7 @@ final class Life {
         r.spirit=h.w.spawn(l,ItemDisplay.class,d->{
             d.setVisibleByDefault(false);d.setPersistent(false);d.setBillboard(Display.Billboard.VERTICAL);   // a round 3D buddy: you see its top from above
             d.setBrightness(new Display.Brightness(15,15));d.setTeleportDuration(5);d.setViewRange(.48f);
-            var tr=d.getTransformation();tr.getScale().set(.63f);d.setTransformation(tr);
+            var tr=d.getTransformation();tr.getScale().set(.42f);d.setTransformation(tr);
         });
         for(Player other:h.users.keySet())if(h.dressed.contains(other.getUniqueId())&&h.canSee(other,p))other.showEntity(h,r.spirit);
     }

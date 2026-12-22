@@ -49,7 +49,7 @@ final class Nest {
     Hop.Run r=h.users.get(p);h.stand(r);r.collection=group;r.cursor=slot;
     r.edit=catalog[group][slot];r.rotation=0;r.quote=-1;r.sample.clear();
     h.bar(p);p.getInventory().setHeldItemSlot(0);
-    hint(p,r);
+    hint(p,r);h.tutorial.roomEvent(p,"decor_pick");
  }
  void hint(Player p,Hop.Run r){
     int slot=p.getInventory().getHeldItemSlot();
@@ -61,7 +61,7 @@ final class Nest {
     if(!r.flat||!h.builder(p)||r.edit<0||r.mirror||p.getInventory().getHeldItemSlot()!=0||h.t<r.delay)return false;
     if(painting(r.edit)){h.toast(p,"Wall pieces face the wall");r.delay=h.t+3;return true;}
     r.rotation=nextTurn(r.rotation);r.sample.clear();r.quote=-1;r.delay=h.t+3;
-    h.toast(p,"Rotated "+degrees(r.rotation)+"°");return true;
+    h.toast(p,"Rotated "+degrees(r.rotation)+"°");h.tutorial.roomEvent(p,"decor_turn");return true;
  }
  boolean tool(Player p,Hop.Run r){
     int slot=p.getInventory().getHeldItemSlot();
@@ -193,7 +193,7 @@ final class Nest {
  void menu(Player p){
     if(!h.builder(p)){h.toast(p,"Ask the host for build permission");return;}
     Hop.Run r=h.users.get(p);h.stand(r);r.edit=-1;r.quote=-1;r.sample.clear();h.bar(p);
-    menuPage(p,0);
+    menuPage(p,0);h.tutorial.roomEvent(p,"decor_menu");
  }
  /** Eight categories on one wheel; each opens its pieces straight away (no extra layers). */
  static final String[] CATS={"Seating & tables","Bedroom & kitchen","Rugs & floor","Walls","Plants","Lights","Toys & music","Little details"};
@@ -397,6 +397,7 @@ final class Nest {
  final Set<UUID> upstairs=new HashSet<>();
  void atticTitle(Player p){
     boolean up=p.getLocation().getY()>=172.6&&p.getLocation().getY()<180;
+    if(up)h.tutorial.roomEvent(p,"attic");
     if(up&&upstairs.add(p.getUniqueId())){p.sendTitle("§d§lThe Attic","§7a cosy hideaway under the roof",4,40,10);p.playSound(p.getLocation(),Sound.BLOCK_WOODEN_TRAPDOOR_OPEN,.8f,.8f);}
     else if(!up&&p.getLocation().getY()<171.5)upstairs.remove(p.getUniqueId());
  }
@@ -439,9 +440,9 @@ final class Nest {
  static boolean valid(int i,int turn,int u,int v,int level){
     double x=reach(i,turn,true),z=reach(i,turn,false);
     if(Math.abs(u)+x>(level==1?(small(i)||rug(i)?6.5:5.5):7.5)||v-z<24.5||v+z>(level==1?33.5:39.5))return false;
-    if(level==1&&intersects(halfWidth(i),halfDepth(i),turn,.5,.5,0,-4-u,31-v))return false;   // keep the attic lift pad clear
-    // keep the fairy lift pad clear
-    if(level==0&&intersects(halfWidth(i),halfDepth(i),turn,.5,.5,0,-6-u,33-v))return false;
+    if(level==1&&intersects(halfWidth(i),halfDepth(i),turn,1.5,.5,0,-5-u,25-v))return false;   // keep the stairwell opening and landing clear
+    // keep the stairs clear: the run along the left wall and the steps along the back wall
+    if(level==0&&(intersects(halfWidth(i),halfDepth(i),turn,1.5,.5,0,-6-u,25-v)||intersects(halfWidth(i),halfDepth(i),turn,.5,1.5,0,-7-u,27-v)))return false;
     return level==1||rug(i)||!intersects(halfWidth(i),halfDepth(i),turn,.49,1.99,0,-u,26.5-v);
  }
  int covering(Hop.Run r,int u,int v,boolean carpet,int skip){return covering(r,u,v,carpet,skip,0);}

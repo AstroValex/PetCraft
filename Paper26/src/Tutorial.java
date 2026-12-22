@@ -9,7 +9,7 @@ import org.bukkit.entity.Player;
  *  It starts the moment you join: first it explains the animal picker, then (once you have an animal)
  *  walks you through moving, your power, every hotbar slot, the travel wheel (each choice lights up as it
  *  is explained), Lumi, Acorns and the shop, and what there is to do. Explanation cards wait for you:
- *  press Shift to continue. While the tour runs your hotbar stays on the slot being taught, wheel choices
+ *  press F to continue. While the tour runs your hotbar stays on the slot being taught, wheel choices
  *  only explain themselves, and tree raids leave you alone. Replay it any time from the travel wheel. */
 final class Tutorial {
  final Hop h;
@@ -19,11 +19,11 @@ final class Tutorial {
  static final String[] HELP={"",
     "§fUse §eW A S D§f to walk and §eSpace§f to jump • walk a little way",
     "§fRight-click with slot §e1§f • aim where you want to go",
-    "§fLumi explains each slot • press §eShift§f for the next one",
+    "§fLumi explains each slot • press §eF§f for the next one",
     "§fRight-click the §bcompass§f (slot §e3§f) to open the wheel",
     "§fRight-click §bLumi§f (slot §e4§f)",
-    "§fPress §eShift§f for the next card",
-    "§fPress §eShift§f for the next card"};
+    "§fPress §eF§f for the next card",
+    "§fPress §eF§f for the next card"};
  static final String[] LUMI={"",
     "Hi! I'm Lumi, your buddy! Let's take a little walk together.",
     "Every animal has a special power: a big dash, hop or glide. Try yours!",
@@ -63,33 +63,37 @@ final class Tutorial {
     {"§dMusic boxes","§fTucked away all over • each one plays a song"},
     {"§eGames & levels","§fPlaying games around the Great Tree gives XP • levels unlock cosmetics"}};
  static final int CARD_MAX=20*25;
- /** The first time you walk into your own room: how decorating works and how you unlock more. */
- static final String[][] HOME_INFO={
-    {"§d§l🏠 Your room","§fThis loft is all yours • decorate it however you like"},
-    {"§a🖌 Decorate (slot 1)","§fRight-click the floor to open the furniture wheel • pick a section, then a piece"},
-    {"§aPlace and turn","§fRight-click to place it • left-click turns it • sneak + right-click picks another"},
-    {"§c✂ Remove (slot 2)","§fRight-click a piece with the shears to remove it • sneak + right-click to undo"},
-    {"§6Move things","§fRight-click a placed piece with the brush to pick it up again"},
-    {"§eWalls & floor","§fThe Walls and Floor sections change colours for free • the attic has its own"},
-    {"§d✦ The attic","§fStand on the glowing pad in the corner to float up to your attic"},
-    {"§6🔓 Unlock more","§fLevel up by playing games and exploring • some pieces cost Acorns"},
-    {"§a✦ NEW","§fJust-unlocked pieces glow §agreen§f with ✦ NEW in the wheel"},
-    {"§bFriends & leaving","§fInvite friends with the name tag (slot 8) • the door (slot 9) takes you out"}};
+ /** The first time you walk into your own room: a hands-on tour. Each step waits until you actually do it. */
+ static final String[][] HOME_STEPS={ // title, what to do, slot to hold (-1 any), event that completes it
+    {"§d§l🏠 Your room","§fRight-click with the §abrush§f to open the furniture wheel","0","decor_menu"},
+    {"§a§lPick something","§fLook at a piece in the wheel and §aclick§f it","0","decor_pick"},
+    {"§a§lTurn it","§eLeft-click§f to turn it","0","decor_turn"},
+    {"§a§lPlace it","§eRight-click§f the floor to place it","0","decor_place"},
+    {"§c§lRemove it","§fHold the §cshears§f and right-click a piece","1","decor_remove"},
+    {"§d§lYour attic","§fWalk up the §dstairs§f in the back-left corner","-1","attic"},
+    {"§6§l🔓 Unlock more","§fPlay and explore to level up • §a✦ NEW§f pieces appear in the wheel","-1","F"}};
  final Map<UUID,Integer> homeCard=new HashMap<>();
  boolean homeTour(Player p){return homeCard.containsKey(p.getUniqueId());}
  void startHome(Player p){
-    if(h.stat(p,"homeTour")>0||active(p)||homeCard.containsKey(p.getUniqueId()))return;
-    h.put(p,"homeTour",1);
-    Bukkit.getScheduler().runTaskLater(h,()->{if(!p.isOnline())return;homeCard.put(p.getUniqueId(),0);cardAt.put(p.getUniqueId(),h.t);showHome(p);},40);
+    if(h.stat(p,"homeTour")>=2||active(p)||homeCard.containsKey(p.getUniqueId()))return;
+    h.put(p,"homeTour",2);
+    Bukkit.getScheduler().runTaskLater(h,()->{if(!p.isOnline())return;homeCard.put(p.getUniqueId(),0);showHome(p);},40);
+ }
+ /** Something happened in the room the tour may be waiting for. */
+ void roomEvent(Player p,String what){
+    Integer k=homeCard.get(p.getUniqueId());if(k==null||k>=HOME_STEPS.length||!HOME_STEPS[k][3].equals(what))return;
+    p.sendTitle("§a§l✔ Nice!","",2,18,4);p.playSound(p.getLocation(),Sound.ENTITY_EXPERIENCE_ORB_PICKUP,.8f,1.5f);
+    homeCard.put(p.getUniqueId(),k+1);
+    Bukkit.getScheduler().runTaskLater(h,()->{if(homeCard.containsKey(p.getUniqueId()))showHome(p);},22);
  }
  void showHome(Player p){
-    int k=homeCard.getOrDefault(p.getUniqueId(),0);if(k>=HOME_INFO.length){homeCard.remove(p.getUniqueId());return;}
-    cardAt.put(p.getUniqueId(),h.t);
-    p.sendTitle(HOME_INFO[k][0],HOME_INFO[k][1],4,CARD_MAX,10);
-    p.sendMessage("  "+HOME_INFO[k][0]+" §7— "+HOME_INFO[k][1]);
+    UUID id=p.getUniqueId();int k=homeCard.getOrDefault(id,0);
+    if(k>=HOME_STEPS.length){homeCard.remove(id);p.sendTitle("§a§lHave fun decorating!","§fyour room, your rules",4,50,10);p.playSound(p.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,.8f,1.3f);return;}
+    cardAt.put(id,h.t);
+    int slot=Integer.parseInt(HOME_STEPS[k][2]);if(slot>=0)p.getInventory().setHeldItemSlot(slot);
+    p.sendTitle(HOME_STEPS[k][0],HOME_STEPS[k][1],4,70,10);
     p.playSound(p.getLocation(),Sound.BLOCK_NOTE_BLOCK_PLING,.8f,1.2f+k*.08f);
- }     // a card moves on by itself after 25 seconds, just in case
-
+ }
  final Map<UUID,BossBar> bars=new HashMap<>();
  final Map<UUID,Location> walkFrom=new HashMap<>();
  final Map<UUID,Integer> card=new HashMap<>(),cardAt=new HashMap<>(),welcomeAt=new HashMap<>(),wheelAt=new HashMap<>();
@@ -104,7 +108,7 @@ final class Tutorial {
     if(n==3){int k=card.getOrDefault(p.getUniqueId(),0);return Integer.parseInt(SLOT_INFO[Math.min(k,SLOT_INFO.length-1)][0]);}
     return n==4?2:n==5?Life.HOTBAR:0;
  }
- /** The wheel stays open (and Shift doesn't close it) while its choices are being explained. */
+ /** The wheel stays open (and F moves on instead of going back) while its choices are being explained. */
  boolean holdWheel(Player p){return step(p)==4&&wheelAt.containsKey(p.getUniqueId());}
 
  // ------------------------------------------------------------------ before you have an animal
@@ -145,7 +149,7 @@ final class Tutorial {
     if(n==3||n==6||n==7)showCard(p);
     else p.sendTitle("§e§lStep "+n+" • "+TITLES[n],HELP[n],5,90,10);
  }
- /** Steps 3, 6 and 7 are a few cards each; each one waits until you press Shift. */
+ /** Steps 3, 6 and 7 are a few cards each; each one waits until you press F. */
  String[][] cards(int n){return n==3?SLOT_INFO:n==6?ACORN_INFO:n==7?GOAL_INFO:new String[0][];}
  void showCard(Player p){
     int n=step(p),k=card.getOrDefault(p.getUniqueId(),0);String[][] c=cards(n);if(k>=c.length)return;
@@ -154,19 +158,13 @@ final class Tutorial {
     if(n==3)p.getInventory().setHeldItemSlot(Integer.parseInt(c[k][0]));
     cardAt.put(p.getUniqueId(),h.t);
     p.sendTitle(title,text,4,CARD_MAX,10);
-    p.sendMessage("  "+title+" §7— "+text);
     p.playSound(p.getLocation(),Sound.BLOCK_NOTE_BLOCK_PLING,.8f,1.2f+k*.12f);
  }
- /** Shift pressed: next card (or next wheel choice). */
+ /** F pressed: next card (or next wheel choice). */
  void next(Player p){
     int n=step(p);UUID id=p.getUniqueId();
-    if(h.t-cardAt.getOrDefault(id,-99)<12)return;   // ignore a double tap
-    if(homeCard.containsKey(id)){
-        int k=homeCard.get(id)+1;homeCard.put(id,k);
-        if(k>=HOME_INFO.length){homeCard.remove(id);p.sendTitle("§a§lHave fun decorating!","§fyour room, your rules",4,50,10);p.playSound(p.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,.8f,1.3f);}
-        else showHome(p);
-        return;
-    }
+    if(h.t-cardAt.getOrDefault(id,-99)<40)return;   // every card stays up at least 2 seconds
+    if(homeCard.containsKey(id)){roomEvent(p,"F");return;}
     if(n==3||n==6||n==7){
         int k=card.getOrDefault(id,0)+1;card.put(id,k);
         if(k>=cards(n).length){if(n==7)done(p);else go(p,n+1);}else showCard(p);
@@ -204,7 +202,7 @@ final class Tutorial {
     if(n==2&&what.equals("power")&&waiting.add(id))Bukkit.getScheduler().runTaskLater(h,()->{if(step(p)==2){p.sendTitle("§a§lNice!","§fThat's your power",3,30,6);Bukkit.getScheduler().runTaskLater(h,()->{if(step(p)==2)go(p,3);},40);}},20);
     if(n==4&&what.equals("wheel")&&!wheelAt.containsKey(id)){
         wheelAt.put(id,h.t);card.put(id,0);
-        p.sendMessage("§bLumi » §fThis is the travel wheel! Each choice lights up while I explain it. Press §eShift§f for the next one.");
+        p.sendMessage("§bLumi » §fThis is the travel wheel! Each choice lights up while I explain it. Press §eF§f for the next one.");
         Bukkit.getScheduler().runTaskLater(h,()->{if(step(p)==4)wheelChoice(p);cardAt.put(id,h.t);},10);
     }
     if(n==5&&what.equals("lumi")&&waiting.add(id))Bukkit.getScheduler().runTaskLater(h,()->{if(step(p)==5){h.wheel.close(p);go(p,6);}},70);
@@ -228,9 +226,13 @@ final class Tutorial {
         Hop.Run r=h.users.get(p);if(r==null)continue;
         UUID id=p.getUniqueId();
         if(homeCard.containsKey(id)){
-            if(!r.flat){homeCard.remove(id);continue;}
-            p.sendActionBar(net.kyori.adventure.text.Component.text("§e§l▶ Press SHIFT to continue §7• room tour "+(homeCard.get(id)+1)+"/"+HOME_INFO.length));
-            if(h.t-cardAt.getOrDefault(id,h.t)>=CARD_MAX){cardAt.put(id,h.t-20);next(p);}
+            if(!r.flat){homeCard.remove(id);h.put(p,"homeTour",1);continue;}
+            int k=Math.min(homeCard.get(id),HOME_STEPS.length-1);
+            p.sendActionBar(net.kyori.adventure.text.Component.text("§e§l▶ §r"+HOME_STEPS[k][1]+(HOME_STEPS[k][3].equals("F")?" §7• §eF§7 to finish":"")+" §8("+(k+1)+"/"+HOME_STEPS.length+")"));
+            if(HOME_STEPS[k][3].equals("attic")){   // sparkles show the way to the stairs
+                Location st=new Location(h.w,Wilds.rx(r.side,-7,28)+.5,167.5,Wilds.rz(r.side,-7,28)+.5);
+                p.spawnParticle(Particle.HAPPY_VILLAGER,st,6,.3,.4,.3,0);
+            }
             continue;
         }
         if(!h.chosen(p)){picker(p);continue;}
@@ -241,7 +243,7 @@ final class Tutorial {
         BossBar b=bars.get(id);if(b==null){if(h.t-welcomeAt.getOrDefault(id,-999)<70)continue;go(p,n);continue;}
         int slot=lockedSlot(p);if(slot>=0&&p.getInventory().getHeldItemSlot()!=slot)p.getInventory().setHeldItemSlot(slot);
         boolean cardStep=n==3||n==6||n==7||n==4&&wheelAt.containsKey(id);
-        String bar=cardStep?"§e§l▶ Press SHIFT to continue":"§e§l▶ DO THIS: §r"+HELP[n];
+        String bar=cardStep?"§e§l▶ Press F to continue":"§e§l▶ DO THIS: §r"+HELP[n];
         if(!waiting.contains(id))p.sendActionBar(net.kyori.adventure.text.Component.text(bar));
         if(cardStep&&h.t-cardAt.getOrDefault(id,h.t)>=CARD_MAX){cardAt.put(id,h.t-20);next(p);}
         if(n==1){Location from=walkFrom.get(id);

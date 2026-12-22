@@ -526,7 +526,7 @@ public class Hop extends JavaPlugin implements Listener {
  }
  long flipUntil;
  boolean flipped(){return flipUntil>System.currentTimeMillis();}
- static final String PACK="31855e483e7042aa3edbd524b1def306eabe65dd";
+ static final String PACK="f5e39290fd94a235ade5520dbc9da0624ffcfc15";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
  final Set<UUID> dressed=new HashSet<>();
  // Custom models are invisible to clients until the pack resolves successfully.
@@ -1006,7 +1006,7 @@ public class Hop extends JavaPlugin implements Listener {
         nest.remember(host,r,hitId);
         for(String key:List.of("decor.","turn.","water.","off."))put(host,key+hitId,null);
         nest.stopSource(host,hitId);r.sample.clear();r.delay=t+6;refreshFlat(r);
-        toast(p,"Removed • Sneak + right-click to undo");return;
+        toast(p,"Removed • Sneak + right-click to undo");tutorial.roomEvent(p,"decor_remove");return;
     }
     if(r.edit<0){
         if(selected==null&&target!=null){hitId=nest.wallCover(r,nest.wallId(r,target));selected=r.decor.cells.get(hitId);}
@@ -1108,6 +1108,7 @@ public class Hop extends JavaPlugin implements Listener {
         }
         put(p,"acorns",stat(p,"acorns")-cost[i]);if(i<12)put(p,"furnish",stat(p,"furnish")|(1<<i));else put(p,"pieces."+i,1);saveConfig();bar(p);
     }
+    tutorial.roomEvent(p,"decor_place");
     nest.remember(host,r,id);r.quote=-1;r.sample.clear();put(host,"off."+id,null);put(host,"water."+id,null);put(host,"turn."+id,r.rotation);put(host,key,blocks[i].name());r.delay=t+5;
     for(Player guest:users.keySet())if(r.home.equals(users.get(guest).home))paint(guest);
     // One click, one piece: placing finishes it. Brush again for the next one.
@@ -1951,6 +1952,10 @@ public class Hop extends JavaPlugin implements Listener {
  }
  @EventHandler public void place(org.bukkit.event.block.BlockPlaceEvent e){if(e.getBlock().getWorld()==w&&!building.contains(e.getPlayer().getUniqueId()))e.setCancelled(true);}
  @EventHandler public void dig(org.bukkit.event.block.BlockBreakEvent e){if(e.getBlock().getWorld()==w&&!building.contains(e.getPlayer().getUniqueId()))e.setCancelled(true);}
+ /** Sneaking in the pinball seat nudges the table instead of hopping off (F leaves). */
+ @EventHandler public void dismount(org.bukkit.event.entity.EntityDismountEvent e){
+    if(e.getEntity() instanceof Player p&&users.containsKey(p)&&funpark.inCab(p)&&funpark.playing(p))e.setCancelled(true);
+ }
  @EventHandler public void held(org.bukkit.event.player.PlayerItemHeldEvent e){
     if(!users.containsKey(e.getPlayer()))return;
     int lock=tutorial.lockedSlot(e.getPlayer());
@@ -1958,7 +1963,6 @@ public class Hop extends JavaPlugin implements Listener {
  }
  @EventHandler public void sneakNext(org.bukkit.event.player.PlayerToggleSneakEvent e){
     Player p=e.getPlayer();Run r=users.get(p);
-    if(r!=null&&e.isSneaking()&&r.wheel==null&&(tutorial.active(p)||tutorial.homeTour(p)))tutorial.next(p);
     if(r!=null&&e.isSneaking()&&r.match==null)funpark.nudge(p);
  }
  @EventHandler public void drag(InventoryDragEvent e){if(users.containsKey(e.getWhoClicked()))e.setCancelled(true);}
@@ -1978,6 +1982,10 @@ public class Hop extends JavaPlugin implements Listener {
  }
  @EventHandler public void swap(PlayerSwapHandItemsEvent e){if(users.containsKey(e.getPlayer())){
     e.setCancelled(true);Player p=e.getPlayer();Run r=users.get(p);
+    if(funpark.inCab(p)){funpark.leaveCab(p);toast(p,"Left the pinball machine");return;}
+    // F moves the tutorial on (Shift would make your animal crouch)
+    if(r.wheel!=null&&tutorial.holdWheel(p)){tutorial.next(p);return;}
+    if(r.wheel==null&&(tutorial.active(p)||tutorial.homeTour(p))){tutorial.next(p);return;}
     if(r.wheel!=null){wheel.back(p);return;}
     if(r.flat){if(r.edit<0)roomGuide(p);else nest.done(p,r);}
  }}
@@ -2205,7 +2213,7 @@ public class Hop extends JavaPlugin implements Listener {
         boolean clip=!r.mirror&&stat(p,"showAnimal")==0;
         if(clip!=r.clipped){r.clipped=clip;visibility(p,p);}
         if(t%10==0){int acorns=stat(p,"acorns");if(p.getLevel()!=acorns||t%100==0){p.setLevel(acorns);p.setExp(0);p.sendExperienceChange(0f,acorns);}}   // Acorns show as the green number above the hotbar
-        if(r.flat){nest.seatedTick(p,r);if(t%3==0)nest.roomMotion(r);if(t%5==0){nest.drapeMotion(p,r);nest.atticTitle(p);}if(t%2==0)nest.lift(p,r);}
+        if(r.flat){nest.seatedTick(p,r);if(t%3==0)nest.roomMotion(r);if(t%5==0){nest.drapeMotion(p,r);nest.atticTitle(p);}}
         Location pose=body(p);
         r.walking=r.last!=null&&l.distanceSquared(r.last)>.0025;trail(p,r,l);r.last=l;
         animate(p,r,pose);

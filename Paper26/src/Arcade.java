@@ -54,11 +54,22 @@ final class Arcade {
         boards[i].setBackgroundColor(Color.fromARGB(235,19,32,47));boards[i].setBrightness(new Display.Brightness(15,15));var tr=boards[i].getTransformation();tr.getScale().set(1.65f);boards[i].setTransformation(tr);
     }
     // a crowd of animal fans along both sidelines of the pitch; they jump up when someone scores
-    fans.clear();
-    for(int side:new int[]{-1,1})for(int x=-90;x<=-37;x+=4){
-        int z=side<0?-23:24,y=h.w.getHighestBlockYAt(x,z);if(y>112||y<98)continue;
-        Location fl=new Location(h.w,x+.5,y+1,z+.5,side<0?0:180,0);
-        LivingEntity fan=h.bots.spawn(fl,"Fan");fan.setCustomNameVisible(false);h.bots.hold(fan,(x/4)%3==0?"idle":"sit");h.props.add(fan);fans.add(fan);
+    // fans sit in little groups across the three bench rows on both sides (some stand and cheer)
+    fans.clear();fanBase.clear();
+    Random rng=new Random(7);
+    for(int side:new int[]{-1,1}){
+        int x=-89;
+        while(x<-38){
+            int row=rng.nextInt(3),size=2+rng.nextInt(3),z=side*(23+row*2),y=100+row*2;
+            for(int k=0;k<size&&x<-37;k++){
+                double fx=x+.5+rng.nextDouble()*.3;boolean stand=rng.nextInt(4)==0;
+                Location fl=new Location(h.w,fx,y+(stand?.5:.5),z+.5,side<0?0:180,0);
+                LivingEntity fan=h.bots.spawn(fl,"Fan");fan.setCustomNameVisible(false);h.bots.hold(fan,stand?"idle":"sit");
+                h.props.add(fan);fans.add(fan);fanBase.add(fl.getY());
+                x+=1+rng.nextInt(2);
+            }
+            x+=3+rng.nextInt(6);   // a gap before the next group
+        }
     }
     Location gl=h.at(Carnival.GX+4,0,Carnival.GZ-14);gl.setYaw(180);   // right by the tunnel entrance so you see Nova first
     nova=h.bots.spawn(gl,"§dNova the Star Fox","FOX",1,Hop.look("Astral tiara","Starweaver robes","Comet cape"),1.5f);
@@ -67,16 +78,82 @@ final class Arcade {
     boards[3].setBillboard(Display.Billboard.CENTER);boards[3].setBrightness(new Display.Brightness(15,15));h.props.add(boards[3]);
  } 
  /** Nova turns to whoever comes near, waves when they arrive, and her crystals sparkle. */
- final List<LivingEntity> fans=new ArrayList<>();int fansCheer;
+ final List<LivingEntity> fans=new ArrayList<>();final List<Double> fanBase=new ArrayList<>();int fansCheer;
  /** Fans bob along all the time and leap and spin when a goal goes in. */
  void fanTick(){
-    if(fans.isEmpty()||h.t%3!=0)return;
+    exhibition();
+    if(fans.isEmpty()||h.t%2!=0)return;
     boolean cheer=h.t<fansCheer;
+    Location focus=demoBall!=null&&demoBall.isValid()?demoBall.getLocation():null;
     for(int i=0;i<fans.size();i++){LivingEntity f=fans.get(i);if(!f.isValid())continue;
-        Location l=f.getLocation();double base=Math.floor(l.getY()+.01);
-        double up=cheer?Math.abs(Math.sin(h.t*.4+i))*.9:((h.t/3+i*7)%40==0?.35:0);
-        l.setY(base+up);if(cheer)l.setYaw(l.getYaw()+25);f.teleport(l);
-        if(cheer&&h.t%12==i%12)h.w.spawnParticle(Particle.NOTE,l.clone().add(0,1.2,0),1,.2,.2,.2,1);}
+        Location l=f.getLocation();double base=fanBase.get(i);
+        double up=cheer?Math.abs(Math.sin(h.t*.35+i*1.7))*.8:((h.t/2+i*13)%90==0?.4:0);
+        l.setY(base+up);
+        if(focus!=null&&h.t%10==i%10){double yaw=Math.toDegrees(Math.atan2(-(focus.getX()-l.getX()),focus.getZ()-l.getZ()));
+            double home=l.getZ()<0?0:180;double d=((yaw-home+540)%360)-180;l.setYaw((float)(home+Math.max(-50,Math.min(50,d))));}
+        if(cheer&&i%3==0)l.setYaw(l.getYaw()+18);
+        f.teleport(l);
+        if(cheer&&h.t%14==i%14)h.w.spawnParticle(i%2==0?Particle.NOTE:Particle.HEART,l.clone().add(0,1.2,0),1,.2,.2,.2,1);
+    }
+ }
+ // ------------------------------------------------------------ exhibition match when nobody is playing
+ final List<LivingEntity> demoBots=new ArrayList<>();ItemDisplay demoBall;TextDisplay demoBoard;
+ double dbx,dbz,dvx,dvz;int demoRed,demoBlue,demoResetAt=-1;
+ static final double PX0=-94,PX1=-33,PZ=20;
+ boolean demoWanted(){
+    for(Match m:live)if(m.type==0)return false;
+    for(Player p:h.users.keySet())if(p.getWorld()==h.w&&p.getLocation().distanceSquared(h.at(-63,0,0))<90*90)return true;
+    return false;
+ }
+ void demoStop(){for(LivingEntity b:demoBots)b.remove();demoBots.clear();if(demoBall!=null)demoBall.remove();demoBall=null;if(demoBoard!=null)demoBoard.remove();demoBoard=null;}
+ void exhibition(){
+    if(h.t%20==0&&!demoWanted()){if(!demoBots.isEmpty())demoStop();return;}
+    if(demoBots.isEmpty()){
+        if(h.t%20!=0||!demoWanted()||!h.w.isChunkLoaded(-63>>4,0))return;
+        String[] names={"Pip","Clover","Juniper","Mochi","Sprout","Nori"};
+        for(int k=0;k<6;k++){boolean red=k<3;Location l=new Location(h.w,red?-75+k*3:-52+(k-3)*-3,100,(k%3-1)*7,red?-90:90,0);
+            LivingEntity b=h.bots.spawn(l,(red?"§c":"§9")+names[k]);b.setCustomNameVisible(true);demoBots.add(b);h.props.add(b);}
+        ItemStack ball=new ItemStack(SLIME_BALL);var meta=ball.getItemMeta();meta.setItemModel(new NamespacedKey("petcraft","football"));ball.setItemMeta(meta);
+        demoBall=h.w.spawn(h.at(-63.5,.3,0),ItemDisplay.class,e->{e.setPersistent(false);e.setTeleportDuration(1);});demoBall.setItemStack(ball);
+        {var tr=demoBall.getTransformation();tr.getScale().set(.9f);demoBall.setTransformation(tr);}h.props.add(demoBall);
+        demoBoard=h.w.spawn(h.at(-64,9,0),TextDisplay.class,e->{e.setPersistent(false);e.setBillboard(Display.Billboard.CENTER);e.setBrightness(new Display.Brightness(15,15));});
+        {var tr=demoBoard.getTransformation();tr.getScale().set(2.2f);demoBoard.setTransformation(tr);}h.props.add(demoBoard);
+        dbx=-63;dbz=0;dvx=0;dvz=0;demoRed=0;demoBlue=0;
+    }
+    // ball
+    if(demoResetAt>0){if(h.t>=demoResetAt){demoResetAt=-1;dbx=-63;dbz=0;dvx=0;dvz=0;}}
+    else{
+        dbx+=dvx;dbz+=dvz;dvx*=.95;dvz*=.95;
+        if(Math.abs(dbz)>PZ){dbz=Math.signum(dbz)*PZ;dvz=-dvz*.7;}
+        boolean inGoal=Math.abs(dbz)<3.4;
+        if(dbx<PX0||dbx>PX1){
+            if(inGoal){boolean redScored=dbx>PX1;if(redScored)demoRed++;else demoBlue++;
+                fansCheer=h.t+80;demoResetAt=h.t+60;
+                h.w.spawnParticle(Particle.FIREWORK,h.at(dbx,1.5,dbz),60,1,1,1,.2);h.w.playSound(h.at(dbx,1,dbz),Sound.ENTITY_FIREWORK_ROCKET_TWINKLE,2,1);
+                for(Player p:h.users.keySet())if(p.getLocation().distanceSquared(h.at(-63,0,0))<70*70)p.sendTitle("",redScored?"§c§lRED SCORES! §f"+demoRed+" - "+demoBlue:"§9§lBLUE SCORES! §f"+demoRed+" - "+demoBlue,2,30,8);
+            }else{dbx=Math.max(PX0,Math.min(PX1,dbx));dvx=-dvx*.7;}
+        }
+    }
+    if(demoBall!=null&&demoBall.isValid())demoBall.teleport(h.at(dbx,.25+Math.min(.8,Math.hypot(dvx,dvz)*.6),dbz));
+    if(demoBoard!=null&&h.t%10==0)demoBoard.setText("§e§lEXHIBITION MATCH\n§c§lRED "+demoRed+"  §f-  §9§l"+demoBlue+" BLUE\n§7talk to Coach Sunny to play for real");
+    // players: the closest on each team chases the ball, the others hold a shape around it
+    for(int team=0;team<2;team++){
+        LivingEntity chaser=null;double best=1e9;
+        for(int k=team*3;k<team*3+3;k++){LivingEntity b=demoBots.get(k);double d=b.getLocation().distanceSquared(h.at(dbx,0,dbz));if(d<best){best=d;chaser=b;}}
+        for(int k=team*3;k<team*3+3;k++){LivingEntity b=demoBots.get(k);if(!b.isValid())continue;
+            Location l=b.getLocation();double tx,tz;
+            if(b==chaser){tx=dbx+(team==0?-.6:.6);tz=dbz;}
+            else{int slot=k%3;tx=dbx+(team==0?-6-slot*2:6+slot*2);tz=Math.max(-PZ+2,Math.min(PZ-2,dbz*.5+(slot-1)*7));}
+            double dx=tx-l.getX()+.5,dz=tz-l.getZ()+.5,d=Math.hypot(dx,dz),sp=b==chaser?.24:.14;
+            if(d>.15){l.add(dx/d*Math.min(sp,d),0,dz/d*Math.min(sp,d));l.setYaw((float)Math.toDegrees(Math.atan2(-dx,dz)));}
+            b.teleport(l);
+            if(b==chaser&&demoResetAt<0&&Math.hypot(l.getX()-.5-dbx,l.getZ()-.5-dbz)<1.1){
+                double gx=team==0?PX1+2:PX0-2,gz=(Math.random()-.5)*6,ax=gx-dbx,az=gz-dbz,al=Math.hypot(ax,az),pw=.55+Math.random()*.4;
+                dvx=ax/al*pw+(Math.random()-.5)*.25;dvz=az/al*pw+(Math.random()-.5)*.35;
+                h.w.playSound(l,Sound.ENTITY_SLIME_JUMP,.6f,1.4f);
+            }
+        }
+    }
  }
  void novaTick(){
     if(nova==null||!nova.isValid()||h.t%3!=0)return;
