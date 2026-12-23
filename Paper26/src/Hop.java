@@ -133,6 +133,7 @@ public class Hop extends JavaPlugin implements Listener {
  final Themes themes=new Themes(this);
  final Cafe cafe=new Cafe(this);
  final FunPark funpark=new FunPark(this);
+ final ArtWalk art=new ArtWalk(this);
  final Bots bots=new Bots(this);
  final Tutorial tutorial=new Tutorial(this);
  Plaza plaza=new Plaza(this);
@@ -526,7 +527,7 @@ public class Hop extends JavaPlugin implements Listener {
  }
  long flipUntil;
  boolean flipped(){return flipUntil>System.currentTimeMillis();}
- static final String PACK="ba9a06b6c7300a84ec5f4109ce6a6b3983e3601b";
+ static final String PACK="efe302f3ef1eea3cd6f7209b861e358aff8f4b99";
  static final UUID PACK_ID=UUID.nameUUIDFromBytes(PACK.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
  final Set<UUID> dressed=new HashSet<>();
  // Custom models are invisible to clients until the pack resolves successfully.
@@ -809,6 +810,7 @@ public class Hop extends JavaPlugin implements Listener {
     p.resetPlayerWeather();
     if(r.mirror||r.match!=null&&r.match.cx< -1000)p.setPlayerTime(6000,false);else p.resetPlayerTime();
     p.setGameMode(GameMode.ADVENTURE);
+    if(art.tools(p))return;
     if(r.match!=null){
         bag.setItem(0,item(p,abilityItem(r),"§a"+abilities[Arrays.asList(pets).indexOf(r.kind)],r.kind.equals("CHICKEN")?"feather":null,"§fRight-click • aim in any direction, even midair","§e"+(cooldown(r.kind)/20.0)+" seconds"));
         bag.setItem(8,item(p,OAK_DOOR,"§cLeave game",null));return;
@@ -832,6 +834,7 @@ public class Hop extends JavaPlugin implements Listener {
     festival.cancel(p);Run state=users.get(p);archive.clear(state);life.remove(state);landSurvey(p,state);adventure.clear(state);state.trip++;state.last=null;state.runDirection.zero();state.drape.clear();village.release(p,state);stand(state);p.setVelocity(new Vector());p.setFallDistance(0);detach(state);p.teleport(dest);
  }
  void exit(Player p){
+    art.leave(p,false);
     Run r=users.get(p);r.edit=-1;r.quote=-1;plaza.close(r);p.closeInventory();wheel.clear(p,r);closet.clear(r);if(!chosen(p))r.creator=false;r.mirror=false;r.grid=false;r.tryOn=-1;r.decor.clear();r.sample.clear();r.drape.clear();if(r.flat)nest.finish(p,true);r.undo=null;nest.depart(p,r);r.home=null;r.flat=false;
     if(r.match!=null)r.match.leave(p);
  }
@@ -1780,6 +1783,7 @@ public class Hop extends JavaPlugin implements Listener {
     if(r.wheel!=null&&wheel.click(p))return;
     if(r.closet!=null&&closet.click(p))return;
     if(!chosen(p)){if(e.getAction().name().startsWith("RIGHT")&&!r.creator)book(p);return;}
+    if(art.click(p,e.getAction().name().startsWith("RIGHT")))return;
     if(r.flat&&r.edit<0&&p.getInventory().getItemInMainHand().getType()==SPYGLASS&&e.getAction().name().startsWith("RIGHT")){
         e.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);
         e.setUseItemInHand(org.bukkit.event.Event.Result.ALLOW);return;
@@ -1881,6 +1885,7 @@ public class Hop extends JavaPlugin implements Listener {
     if(e.getHand()!=EquipmentSlot.HAND)return;
     if(users.get(p).wheel!=null){wheel.click(p);return;}
     if(!chosen(p)){book(p);return;}
+    if(art.entity(p,e.getRightClicked()))return;
     if(p.getInventory().getHeldItemSlot()==Life.HOTBAR&&p.getInventory().getItemInMainHand().getType()==ALLAY_SPAWN_EGG){life.menu(p);return;}
     if(users.get(p).match!=null){use(p);return;}
     if(e.getRightClicked().getScoreboardTags().contains("petcraft_lumi")){
@@ -1983,12 +1988,14 @@ public class Hop extends JavaPlugin implements Listener {
  @EventHandler public void swap(PlayerSwapHandItemsEvent e){if(users.containsKey(e.getPlayer())){
     e.setCancelled(true);Player p=e.getPlayer();Run r=users.get(p);
     if(funpark.inCab(p)){funpark.leaveCab(p);toast(p,"Left the pinball machine");return;}
+    if(art.swap(p))return;
     // F moves the tutorial on (Shift would make your animal crouch)
     if(r.wheel!=null&&tutorial.holdWheel(p)){tutorial.next(p);return;}
     if(r.wheel==null&&(tutorial.active(p)||tutorial.homeTour(p))){tutorial.next(p);return;}
     if(r.wheel!=null){wheel.back(p);return;}
     if(r.flat){if(r.edit<0)roomGuide(p);else nest.done(p,r);}
  }}
+ @EventHandler public void hangingBreak(org.bukkit.event.hanging.HangingBreakEvent e){if(e.getEntity().getScoreboardTags().contains("petcraft_art"))e.setCancelled(true);}
  @EventHandler public void damage(EntityDamageEvent e){
     if(e.getEntity().getWorld()!=w)return;
     e.setCancelled(true);
@@ -2182,7 +2189,7 @@ public class Hop extends JavaPlugin implements Listener {
  void tick(){
     t++;if(t%100==0&&dirty){saveConfig();dirty=false;}
     if(t%2==0)arcade.tick();
-    carnival.tick();themes.tick();cafe.tick();funpark.tick();bots.tick();tutorial.tick();
+    carnival.tick();themes.tick();cafe.tick();funpark.tick();art.tickAll();bots.tick();tutorial.tick();
     village.tick();swings.tick();commons.tick();watch.tick();nest.music();if(t%10==0)nest.lighting();makeover.spin();makeover.sanctuaryTick();
     for(Player p:new ArrayList<>(users.keySet())){
         Run r=users.get(p);Location l=p.getLocation();
@@ -2276,7 +2283,7 @@ public class Hop extends JavaPlugin implements Listener {
  @EventHandler public void join(PlayerJoinEvent e){login(e.getPlayer());}
  void leave(Player p){
     Run r=users.get(p);if(r==null)return;
-    sideBoards.remove(p.getUniqueId());wheel.clear(p,r);closet.clear(r);nest.depart(p,r);festival.cancel(p);festival.invites.remove(p);archive.clear(r);life.remove(r);if(r.flat)nest.finish(p,true);landSurvey(p,r);plaza.close(r);plaza.silence(r);p.sendExperienceChange(p.getExp(),p.getLevel());
+    sideBoards.remove(p.getUniqueId());art.leave(p,false);wheel.clear(p,r);closet.clear(r);nest.depart(p,r);festival.cancel(p);festival.invites.remove(p);archive.clear(r);life.remove(r);if(r.flat)nest.finish(p,true);landSurvey(p,r);plaza.close(r);plaza.silence(r);p.sendExperienceChange(p.getExp(),p.getLevel());
     if(r.ride>=0)village.unload(p,r);
     adventure.clear(r);stand(r);arcade.cancel(p);if(r.match!=null)r.match.leave(p);
     for(Player viewer:users.keySet())if(viewer!=p){viewer.showEntity(this,p);p.showEntity(this,viewer);}
@@ -2291,6 +2298,7 @@ public class Hop extends JavaPlugin implements Listener {
  @EventHandler public void quit(PlayerQuitEvent e){leave(e.getPlayer());}
  public void onDisable(){
     for(Player p:new ArrayList<>(users.keySet()))leave(p);
+    art.stop();
     for(var desk:archive.desks)desk.clear();for(var fish:commons.schools.values())fish.remove();watch.cleanup();watch.stop();nest.clearLights();village.stop();swings.stop();festival.close();for(Entity e:props)e.remove();
     for(Entity e:guides)if(e!=null)e.remove();for(Entity e:caps)if(e!=null)e.remove();
     for(Arcade.Match m:arcade.live)for(Entity e:m.parts)e.remove();
@@ -2328,7 +2336,7 @@ public class Hop extends JavaPlugin implements Listener {
     initCarry();
     w.addPluginChunkTicket(0,2,this);
     for(int i=-2;i<=7;i++)for(int j=0;j<=1;j++)w.addPluginChunkTicket(i,j,this);
-    land.build();nest.cleanStaleLights();for(Chunk ch:w.getLoadedChunks())polishIslandChunk(ch);adventure.pedestals();festival.start();life.build();arcade.setup();carnival.build();cafe.build();funpark.build();village.start();plaza.start();makeover.decor();makeover.carousel();makeover.park();swings.start();Bukkit.getPluginManager().registerEvents(plaza,this);
+    land.build();nest.cleanStaleLights();for(Chunk ch:w.getLoadedChunks())polishIslandChunk(ch);adventure.pedestals();festival.start();life.build();arcade.setup();carnival.build();cafe.build();funpark.build();art.build();village.start();plaza.start();makeover.decor();makeover.carousel();makeover.park();swings.start();Bukkit.getPluginManager().registerEvents(plaza,this);
     Bukkit.getPluginManager().registerEvents(village,this);
     Bukkit.getPluginManager().registerEvents(this,this);Bukkit.getScheduler().runTaskTimer(this,this::tick,1,1);
 
