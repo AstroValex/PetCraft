@@ -1,4 +1,13 @@
-# PetCraft 5.13.0 for Paper 26.3
+# PetCraft 5.14.0 for Paper 26.3
+
+## What's new in 5.14.0
+- **The Art Walk**: a lit gallery along the path north of the Great Tree, between Pawball and Mega Pinball. Twelve framed panels with picture lights, flower boxes and fairy-light garlands over the path.
+- **Doodle Duo**: two drawing studios on the lawn beside the walk. Stand on the top pad (a little balcony) or the bottom pad. The top artist draws the HEAD of something, the bottom artist the BODY & LEGS of something else, and neither sees the other's half: only a thin strip at the fold and two pink neck dots show where to join up. 90 seconds, or press Done. Alone? Press F to draw both halves yourself.
+- **Simple tools**: hold right-click with the brush to draw; colours wheel (12 colours + eraser), three brush sizes, fill bucket, undo, done. Nothing goes in your real inventory.
+- **Lots of prompts**: about 125 heads and 125 bodies, dealt from a shuffled deck so nothing repeats until every one has been used.
+- **Vote and reveal**: both artists vote to hang it or toss it. Hung art appears on the Art Walk behind a velvet curtain that only lifts (with sparkles and a firework) when one of its artists walks up to it. Names and likes sit under every piece; newest art goes up first and the oldest moves off.
+- **Likes and the Starlight Vault**: right-click art to like it. Anything with 20 likes moves into the Starlight Vault, a starry underground hall down the crystal stairs at the north end of the walk: the most loved piece is the big centrepiece under spotlights, the rest line the walls ranked by likes and reshuffle as likes change.
+
 
 ## What's new in 5.13.0
 - **Mega Pinball, real parts**: you stand on the green podium with an open view (no glass in front). Real pop bumpers with glass caps that flash, white slingshots with red rubber, white guide rails on rubber posts, tapered flippers on gold pivots, a chrome ball, flasher domes and a chrome plunger rod.

@@ -29,7 +29,7 @@ final class FunPark {
  boolean inside(Location l){return l.getWorld()==h.w&&l.getX()>X0-2&&l.getX()<X1+2&&l.getZ()>Z0-2&&l.getZ()<Z1+2&&l.getY()<120;}
  /** Ground the fair, Mega Pinball and the café use: nothing else plants trees here. */
  static boolean reserved(int x,int z){
-    return x>=-12&&x<=42&&z>=-82&&z<=-25||x>=X0-6&&x<=X1+6&&z>=Z0-6&&z<=Z1+6||x>=Cafe.X0-6&&x<=Cafe.X1+6&&z>=Cafe.Z0-6&&z<=Cafe.Z1+12;
+    return ArtWalk.reserved(x,z)||x>=-12&&x<=42&&z>=-82&&z<=-25||x>=X0-6&&x<=X1+6&&z>=Z0-6&&z<=Z1+6||x>=Cafe.X0-6&&x<=Cafe.X1+6&&z>=Cafe.Z0-6&&z<=Cafe.Z1+12;
  }
  Location spawn(){Location l=at(46,0,-44);l.setYaw(-90);return l;}
  void go(Player p){h.lobby(p);h.travel(p,spawn());p.sendTitle("§e§lSunny Fair","§fRed light green light • glide jump • bowling • seesaws • Mega Pinball (west lawn)",5,70,10);}
